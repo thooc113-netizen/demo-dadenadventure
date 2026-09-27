@@ -35,7 +35,7 @@ public class AtkNo2State extends GroundedState {
     public void update() {
         framecount++;
         if(currentframe <= 19  && currentframe >= 12  && e.wantToAtk() == true)nextatk = true;
-        if(currentframe >= 19) finalatk = true;
+        if(currentframe >= 19 && e.wantToAtk() == true) finalatk = true;
         e.facingleft = currentfacing;
         if (framecount >= 2) {
             if (currentframe == currentframes.length-1) {

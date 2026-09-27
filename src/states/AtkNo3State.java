@@ -28,6 +28,9 @@ public class AtkNo3State extends GroundedState {
 
     @Override
     public void update() {
+        if(e.wantToBackDodge() == true && currentframe >= 13){
+            e.changeState(e.backdodgestate);
+        }
         framecount++;
         e.facingleft = currentfacing;
         if (framecount >= 2) {
