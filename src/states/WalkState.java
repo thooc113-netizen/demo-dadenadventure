@@ -1,0 +1,50 @@
+package states;
+import entities.*;
+import states.*;
+
+import java.awt.image.BufferedImage;
+
+public class WalkState extends GroundedState {
+    BufferedImage[] walkframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    public int framewidth, frameheight;
+
+    public WalkState(Entity e , BufferedImage[] frames) {
+        super(e);
+        framewidth *= 5;
+        frameheight *= 5;
+        walkframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+
+        if (e.wantToMove() == false) {
+            if(e.abletotransition == true){
+                    e.changeState(e.walktoidlestate);
+                    return;
+            }
+            else e.changeState(e.idlestate);
+                }
+        framecount++;
+        if (framecount >= 4) {
+            currentframe = (currentframe + 1) % walkframes.length;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return walkframes[currentframe];
+    }
+}

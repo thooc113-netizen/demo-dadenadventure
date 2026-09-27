@@ -1,0 +1,75 @@
+package entities;
+
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+
+import main.*;
+import states.*;
+
+public class VFXDraw {
+    BufferedImage[] vfxeffect;
+    int currentframe = 0;
+    int drawx, drawy;
+    int framecount = 0;
+    int offsetx = 0;
+    int offsety = 0;
+    Entity e;
+    public int speed = 3;
+    public boolean isfinished = false;
+    public boolean abletochangedirection = false;
+    public boolean followentity = false;
+    public boolean enterfacingleft = true;
+    public int vfxscale =  1;
+    
+    gamepanel gp;
+    public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e) {
+        this.vfxeffect = vfxeffect;
+        this.drawx = drawx;
+        this.drawy = drawy;
+        this.e = e;
+        this.offsetx = offsetx;
+        this.offsety = offsety;
+        this.gp = gp;
+    }
+
+    public void update() {
+        if (followentity == true) {
+            drawx = e.x;
+            drawy = e.y;
+        }
+        if (isfinished == true)
+            return;
+        framecount++;
+        if (framecount >= speed) {
+            if (currentframe == vfxeffect.length - 1)
+                isfinished = true;
+            else
+                currentframe++;
+            framecount = 0;
+        }
+
+    }
+
+    public void draw(Graphics g) {
+        if (abletochangedirection == true) {
+            if (e.facingleft)
+                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale, drawy + offsety * e.scale,
+                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+            else
+                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy + offsety * e.scale,
+                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() / e.scale*vfxscale,
+                        null);
+        } else {
+            if (enterfacingleft)
+                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale, drawy + offsety * e.scale,
+                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+            else
+                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy + offsety * e.scale,
+                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+        }
+
+    }
+}
