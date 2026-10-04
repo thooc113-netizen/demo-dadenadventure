@@ -4,6 +4,8 @@ import entities.*;
 import states.*;
 import java.awt.image.BufferedImage;
 
+import GameStates.PlayState;
+
 public class DoubleJumpState extends AirBorneState {
     BufferedImage[] idleframes;
     int currentframe = 0;
@@ -16,13 +18,14 @@ public class DoubleJumpState extends AirBorneState {
 
     @Override
     public void enter() {
+        e.verticalvelocity = 0;
         currentframe = 0;
         framecount = 0;
         e.abletodoublejump = false;
         e.verticalvelocity = -e.jumpforce;
-        VFXDraw smoke =  new VFXDraw(-10 , -70 , e.x , e.y , e.jumpsmoke_fxFrames , e);
+        VFXDraw smoke =  new VFXDraw(-10 , -70 , e.x , e.y , e.jumpsmoke_fxFrames , e , e.gp);
         smoke.vfxscale = 2;
-        e.gp.vfxlist.add(smoke);
+        ((PlayState) e.gp.smg.currentstate).vfxlist.add(smoke);
     }
 
     @Override

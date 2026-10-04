@@ -3,6 +3,7 @@ package states;
 import entities.*;
 import states.*;
 import java.awt.image.BufferedImage;
+import GameStates.*;
 
 public class AirDashState extends AirBorneState {
     BufferedImage[] currentframes;
@@ -19,23 +20,24 @@ public class AirDashState extends AirBorneState {
 
     @Override
     public void enter() {
+        e.verticalvelocity = 0;
         dashspeed = 30;
         currentframe = 0;
         framecount = 0;
         if(e.aerialdash_fxsmokeFrames != null){
-            VFXDraw dashsmoke = new VFXDraw(0 , -100 , e.x, e.y, e.aerialdash_fxsmokeFrames , e );
+            VFXDraw dashsmoke = new VFXDraw(0 , -100 , e.x, e.y, e.aerialdash_fxsmokeFrames , e , e.gp);
             dashsmoke.enterfacingleft = e.facingleft;
             dashsmoke.speed = 5;
-            e.gp.vfxlist.add(dashsmoke);
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashsmoke);
             
         }
         if (e.aerialdash_fxFrames != null) {
-            VFXDraw dashillusion = new VFXDraw(20 , -52 , e.x, e.y, e.aerialdash_fxFrames , e );
+            VFXDraw dashillusion = new VFXDraw(20 , -52 , e.x, e.y, e.aerialdash_fxFrames , e , e.gp);
             dashillusion.followentity = true;
             dashillusion.speed = 5;
             dashillusion.enterfacingleft = e.facingleft; 
             dashillusion.abletochangedirection = true;
-            e.gp.vfxlist.add(dashillusion);
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashillusion);
         }
     }
 

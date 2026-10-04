@@ -22,7 +22,7 @@ public class VFXDraw {
     public int vfxscale =  1;
     
     gamepanel gp;
-    public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e) {
+    public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e ,gamepanel gp) {
         this.vfxeffect = vfxeffect;
         this.drawx = drawx;
         this.drawy = drawy;
@@ -53,20 +53,20 @@ public class VFXDraw {
     public void draw(Graphics g) {
         if (abletochangedirection == true) {
             if (e.facingleft)
-                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale, drawy + offsety * e.scale,
+                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX + offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
                         vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
                         null);
             else
-                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy + offsety * e.scale,
+                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy-gp.cameraY + offsety * e.scale,
                         -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() / e.scale*vfxscale,
                         null);
         } else {
             if (enterfacingleft)
-                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale, drawy + offsety * e.scale,
+                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX+ offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
                         vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
                         null);
             else
-                g.drawImage(vfxeffect[currentframe], drawx + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy + offsety * e.scale,
+                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale , drawy-gp.cameraY + offsety * e.scale,
                         -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
                         null);
         }

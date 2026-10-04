@@ -2,7 +2,11 @@ package states;
 
 import entities.*;
 import states.*;
+
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+
+import GameStates.PlayState;
 
 public class DodgeAtkNo1State extends GroundedState {
     BufferedImage[] currentframes;
@@ -16,6 +20,9 @@ public class DodgeAtkNo1State extends GroundedState {
     public DodgeAtkNo1State(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
+        this.shakeintensity = 5;
+        this.dmgmulti = 1.2f;
+        this.knockbackintensity = 0;
     }
 
     @Override
@@ -26,20 +33,33 @@ public class DodgeAtkNo1State extends GroundedState {
         currentfacing = e.facingleft;
         this.xOffset = -100;
         if(e.backdodgeatk_fxsmokeFrames!= null){
-            VFXDraw dashsmoke = new VFXDraw(-15 , -45 , e.x, e.y, e.backdodgeatk_fxsmokeFrames , e );
+            VFXDraw dashsmoke = new VFXDraw(-15 , -45 , e.x, e.y, e.backdodgeatk_fxsmokeFrames , e, e.gp);
             dashsmoke.enterfacingleft = e.facingleft;
             dashsmoke.speed = 5;
-            e.gp.vfxlist.add(dashsmoke);
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashsmoke);
         }
     }
 
     @Override
     public void update() {
         framecount++;
+        if (currentframe >= 2 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.hitrange*4;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
         e.facingleft = currentfacing;
         if(currentframe <= 6 && currentframe >=2){
-            if(currentfacing) e.x -= 35;
-            else e.x +=35;
+            if(currentfacing) e.x -= 50;
+            else e.x +=50;
         }
         if(currentframe >= 5 && e.wantToAtk() == true) nextatk = true;
         if (framecount >= 2) {

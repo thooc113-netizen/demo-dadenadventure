@@ -2,6 +2,8 @@ package states;
 
 import entities.*;
 import states.*;
+
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 public class AtkNo22State extends GroundedState {
@@ -16,6 +18,9 @@ public class AtkNo22State extends GroundedState {
     public AtkNo22State(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
+        this.shakeintensity = 4;
+        this.dmgmulti = 1.1f;
+        this.knockbackintensity = 2;
     }
 
     @Override
@@ -32,6 +37,19 @@ public class AtkNo22State extends GroundedState {
     @Override
     public void update() {
         framecount++;
+        if (currentframe >= 5 && currentframe <= 8) {
+            int frameheight = e.collisionbox.height -20 ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.hitrange*3;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange - 50, e.y - frameheight, hitrange+50, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width , e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
         if(currentframe >= 1 && e.wantToAtk() == true) nextatk = true;
         e.facingleft = currentfacing;
         if (framecount >= 2) {

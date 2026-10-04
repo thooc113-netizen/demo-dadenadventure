@@ -4,76 +4,84 @@ import entities.*;
 
 import javax.imageio.ImageIO;
 import javax.swing.*;
+
+import GameStates.*;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
 public class gamepanel extends JPanel implements Runnable {
-    final int height = 720;
-    final int width = 1280;
-    boolean moveup;
-    boolean movedown;
-    boolean moveleft;
-    boolean moveright;
+    public final int height = 720;
+    public final int width = 1280;
     public KeyHandler keyHandler = new KeyHandler();
-    public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
-    BufferedImage background1;
+    public StateManager smg = new StateManager(this);
+    public int cameraX;
+    public int cameraY;
+    public int shaketimer = 0;
+    public int cameraShakeX = 0;
+    public int cameraShakeY = 0;
+    public int cameraShakeIntensity = 4;
 
-    public Playertest player = new Playertest(this, 200, 500, 200, 200);
-    public void loadBackGround(){
-        try {
-            background1 = ImageIO.read(getClass().getResourceAsStream("/windrise-background.png"));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
     public gamepanel() {
         this.setPreferredSize(new Dimension(width, height));
         this.setDoubleBuffered(true);
         this.setBackground(Color.black);
         this.addKeyListener(keyHandler);
         setFocusable(true);
-        loadBackGround();
+        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2)+100;
+        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3-100;
     }
     
     public void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        g.drawImage(background1 , 0 , 0 , width , height  , null);
-        for (VFXDraw vfx : vfxlist) {
-            vfx.draw(g);
-        }
-        player.draw(g);
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        super.paintComponent(g2d);
+        smg.draw(g2d);
     }
 
     boolean isrunning = false;
 
     public void update() {
-        player.update();
-
-        for (int i = vfxlist.size() - 1; i >= 0; i--) {
-            if (vfxlist.get(i).isfinished == true) {
-                vfxlist.remove(i);
-            } else {
-                vfxlist.get(i).update();
-            }
-        }
+        smg.update();
+    int currentcameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 80;
+    int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 50;
+    int horizentalcameratracingspeed = (currentcameraX - cameraX)/10;
+    int verticalcameratracingspeed = (currentcameraY - cameraY)/10;
+    
+        cameraX = cameraX + horizentalcameratracingspeed;
+        cameraY = cameraY + verticalcameratracingspeed;
+        if (shaketimer > 0) {
+        cameraX += (int)(Math.random() * (2*cameraShakeIntensity)) - cameraShakeIntensity;
+        cameraY += (int)(Math.random() * (2*cameraShakeIntensity)) - cameraShakeIntensity;
+        shaketimer--;
     }
+    }
+
 
     @Override
     public void run() {
-        long lasttime = System.nanoTime();
-        long fps = 60;
-        long currenttime;
-        double Timeperframe = 1000000000 / fps;
+        double timePerFrame = 1000000000.0 / 60.0; // 60 FPS
+        long lastTime = System.nanoTime();
+        long currentTime;
+
         while (true) {
-            currenttime = System.nanoTime();
-            if (currenttime - lasttime >= Timeperframe) {
+            currentTime = System.nanoTime();
+            
+            if (currentTime - lastTime >= timePerFrame) {
                 update();
                 repaint();
-                lasttime = lasttime + (long) Timeperframe;
+                lastTime = currentTime; 
+            } else {
+                long timeToSleep = (long) ((timePerFrame - (currentTime - lastTime)) / 1000000);
+                if (timeToSleep > 0) {
+                    try {
+                        Thread.sleep(timeToSleep);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
             }
-
         }
-
     }
 }

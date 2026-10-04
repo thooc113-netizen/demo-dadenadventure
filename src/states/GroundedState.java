@@ -40,6 +40,9 @@ public abstract class GroundedState extends State {
                 e.speed = e.runspeed;
             else
                 e.speed = e.walkspeed;
+        if(!e.isGrounded()){
+            e.changeState(e.fallstate);
+        }
         // else if(e.ableToDash == true && e.wantToDash ==
         // true)e.changeState(dashstate)
     }
