@@ -48,6 +48,8 @@ public class Playertest extends Entity {
         aerialdash_fxsmokeFrames = imageLoader.loadAerialDashSmoke();
         backdodgeatk_fxsmokeFrames = imageLoader.loadDodgeAtk1Smoke();
         jumpsmoke_fxFrames = imageLoader.loadJumpSmokeFx();
+        hit_vfxFrames = imageLoader.loadHitVFXShine();
+
         this.speed = 5;
         idlestate = new IdleState(this, playerIdleFrames);
         walkstate = new WalkState(this, playerWalkFrames);
@@ -85,20 +87,20 @@ public class Playertest extends Entity {
         atkstate.yOffset = 62;
         atkstate.xOffset = -62;
         changeState(fallstate);
-        showcollisionbox = true;
-        collisionboxX = this.x;
-        collisionboxY = this.y - 120;
-        collisionboxWidth = 100;
-        collisionboxHeight = 120;
-        collisionbox = new Rectangle(collisionboxX, collisionboxY, collisionboxWidth, collisionboxHeight); // adjust
-                                                                                                           // later
+        showcollisionbox = false;
+        this.width = 100;
+        this.height = 120;
     }
 
     public void ableToMove() {
-        if (gp.keyHandler.moveleft == true && gp.keyHandler.moveright == false && this.ableToMoveLeft())
-            this.x -= speed;
-        if (gp.keyHandler.moveleft == false && gp.keyHandler.moveright == true && this.ableToMoveRight())
-            this.x += speed;
+        int targetX = this.x;
+        if (gp.keyHandler.moveleft == true && gp.keyHandler.moveright == false) {
+            targetX -= speed;
+        }
+        if (gp.keyHandler.moveleft == false && gp.keyHandler.moveright == true) {
+            targetX += speed;
+        }
+        this.x = checkHorizontalPrediction(targetX);
     }
 
 
@@ -143,18 +145,6 @@ public class Playertest extends Entity {
     @Override
     public void update() {
         super.update();
-        if (currentstate == walkstate && facingleft == true) {
-            collisionbox.x = this.x - 10;
-            collisionbox.width = 100;
-            collisionbox.height = 120;
-        } else if (currentstate == walkstate && facingleft == false) {
-            collisionbox.x = this.x;
-            collisionbox.width = 100;
-            collisionbox.height = 120;
-        } else {
-            collisionbox.x = this.x;
-            collisionbox.y = this.y - 120;
-        }
     }
 
     @Override
@@ -178,4 +168,5 @@ public class Playertest extends Entity {
         if(showcollisionbox)drawCollisionBox(g);
         if(showhitbox)drawHitBox(g);
     }
+    
 }

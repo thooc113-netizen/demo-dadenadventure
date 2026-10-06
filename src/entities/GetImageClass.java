@@ -577,4 +577,26 @@ public class GetImageClass {
         }
         return frames;
     }
+
+    public BufferedImage[] loadHitVFXShine() {
+     BufferedImage[] frames = new BufferedImage[7]; 
+        try {
+            //[cite: 32, 33]
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/Hit Effect 01 1.png"));
+            int framewidth = image.getWidth() / 7;
+            int frameheight = image.getHeight() / 1;
+            
+            int count = 0;
+            for (int i = 0; i < 1; i++) {
+                for (int j = 0; j < 7; j++) {
+                    if (count < 7) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return frames;
+}
 }

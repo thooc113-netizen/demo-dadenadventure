@@ -24,7 +24,6 @@ public class HitState extends GroundedState {
 
     @Override
     public void update() {
-        super.update();;
         framecount++;
         if (framecount >= 2) {
             if (currentframe == currentframes.length-1) {

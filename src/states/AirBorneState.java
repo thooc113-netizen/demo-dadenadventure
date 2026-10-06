@@ -10,7 +10,7 @@ public abstract class AirBorneState extends State {
 
     @Override
     public void update() {
-        if(e.currentstate != e.jumpstate){
+        if(e.currentstate != e.jumpstate && e.currentstate != e.hitstate){
         if (e.isGrounded() == true) {
             e.verticalvelocity = 0;
             if(e.rolllandingstate != null)

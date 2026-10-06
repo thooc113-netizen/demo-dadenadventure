@@ -21,7 +21,7 @@ public class DodgeAtkNo2State extends AirBorneState {
         this.shakeintensity = 5;
         this.dmgmulti = 1.2f;
         this.knockbackintensity = 5;
-        this.knockbackintensitybutvertical = 100;
+        this.knockbackintensitybutvertical = 10;
     }
 
     @Override

@@ -59,16 +59,16 @@ public class Dummy extends Entity {
         fallstate = new FallState(this, loadDummyIdle());
         hitstate = new HitState(this, loadDummyHit());
         deadstate = new DeadState(this, loadDummyDead());
+        hit_vfxFrames = imageLoader.loadHitVFXShine();
         this.scale = 3;
         changeState(idlestate);
-        int collisionboxX = this.x;
-        int collisionboxY = this.y - 120;
-        int collisionboxWidth = 100;
-        int collisionboxHeight = 120;
-        collisionbox = new Rectangle(collisionboxX, collisionboxY, collisionboxWidth, collisionboxHeight);
-        basemaxhp = 100000;
+        this.width = 100;
+        this.height = 120;
+        basemaxhp = 10000000;
         hp = basemaxhp;
-        this.showcollisionbox = true;
+        this.showcollisionbox = false;
+        this.spriteOffsetX = -70;
+        this.spriteOffsetY = 13;
 
     }
 
@@ -77,20 +77,6 @@ public class Dummy extends Entity {
     @Override
     public void update() {
         super.update();
-        if (currentstate == walkstate && facingleft == true) {
-            collisionbox.x = this.x - 10;
-            collisionbox.width = 100;
-            collisionbox.height = 120;
-        } else if (currentstate == walkstate && facingleft == false) {
-            collisionbox.x = this.x;
-            collisionbox.width = 100;
-            collisionbox.height = 120;
-        } else {
-            collisionbox.x = this.x + 70;
-            collisionbox.y = this.y - 190;
-            collisionbox.width = 100;
-            collisionbox.height = 130;
-        }
     }
 
     @Override

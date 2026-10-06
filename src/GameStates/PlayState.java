@@ -17,7 +17,12 @@ import main.gamepanel;
 public class PlayState extends GameState {
     public ArrayList<Entity> enemyList = new ArrayList<>();
     public ArrayList<DamageText> dmgtext = new ArrayList<>();
+    public ArrayList<Particle> particlelist = new ArrayList<>();
     public int hitstopcounter;
+    BufferedImage background1;
+    public TileManager tmg = new TileManager(this.gp);
+    public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
+    public Playertest player = new Playertest(this.gp, 400, 500, 200, 200);
 
     PlayState(gamepanel gp, StateManager smg, String mapname) {
         super(smg, gp);
@@ -27,11 +32,6 @@ public class PlayState extends GameState {
         enemyList.add(new Dummy(gp, 1500, 500, 200, 200));
     }
 
-    BufferedImage background1;
-    public TileManager tmg = new TileManager(this.gp);
-
-    public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
-    public Playertest player = new Playertest(this.gp, 400, 500, 200, 200);
 
     public void update() {
         if(hitstopcounter == 0)player.update();
@@ -43,6 +43,10 @@ public class PlayState extends GameState {
         enemyList.removeIf(enemy -> !enemy.active); // delete enemy
 
         dmgtext.removeIf(text -> !text.active);// delete floating dmg
+
+        particlelist.removeIf(p -> p.life <= 0);
+
+
 
         // check dmg and takedmg and upd enemy
         for (int i = enemyList.size() - 1; i >= 0; i--) {
@@ -73,6 +77,11 @@ public class PlayState extends GameState {
         for (DamageText text : dmgtext) {
             text.update();
         }
+
+        for(Particle p : particlelist){
+            p.update();
+        }
+
     }
 
     public void loadBackGround() {
@@ -85,9 +94,6 @@ public class PlayState extends GameState {
 
     public void draw(Graphics g) {
         g.drawImage(background1, 0, 0, gp.width, gp.height, null);
-        for (VFXDraw vfx : vfxlist) {
-            vfx.draw(g);
-        }
         for (DamageText text : dmgtext) {
             text.draw(g);
         }
@@ -95,6 +101,12 @@ public class PlayState extends GameState {
         player.draw(g);
         for (Entity enemy : enemyList) {
             enemy.draw(g);
+        }
+        for(Particle p : particlelist){
+            p.draw(g);
+        }
+        for (VFXDraw vfx : vfxlist) {
+            vfx.draw(g);
         }
     }
     // mai làm hàm update, hàm draw, chuyển gamepanel về trung gian (khó vcl)

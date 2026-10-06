@@ -39,6 +39,7 @@ public class AtkNo2State extends GroundedState {
 
     @Override
     public void update() {
+        e.facingleft = currentfacing;
         framecount++;
         if (currentframe >= 3 && currentframe <= 12) {
             int frameheight = e.collisionbox.height ;
