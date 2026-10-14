@@ -23,6 +23,7 @@ public class SlideState extends GroundedState {
         framecount = 0;
         if(e.facingleft)this.xOffset = -10;
         else this.xOffset = -60;
+        e.gp.playSound(15);
     }
 
     @Override

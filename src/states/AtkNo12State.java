@@ -20,11 +20,14 @@ public class AtkNo12State extends GroundedState {
         currentframes = frames;
         this.shakeintensity = 4;
         this.dmgmulti = 1.1f;
-        this.knockbackintensity = 2;
+        this.knockbackintensity = 0;
     }
 
     @Override
     public void enter() {
+        e.stats.stamina -= 5;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
         nextatk = false;
         currentframe = 0;
         hitbox = null;
@@ -33,15 +36,18 @@ public class AtkNo12State extends GroundedState {
         this.yOffset = 0;
         if(e.facingleft) this.xOffset = -100;
         else this.xOffset = -25;
+        e.gp.shakehorizontally = true;
+        e.gp.playSound(3);
     }
 
     @Override
     public void update() {
+        e.gp.shakehorizontally = true;
         framecount++;
         if (currentframe >= 2 && currentframe <= 12) {
             int frameheight = e.collisionbox.height  + 30 ;
             int framewidth = e.collisionbox.width*2 ;
-            int hitrange = e.hitrange*3-30;
+            int hitrange = e.stats.hitrange*3-30;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange - 60, e.y - frameheight, hitrange+60, frameheight);
             } else {

@@ -25,10 +25,13 @@ public class BackDodgeState extends GroundedState {
         framecount = 0;
         if(e.facingleft)this.xOffset = -100;
         else this.xOffset = 0;
+        e.gp.playSound(13);
+
     }
 
     @Override
     public void update(){
+        if(currentframe == 7 && framecount == 0 ) e.gp.playSound(14);
         if(currentframe >= 7 && e.wantToAtk() == true) nextatk = true;
             e.facingleft = currentfacing;
             if(currentfacing) {

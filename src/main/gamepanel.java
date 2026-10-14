@@ -1,8 +1,13 @@
 package main;
 
 import entities.*;
+import items.ItemRegistry;
 
 import javax.imageio.ImageIO;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineEvent;
 import javax.swing.*;
 
 import GameStates.*;
@@ -15,24 +20,35 @@ public class gamepanel extends JPanel implements Runnable {
     public final int height = 720;
     public final int width = 1280;
     public KeyHandler keyHandler = new KeyHandler();
-    public StateManager smg = new StateManager(this);
+    public MouseHandler mouseHandler = new MouseHandler();
+    public StateManager smg;
     public int cameraX;
     public int cameraY;
     public int shaketimer = 0;
     public int cameraShakeX = 0;
     public int cameraShakeY = 0;
     public int cameraShakeIntensity = 4;
+    public boolean shakehorizontally;
+    public boolean shakevertically;
+    public SoundURL soundsource = new SoundURL();
+    public Clip[] clipCache = new Clip[30];
 
     public gamepanel() {
+        preloadSounds();
+        ItemRegistry.loadData();
+        Currency.preloadImages();
+        smg = new StateManager(this);
         this.setPreferredSize(new Dimension(width, height));
         this.setDoubleBuffered(true);
         this.setBackground(Color.black);
         this.addKeyListener(keyHandler);
         setFocusable(true);
-        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2)+100;
-        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3-100;
+        this.addMouseListener(mouseHandler);
+        this.addMouseMotionListener(mouseHandler);
+        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 100;
+        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 100;
     }
-    
+
     public void paintComponent(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -44,20 +60,53 @@ public class gamepanel extends JPanel implements Runnable {
 
     public void update() {
         smg.update();
-    int currentcameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 80;
-    int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 50;
-    int horizentalcameratracingspeed = (currentcameraX - cameraX)/10;
-    int verticalcameratracingspeed = (currentcameraY - cameraY)/10;
-    
-        cameraX = cameraX + horizentalcameratracingspeed;
-        cameraY = cameraY + verticalcameratracingspeed;
-        if (shaketimer > 0) {
-        cameraX += (int)(Math.random() * (2*cameraShakeIntensity)) - cameraShakeIntensity;
-        cameraY += (int)(Math.random() * (2*cameraShakeIntensity)) - cameraShakeIntensity;
-        shaketimer--;
+        if (smg.currentstate instanceof PlayState) {
+            cameraShakeIntensity = ((PlayState) smg.currentstate).player.currentstate.shakeintensity;
+            int currentcameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 80;
+            int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 50;
+            int horizentalcameratracingspeed = (currentcameraX - cameraX) / 10;
+            int verticalcameratracingspeed = (currentcameraY - cameraY) / 10;
+
+            cameraX = cameraX + horizentalcameratracingspeed;
+            cameraY = cameraY + verticalcameratracingspeed;
+            if (shaketimer > 0) {
+                if (shakehorizontally)
+                    cameraX += (int) (Math.random() * (2 * cameraShakeIntensity)) - cameraShakeIntensity;
+                if (shakevertically)
+                    cameraY += (int) (Math.random() * (2 * cameraShakeIntensity)) - cameraShakeIntensity;
+                shaketimer--;
+            }
+            if (shaketimer == 0) {
+                shakehorizontally = false;
+                shakevertically = false;
+            }
+        }
     }
+    public void preloadSounds() {
+        for (int i = 0; i < soundsource.soundURL.length; i++) {
+            if (soundsource.soundURL[i] != null) {
+                try {
+                    AudioInputStream ais = AudioSystem.getAudioInputStream(soundsource.soundURL[i]);
+                    Clip clip = AudioSystem.getClip();
+                    clip.open(ais);
+                    clipCache[i] = clip;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
     }
 
+    public void playSound(int i) {
+    if (i < 0 || i >= clipCache.length || clipCache[i] == null) return;
+    
+    Clip clip = clipCache[i];
+    if (clip.isRunning()) {
+        clip.stop();
+    }
+    clip.setFramePosition(0);
+    clip.start();
+}
 
     @Override
     public void run() {
@@ -67,11 +116,11 @@ public class gamepanel extends JPanel implements Runnable {
 
         while (true) {
             currentTime = System.nanoTime();
-            
+
             if (currentTime - lastTime >= timePerFrame) {
                 update();
                 repaint();
-                lastTime = currentTime; 
+                lastTime = currentTime;
             } else {
                 long timeToSleep = (long) ((timePerFrame - (currentTime - lastTime)) / 1000000);
                 if (timeToSleep > 0) {

@@ -31,6 +31,7 @@ public class AirDashState extends AirBorneState {
             ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashsmoke);
             
         }
+        e.gp.playSound(10);
         if (e.aerialdash_fxFrames != null) {
             VFXDraw dashillusion = new VFXDraw(20 , -52 , e.x, e.y, e.aerialdash_fxFrames , e , e.gp);
             dashillusion.followentity = true;

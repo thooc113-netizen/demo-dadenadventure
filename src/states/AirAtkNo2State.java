@@ -39,7 +39,7 @@ public class AirAtkNo2State extends AirBorneState {
         if (currentframe >= 2 && currentframe <= 12) {
             int frameheight = e.collisionbox.height*2 ;
             int framewidth = e.collisionbox.width ;
-            int hitrange = e.hitrange*3;
+            int hitrange = e.stats.hitrange*3;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
             } else {

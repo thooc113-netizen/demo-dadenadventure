@@ -24,6 +24,7 @@ public class AirAtkNo1State extends AirBorneState {
 
     @Override
     public void enter() {
+        e.stats.stamina -= 10;
         hitbox = null;
         e.verticalvelocity = 0;
         nextatk = false;
@@ -32,6 +33,7 @@ public class AirAtkNo1State extends AirBorneState {
         currentfacing = e.facingleft;
         if (e.facingleft)
             this.xOffset = -100;
+        e.gp.playSound(0);
     }
 
     @Override
@@ -40,7 +42,7 @@ public class AirAtkNo1State extends AirBorneState {
         if (currentframe >= 2 && currentframe <= 3) {
             int frameheight = e.collisionbox.height ;
             int framewidth = e.collisionbox.width ;
-            int hitrange = e.hitrange*3;
+            int hitrange = e.stats.hitrange*3;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
             } else {
@@ -53,7 +55,7 @@ public class AirAtkNo1State extends AirBorneState {
         e.facingleft = currentfacing;
         if (currentframe >= 5 && e.wantToAtk() == true)
             nextatk = true;
-        if (framecount >= 3) {
+        if (framecount >= 2) {
             if (currentframe == currentframes.length - 1) {
                 if (nextatk == true)
                     e.changeState(e.dodgeatkno2state);

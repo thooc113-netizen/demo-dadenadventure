@@ -17,6 +17,7 @@ public class JumpState extends AirBorneState {
         currentframe = 0;
         framecount = 0;
         e.verticalvelocity = -e.jumpforce;
+        e.gp.playSound(9);
     }
 
     @Override

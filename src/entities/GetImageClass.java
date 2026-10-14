@@ -1,13 +1,54 @@
 package entities;
 import main.*;
 import states.*;
+
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import javax.imageio.ImageIO;
 
 public class GetImageClass {
 
+    private static BufferedImage[] playerIdle;
+    private static BufferedImage[] playerIdleToWalk;
+    private static BufferedImage[] playerWalk;
+    private static BufferedImage[] playerJump;
+    private static BufferedImage[] playerFall;
+    private static BufferedImage[] playerDoubleJump;
+    private static BufferedImage[] playerAtk;
+    private static BufferedImage[] playerRollLanding;
+    private static BufferedImage[] runStart;
+    private static BufferedImage[] runStop;
+    private static BufferedImage[] runTurn;
+    private static BufferedImage[] run;
+    private static BufferedImage[] aerialDashSmoke;
+    private static BufferedImage[] aerialDash;
+    private static BufferedImage[] aerialDashFx;
+    private static BufferedImage[] playerBackDodge;
+    private static BufferedImage[] playerSlide;
+    private static BufferedImage[] playerAtkNo1;
+    private static BufferedImage[] playerAtk2;
+    private static BufferedImage[] playerAtk3;
+    private static BufferedImage[] playerAirAtk1;
+    private static BufferedImage[] playerAirAtk2;
+    private static BufferedImage[] playerDodgeAtk1;
+    private static BufferedImage[] playerDodgeAtk2;
+    private static BufferedImage[] dodgeAtk1Smoke;
+    private static BufferedImage[] playerAtk2x1;
+    private static BufferedImage[] playerAtk2x2;
+    private static BufferedImage[] jumpSmokeFx;
+    private static BufferedImage[] hitVFXShine;
+    private static BufferedImage[] ratIdle;
+    private static BufferedImage[] ratRun;
+    private static BufferedImage[] ratAttackBite;
+    private static BufferedImage[] ratHurt;
+    private static BufferedImage[] ratDeath;
+    private static BufferedImage[] hitFx01;
+    private static BufferedImage[] hitFx02;
+    
     public BufferedImage[] loadPlayerIdle() {
+        if (playerIdle != null) return playerIdle;
+        
         BufferedImage[] frames = new BufferedImage[10];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/idle.png"));
@@ -19,10 +60,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerIdle = frames;
         return frames;
     }
  
     public BufferedImage[] loadPlayerIdleToWalk() {
+        if (playerIdleToWalk != null) return playerIdleToWalk;
+
         BufferedImage[] frames = new BufferedImage[2];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/from_idle.png"));
@@ -34,10 +78,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerIdleToWalk = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerWalk() {
+        if (playerWalk != null) return playerWalk;
+
         BufferedImage[] frames = new BufferedImage[24];
         try {
             int count = 0;
@@ -52,10 +99,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerWalk = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerJump() {
+        if (playerJump != null) return playerJump;
+
         BufferedImage[] frames = new BufferedImage[12];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/jump_fall.png"));
@@ -71,10 +121,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerJump = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerFall() {
+        if (playerFall != null) return playerFall;
+
         BufferedImage[] frames = new BufferedImage[8];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/jump_fall.png"));
@@ -89,10 +142,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerFall = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerDoubleJump() {
+        if (playerDoubleJump != null) return playerDoubleJump;
+
         BufferedImage[] frames = new BufferedImage[7];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/double jump_vertical.png"));
@@ -105,10 +161,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerDoubleJump = frames;
         return frames;
     }
     
     public BufferedImage[] loadPlayerAtk() {
+        if (playerAtk != null) return playerAtk;
+
         BufferedImage[] frames = new BufferedImage[37];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 3x_merged.png"));
@@ -122,16 +181,22 @@ public class GetImageClass {
                         break;
                     }
                     frames[index] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    if (index >= 15 && index <= 27) {
+                        frames[index] = makeMonochrome(frames[index] , (float)0.5);
+                    }
                     index++;
                 }
             }
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtk = frames;
         return frames;
     }
     
     public BufferedImage[] loadPlayerRollLanding() {
+        if (playerRollLanding != null) return playerRollLanding;
+
         BufferedImage[] frames = new BufferedImage[9];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/roll landing.png"));
@@ -149,10 +214,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerRollLanding = frames;
         return frames;
     }
 
     public BufferedImage[] loadRunStart() {
+        if (runStart != null) return runStart;
+
         BufferedImage[] frames = new BufferedImage[2];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_start.png"));
@@ -165,10 +233,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        runStart = frames;
         return frames;
     }
 
     public BufferedImage[] loadRunStop() {
+        if (runStop != null) return runStop;
+
         BufferedImage[] frames = new BufferedImage[15];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_stop.png"));
@@ -188,10 +259,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        runStop = frames;
         return frames;
     }
 
     public BufferedImage[] loadRunTurn() {
+        if (runTurn != null) return runTurn;
+
         BufferedImage[] frames = new BufferedImage[8];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_turn.png"));
@@ -208,10 +282,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        runTurn = frames;
         return frames;
     }
 
     public BufferedImage[] loadRun() {
+        if (run != null) return run;
+
         BufferedImage[] frames = new BufferedImage[20];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run.png"));
@@ -228,12 +305,14 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        run = frames;
         return frames;
     }
 
     public BufferedImage[] loadAerialDashSmoke() {
+        if (aerialDashSmoke != null) return aerialDashSmoke;
+
         BufferedImage[] frames = new BufferedImage[8]; 
-        
         try {
             BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash_smoke.png"));
             
@@ -250,13 +329,14 @@ public class GetImageClass {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+        aerialDashSmoke = frames;
         return frames;
     }
     
     public BufferedImage[] loadAerialDash() {
+        if (aerialDash != null) return aerialDash;
+
         BufferedImage[] frames = new BufferedImage[12]; 
-        
         try {
             BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash.png"));
             
@@ -273,13 +353,14 @@ public class GetImageClass {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+        aerialDash = frames;
         return frames;
     }
 
     public BufferedImage[] loadAerialDashFx() {
+        if (aerialDashFx != null) return aerialDashFx;
+
         BufferedImage[] frames = new BufferedImage[5]; 
-        
         try {
             BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash_fx.png"));
             
@@ -292,11 +373,13 @@ public class GetImageClass {
         } catch (Exception e) {
             e.printStackTrace();
         }
-        
+        aerialDashFx = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerBackDodge() {
+        if (playerBackDodge != null) return playerBackDodge;
+
         BufferedImage[] frames = new BufferedImage[24];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/back dodge/back dodge(fx included).png"));
@@ -312,10 +395,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerBackDodge = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerSlide() {
+        if (playerSlide != null) return playerSlide;
+
         BufferedImage[] frames = new BufferedImage[17]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/slide/slide_merged.png"));
@@ -333,10 +419,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerSlide = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAtkNo1() {
+        if (playerAtkNo1 != null) return playerAtkNo1;
+
         BufferedImage[] frames = new BufferedImage[17]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_merged.png"));
@@ -353,10 +442,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtkNo1 = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAtk2() {
+        if (playerAtk2 != null) return playerAtk2;
+
         BufferedImage[] frames = new BufferedImage[24]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x atk/2x atk_merged(long).png"));
@@ -374,10 +466,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtk2 = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAtk3() {
+        if (playerAtk3 != null) return playerAtk3;
+
         BufferedImage[] frames = new BufferedImage[34]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/3x atk/3x atk_merged.png"));
@@ -395,10 +490,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtk3 = frames;
         return frames;
     }
     
     public BufferedImage[] loadPlayerAirAtk1() {
+        if (playerAirAtk1 != null) return playerAirAtk1;
+
         BufferedImage[] frames = new BufferedImage[9]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump attack/jump atk 1x/jump attack 1x_merged.png"));
@@ -416,10 +514,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAirAtk1 = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAirAtk2() {
+        if (playerAirAtk2 != null) return playerAirAtk2;
+
         BufferedImage[] frames = new BufferedImage[16]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump attack/jump atk 2x/jump atk 2x_merged.png"));
@@ -446,13 +547,15 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAirAtk2 = frames;
         return frames;
     }
      
     public BufferedImage[] loadPlayerDodgeAtk1() {
+        if (playerDodgeAtk1 != null) return playerDodgeAtk1;
+
         BufferedImage[] frames = new BufferedImage[19]; 
         try {
-            //[cite: 41, 42]
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 1x/dodge atk 1x_merged.png"));
             int framewidth = image.getWidth() / 4;
             int frameheight = image.getHeight() / 5;
@@ -468,13 +571,15 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerDodgeAtk1 = frames;
         return frames;
     }
  
     public BufferedImage[] loadPlayerDodgeAtk2() {
+        if (playerDodgeAtk2 != null) return playerDodgeAtk2;
+
         BufferedImage[] frames = new BufferedImage[16]; 
         try {
-            //[cite: 43, 44]
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 2x/dodge atk 2x_merged.png"));
             int framewidth = image.getWidth() / 4;
             int frameheight = image.getHeight() / 4;
@@ -490,10 +595,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerDodgeAtk2 = frames;
         return frames;
     }
     
     public BufferedImage[] loadDodgeAtk1Smoke() {
+        if (dodgeAtk1Smoke != null) return dodgeAtk1Smoke;
+
         BufferedImage[] frames = new BufferedImage[8]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 1x/dodge atk 1x_smoke.png"));
@@ -511,10 +619,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        dodgeAtk1Smoke = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAtk2x1() {
+        if (playerAtk2x1 != null) return playerAtk2x1;
+
         BufferedImage[] frames = new BufferedImage[6]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x-1 atk/2x-1 atk_merged.png"));
@@ -532,10 +643,13 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtk2x1 = frames;
         return frames;
     }
 
     public BufferedImage[] loadPlayerAtk2x2() {
+        if (playerAtk2x2 != null) return playerAtk2x2;
+
         BufferedImage[] frames = new BufferedImage[10]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x-2 atk/2x-2 atk_merged.png"));
@@ -553,13 +667,15 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        playerAtk2x2 = frames;
         return frames;
     }
     
     public BufferedImage[] loadJumpSmokeFx() {
+        if (jumpSmokeFx != null) return jumpSmokeFx;
+
         BufferedImage[] frames = new BufferedImage[10]; 
         try {
-            //[cite: 32, 33]
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 3x(vertical atk)/dodge atk 3x_fx02.png"));
             int framewidth = image.getWidth() / 6;
             int frameheight = image.getHeight() / 4;
@@ -575,13 +691,61 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        jumpSmokeFx = frames;
         return frames;
     }
 
+    public BufferedImage makeMonochrome(BufferedImage originalImage, float brightnessThreshold) {
+        int width = originalImage.getWidth();
+        int height = originalImage.getHeight();
+        
+        BufferedImage resultImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int pixel = originalImage.getRGB(x, y);
+
+                int alpha = (pixel >> 24) & 0xff;
+                
+                if (alpha == 0) {
+                    resultImage.setRGB(x, y, pixel);
+                    continue;
+                }
+
+                int r = (pixel >> 16) & 0xff;
+                int g = (pixel >> 8) & 0xff;
+                int b = pixel & 0xff;
+
+                float[] hsb = Color.RGBtoHSB(r, g, b, null);
+                float hue = hsb[0];
+                float saturation = hsb[1];
+                float brightness = hsb[2];
+
+                boolean isCyanOrGreen = (hue >= 0.3f && hue <= 0.6f) && (saturation > 0.2f);
+
+                int finalPixel;
+
+                if (isCyanOrGreen) {
+                    finalPixel = (alpha << 24) | (0 << 16) | (0 << 8) | 0;
+                } else {
+                    if (brightness >= brightnessThreshold) {
+                        finalPixel = (alpha << 24) | (255 << 16) | (255 << 8) | 255;
+                    } else {
+                        finalPixel = (alpha << 24) | (0 << 16) | (0 << 8) | 0;
+                    }
+                }
+
+                resultImage.setRGB(x, y, finalPixel);
+            }
+        }
+        return resultImage;
+    }
+
     public BufferedImage[] loadHitVFXShine() {
-     BufferedImage[] frames = new BufferedImage[7]; 
+        if (hitVFXShine != null) return hitVFXShine;
+
+        BufferedImage[] frames = new BufferedImage[7]; 
         try {
-            //[cite: 32, 33]
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/Hit Effect 01 1.png"));
             int framewidth = image.getWidth() / 7;
             int frameheight = image.getHeight() / 1;
@@ -597,6 +761,150 @@ public class GetImageClass {
         } catch (IOException e) {
             e.printStackTrace();
         }
+        hitVFXShine = frames;
         return frames;
-}
-}
+    }
+    
+    public BufferedImage[] loadRatIdle() {
+        if (ratIdle != null) return ratIdle;
+
+        BufferedImage[] frames = new BufferedImage[10];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/idle.png"));
+            int fw = image.getWidth() / 10;
+            int fh = image.getHeight();
+            for (int i = 0; i < 10; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratIdle = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatRun() {
+        if (ratRun != null) return ratRun;
+
+        BufferedImage[] frames = new BufferedImage[8];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/run.png"));
+            int fw = image.getWidth() / 8;
+            int fh = image.getHeight();
+            for (int i = 0; i < 8; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratRun = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatAttackBite() {
+        if (ratAttackBite != null) return ratAttackBite;
+
+        BufferedImage[] frames = new BufferedImage[11];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/attack_bite.png"));
+            int fw = image.getWidth() / 11;
+            int fh = image.getHeight();
+            for (int i = 0; i < 11; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratAttackBite = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatHurt() {
+        if (ratHurt != null) return ratHurt;
+
+        BufferedImage[] frames = new BufferedImage[3];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/hurt.png"));
+            int fw = image.getWidth() / 3;
+            int fh = image.getHeight();
+            for (int i = 0; i < 3; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratHurt = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatDeath() {
+        if (ratDeath != null) return ratDeath;
+
+        BufferedImage[] frames = new BufferedImage[6];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/rat-death.png"));
+            int fw = image.getWidth() / 6;
+            int fh = image.getHeight();
+            for (int i = 0; i < 6; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratDeath = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadHitFx01() {
+        if (hitFx01 != null) return hitFx01;
+
+        try {
+
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/hit fx_01.png"));
+            if (image == null) {    
+                System.err.println("Không tìm thấy file: /VFX/hit fx_01.png");
+                return null;
+            }
+
+            int fh = image.getHeight();
+            int fw = image.getWidth() / 5;
+            int totalFrames = 5;
+
+            BufferedImage[] frames = new BufferedImage[totalFrames];
+            for (int i = 0; i < totalFrames; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+            hitFx01 = frames;
+            return frames;
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public BufferedImage[] loadHitFx02() {
+        if (hitFx02 != null) return hitFx02;
+        try {
+
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/hit fx_02.png"));
+            if (image == null) {
+                System.err.println("/VFX/hit fx_02.png");
+                return null;
+            }
+
+            int fh = image.getHeight();
+            int fw = image.getWidth() / 5;
+            int totalFrames = 5;
+
+            BufferedImage[] frames = new BufferedImage[totalFrames];
+            for (int i = 0; i < totalFrames; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+            hitFx02 = frames;
+            return frames;
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+ }

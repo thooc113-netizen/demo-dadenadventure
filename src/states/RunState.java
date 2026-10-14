@@ -26,10 +26,14 @@ public class RunState extends GroundedState {
         e.speed += 0;
         currentframe = 0;
         framecount = 0;
+        e.gp.playSound(11);
     }
 
     @Override
     public void update() {
+        if((currentframe == 7 || currentframe == 16) && framecount == 0){
+            e.gp.playSound(11);
+        }
         if(currentfacing != e.facingleft){
             e.changeState(e.runturnstate);
             return;

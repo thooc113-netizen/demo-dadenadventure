@@ -14,7 +14,7 @@ public class Dummy extends Entity {
     public BufferedImage[] loadDummyIdle() {
         BufferedImage[] frames = new BufferedImage[1];
         try {
-            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/dummy/IDLE.png"));
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/IDLE.png"));
             frames[0] = sheet;
         } catch (Exception e) {
             e.printStackTrace();
@@ -25,7 +25,7 @@ public class Dummy extends Entity {
     public BufferedImage[] loadDummyHit() {
         BufferedImage[] frames = new BufferedImage[7];
         try {
-            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/dummy/HIT.png"));
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/HIT.png"));
             int frameWidth = sheet.getWidth() / 7; // Cắt đều 7 mảnh
             int frameHeight = sheet.getHeight();
             for (int i = 0; i < 7; i++) {
@@ -40,7 +40,7 @@ public class Dummy extends Entity {
     public BufferedImage[] loadDummyDead() {
         BufferedImage[] frames = new BufferedImage[9];
         try {
-            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/dummy/BREAKING.png"));
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/BREAKING.png"));
             int frameWidth = sheet.getWidth() / 9;// Cắt đều 11 mảnh
             int frameHeight = sheet.getHeight();
             for (int i = 0; i < 9; i++) {
@@ -59,16 +59,16 @@ public class Dummy extends Entity {
         fallstate = new FallState(this, loadDummyIdle());
         hitstate = new HitState(this, loadDummyHit());
         deadstate = new DeadState(this, loadDummyDead());
-        hit_vfxFrames = imageLoader.loadHitVFXShine();
         this.scale = 3;
         changeState(idlestate);
         this.width = 100;
         this.height = 120;
-        basemaxhp = 10000000;
-        hp = basemaxhp;
+        stats.basemaxhp = 200;
+        stats.hp = stats.basemaxhp;
         this.showcollisionbox = false;
         this.spriteOffsetX = -70;
         this.spriteOffsetY = 13;
+        fleshnotsolid = false;
 
     }
 

@@ -7,6 +7,7 @@ import java.awt.Graphics;
 import entities.*;
 public class StateManager {
        public GameState currentstate;
+       public GameState previousstate;
        gamepanel gp;
        public StateManager(gamepanel gp){
               this.gp = gp;
@@ -14,6 +15,7 @@ public class StateManager {
        }
        public void changeState(GameState newstate){
               newstate.enter();
+              previousstate = currentstate;
               currentstate = newstate;
        }
        public void update(){

@@ -4,6 +4,8 @@ import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
+import items.Inventory;
+import items.ItemRegistry;
 import main.gamepanel;
 import main.*;
 import states.*;
@@ -14,6 +16,7 @@ public class Playertest extends Entity {
     int collisionboxWidth;
     int collisionboxHeight;
     public State pastatk;
+    public Inventory inventory;
 
     public Playertest(gamepanel gp, int x, int y, int w, int h) {
         super(gp, x, y, w, h);
@@ -48,7 +51,8 @@ public class Playertest extends Entity {
         aerialdash_fxsmokeFrames = imageLoader.loadAerialDashSmoke();
         backdodgeatk_fxsmokeFrames = imageLoader.loadDodgeAtk1Smoke();
         jumpsmoke_fxFrames = imageLoader.loadJumpSmokeFx();
-        hit_vfxFrames = imageLoader.loadHitVFXShine();
+        hit_vfxFrames1 = imageLoader.loadHitFx01();
+        hit_vfxFrames1 = imageLoader.loadHitFx02();
 
         this.speed = 5;
         idlestate = new IdleState(this, playerIdleFrames);
@@ -78,18 +82,24 @@ public class Playertest extends Entity {
         airdashstate = new AirDashState(this, airdashFrames);
         backdodgestate = new BackDodgeState(this, backdodgeFrames);
         slidestate = new SlideState(this, slideFrames);
-
-
         atkstate = new AtkState(this, atkFrames);
-        this.basemaxhp = 100;
-        this.basedamage = 25;
-        this.hitrange = 50;
+         
+        inventory = new Inventory();
+
+        this.stats.basemaxhp = 100;
+        this.stats.basedamage = 25;
+        this.stats.hitrange = 50;
         atkstate.yOffset = 62;
         atkstate.xOffset = -62;
         changeState(fallstate);
         showcollisionbox = false;
+        this.stats.basemaxhp = 100;
+        this.stats.hp = this.stats.basemaxhp/3;
         this.width = 100;
         this.height = 120;
+        this.stats.basestamina = 100;
+        this.stats.stamina = stats.basestamina;
+        inventory.addItem(ItemRegistry.createItem(1 , 12));
     }
 
     public void ableToMove() {
@@ -112,7 +122,7 @@ public class Playertest extends Entity {
         }
         return false;
     }
-
+    
     @Override
     public boolean wantToAirSlam() {
         return gp.keyHandler.airslam;

@@ -26,6 +26,7 @@ public class DoubleJumpState extends AirBorneState {
         VFXDraw smoke =  new VFXDraw(-10 , -70 , e.x , e.y , e.jumpsmoke_fxFrames , e , e.gp);
         smoke.vfxscale = 2;
         ((PlayState) e.gp.smg.currentstate).vfxlist.add(smoke);
+        e.gp.playSound(8);
     }
 
     @Override

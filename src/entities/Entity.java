@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.foreign.PaddingLayout;
 import java.util.HashSet;
 
 import GameStates.PlayState;
@@ -12,13 +13,13 @@ import states.*;
 import tiles.TileManager;
 
 public abstract class Entity {
-    // ==========================================
-    // 1. THÔNG SỐ VẬT LÝ (HỘP SẮT ĐỨNG IM)
-    // ==========================================
-    public int x; // Tọa độ cạnh TRÁI của hộp
-    public int y; // Tọa độ ĐÁY (bàn chân) của hộp
-    public int width; // Chiều rộng hộp
-    public int height; // Chiều cao hộp
+
+    public int x;
+    public int y;
+    public int centerX;
+    public int centerY;
+    public int width;
+    public int height;
     public Rectangle collisionbox = new Rectangle();
 
     public int gravitational_force = 1;
@@ -30,24 +31,13 @@ public abstract class Entity {
     public int knockbackVelocity = 0;
     public boolean knockedup = false;
 
-    // ==========================================
-    // 2. THÔNG SỐ ĐỒ HỌA (HÌNH ẢNH DÁN VÀO HỘP)
-    // ==========================================
     public int scale = 2;
-    public int spriteOffsetX = 0; // Dịch ảnh sang trái/phải
-    public int spriteOffsetY = 0; // Dịch ảnh lên/xuống
+    public int spriteOffsetX = 0;
+    public int spriteOffsetY = 0;
     public boolean facingleft;
 
-    // ==========================================
-    // 3. THÔNG SỐ CHỈ SỐ & TRẠNG THÁI
-    // ==========================================
     public gamepanel gp;
-    public int hitrange;
-    public int basedamage;
-    public int basemaxhp;
-    public int hp;
-    public int invinciblecounter;
-    public int flashcounter;
+    public EntityStats stats;
 
     public State currentstate;
     public IdleState idlestate;
@@ -88,12 +78,14 @@ public abstract class Entity {
     public boolean active = true;
     public boolean showhitbox;
     public boolean showcollisionbox;
+    public boolean fleshnotsolid;
 
     public BufferedImage[] aerialdash_fxFrames;
     public BufferedImage[] aerialdash_fxsmokeFrames;
     public BufferedImage[] backdodgeatk_fxsmokeFrames;
     public BufferedImage[] jumpsmoke_fxFrames;
-    public BufferedImage[] hit_vfxFrames;
+    public BufferedImage[] hit_vfxFrames1;
+    public BufferedImage[] hit_vfxFrames2;
 
     public HealthBar healthbar;
     public HashSet<Entity> hitlist = new HashSet<>();
@@ -104,22 +96,37 @@ public abstract class Entity {
         this.width = width;
         this.height = height;
         this.gp = gp;
+        this.stats = new EntityStats();
         changeState(fallstate);
+        if(!(this instanceof DropItem))
         healthbar = new HealthBar(this, gp);
     }
 
+    public void staminaFunction(int n) {
+        if (this instanceof Playertest) {
+            this.stats.stamina -= n;
+            if (this.stats.stamina < 0) {
+                this.stats.stamina = 0;
+            }
+        }
+    }
+
     public void takeDamage(int dmg, Entity attacker) {
-        this.flashcounter = 4;
-        this.gp.shaketimer = 4;
+        this.stats.flashcounter = 4;
+        this.gp.shaketimer = attacker.currentstate.shaketime;
 
         if (attacker != null) {
-            // Lực văng ngang
+
+            if (fleshnotsolid)
+                gp.playSound(17);
+            else
+                gp.playSound(16);
+
             if (attacker.x > this.x)
                 this.knockbackVelocity = -attacker.currentstate.knockbackintensity;
             else
                 this.knockbackVelocity = attacker.currentstate.knockbackintensity;
 
-            // Lực hất tung
             if (attacker.currentstate.knockbackintensitybutvertical > 0) {
                 this.verticalvelocity = -Math.abs(attacker.currentstate.knockbackintensitybutvertical);
                 this.knockedup = true;
@@ -127,24 +134,27 @@ public abstract class Entity {
 
             if (attacker instanceof Playertest) {
                 this.gp.cameraShakeIntensity = attacker.currentstate.shakeintensity;
-                if (hit_vfxFrames != null) {
+                if (attacker.hit_vfxFrames1 != null) {
                     int drawx = (2 * collisionbox.x + collisionbox.width) / 2
-                            - (attacker.hit_vfxFrames[0].getWidth() * scale) / 2;
+                            - (attacker.hit_vfxFrames1[0].getWidth() * scale) / 4;
                     int drawy = (2 * collisionbox.y + collisionbox.height) / 2
-                            - (attacker.hit_vfxFrames[0].getHeight() * scale) / 2;
+                            - (attacker.hit_vfxFrames1[0].getHeight() * scale) / 4;
                     int centerX = (2 * collisionbox.x + collisionbox.width) / 2;
                     int centerY = (2 * collisionbox.y + collisionbox.height) / 2;
-                    VFXDraw hit = new VFXDraw(0, 0, drawx, drawy, attacker.hit_vfxFrames, this, gp);
+
+                    VFXDraw hit = new VFXDraw(-10, 0, drawx, drawy, attacker.hit_vfxFrames1, this, gp);
                     hit.enterfacingleft = attacker.facingleft;
-                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 15);
-                    hit.speed = 2;
+                    hit.vfxscale = 2;
                     ((PlayState) gp.smg.currentstate).vfxlist.add(hit);
+
+                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 15, this.fleshnotsolid);
+                    hit.speed = 2;
                 }
             }
         }
 
-        this.hp -= dmg;
-        if (this.hp <= 0) {
+        this.stats.hp -= dmg;
+        if (this.stats.hp <= 0) {
             if (deadstate != null)
                 changeState(deadstate);
             return;
@@ -152,7 +162,8 @@ public abstract class Entity {
         changeState(hitstate);
     }
 
-    public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life) {
+    public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life,
+            boolean fleshnotsolid) {
         Color color = null;
         for (int i = 0; i < ammount; i++) {
             double vx = (Math.random() - 0.5) * 6;
@@ -162,16 +173,20 @@ public abstract class Entity {
                 vx += 4;
             }
 
-            double vy = -((Math.random() * 12)-2);
+            double vy = -((Math.random() * 12) - 2);
             int reallife = life + (int) (Math.random() * life);
-            if (i % 4 == 0)
-                color = java.awt.Color.ORANGE;
-            else if (i % 4 == 1)
-                color = java.awt.Color.YELLOW;
-            else if (i % 4 == 2)
+            if (!fleshnotsolid) {
+                if (i % 4 == 0)
+                    color = java.awt.Color.ORANGE;
+                else if (i % 4 == 1)
+                    color = java.awt.Color.YELLOW;
+                else if (i % 4 == 2)
+                    color = java.awt.Color.RED;
+                else if (i % 4 == 3)
+                    color = java.awt.Color.white;
+            } else {
                 color = java.awt.Color.RED;
-            else if (i % 4 == 3)
-                color = java.awt.Color.white;
+            }
             Particle p = new Particle(x, y, vx, vy, reallife, color, gp);
             ((PlayState) gp.smg.currentstate).particlelist.add(p);
         }
@@ -182,9 +197,17 @@ public abstract class Entity {
 
     public void update() {
         int preX = this.x, preY = this.y;
+        this.stats.staminarecoverspeed++;
+        if (this instanceof Playertest && this.stats.staminarecoverspeed == 10) {
+            this.stats.stamina++;
+            if (this.stats.stamina >= this.stats.basestamina) {
+                this.stats.stamina = this.stats.basestamina;
+            }
+            this.stats.staminarecoverspeed = 0;
+        }
         isFacingLeft();
-        if (flashcounter > 0)
-            flashcounter--;
+        if (this.stats.flashcounter > 0)
+            this.stats.flashcounter--;
         if (knockbackVelocity != 0) {
             this.x += knockbackVelocity;
             if (knockbackVelocity > 0)
@@ -204,6 +227,9 @@ public abstract class Entity {
         this.y = checkVerticalPrediction(nowY);
         this.x = checkHorizontalPrediction(nowX);
         syncCollisionBox();
+        centerX = (this.collisionbox.x*2 + collisionbox.width)/2;
+        centerY = (this.collisionbox.y*2 + collisionbox.height)/2;
+        if(healthbar != null)
         healthbar.update();
     }
 
@@ -214,62 +240,81 @@ public abstract class Entity {
         collisionbox.height = this.height;
     }
 
+    public boolean NeedStaminaCharge(State input) {
+        if ((input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
+                || input == atkno22state || input == atkno12state || input == dodgeatkno1state
+                || input == dodgeatkno2state || input == doublejumpstate || input == slidestate
+                || input == doublejumpstate || input == airatkno1state || input == airatkno2state
+                || input == airdashstate) && this.stats.stamina <= 0) {
+            return true;
+        }
+        return false;
+    }
+
     public int checkHorizontalPrediction(int targetX) {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
         int realTileSize = tm.tilesize * tm.scale;
 
-        // Quét khoảng trống từ đỉnh hộp tới đáy hộp
         int topRow = (this.y - this.height + 4) / realTileSize;
         int bottomRow = (this.y - 4) / realTileSize;
 
-        if (targetX < this.x) { // Di chuyển sang TRÁI
+        if (targetX < this.x) {
             int leftCol = targetX / realTileSize;
             if (leftCol >= 0 && (tm.tile[tm.mapTilenum[topRow][leftCol]].collision
                     || tm.tile[tm.mapTilenum[bottomRow][leftCol]].collision)) {
-                // Va chạm! Trả về tọa độ sát vách tường trái
+
                 return (leftCol + 1) * realTileSize;
             }
-        } else if (targetX > this.x) { // Di chuyển sang PHẢI
+        } else if (targetX > this.x) {
             int rightCol = (targetX + this.width) / realTileSize;
             if (rightCol < 50 && (tm.tile[tm.mapTilenum[topRow][rightCol]].collision
                     || tm.tile[tm.mapTilenum[bottomRow][rightCol]].collision)) {
-                // Va chạm! Trả về tọa độ sát vách tường phải
+
                 return rightCol * realTileSize - this.width;
             }
         }
-        return targetX; // An toàn, đi tiếp
+        return targetX;
     }
 
     public int checkVerticalPrediction(int targetY) {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
         int realTileSize = tm.tilesize * tm.scale;
 
-        // Quét từ cạnh trái hộp sang cạnh phải hộp
         int leftCol = (this.x + 2) / realTileSize;
         int rightCol = (this.x + this.width - 2) / realTileSize;
 
-        if (targetY > this.y) { // Đang RƠI XUỐNG
+        if (targetY > this.y) {
             int bottomRow = targetY / realTileSize;
             if (bottomRow < 50 && (tm.tile[tm.mapTilenum[bottomRow][leftCol]].collision
                     || tm.tile[tm.mapTilenum[bottomRow][rightCol]].collision)) {
-                // Va chạm mặt đất!
+
                 this.verticalvelocity = 0;
-                this.knockedup = false; // Tắt trạng thái trên không
+                this.knockedup = false;
                 return bottomRow * realTileSize;
             }
-        } else if (targetY < this.y) { // Đang BAY LÊN (Đụng trần)
+        } else if (targetY < this.y) {
             int topRow = (targetY - this.height) / realTileSize;
             if (topRow >= 0 && (tm.tile[tm.mapTilenum[topRow][leftCol]].collision
                     || tm.tile[tm.mapTilenum[topRow][rightCol]].collision)) {
-                // Đụng trần nhà! Rơi ngược xuống
+
                 this.verticalvelocity = 0;
                 return (topRow + 1) * realTileSize + this.height;
             }
         }
-        return targetY; // An toàn, bay tiếp
+        return targetY;
     }
 
     public void changeState(State newState) {
+        if (NeedStaminaCharge(newState)) {
+            if (newState instanceof GroundedState && currentstate != idlestate) {
+                currentstate = idlestate;
+                return;
+            } else if (newState instanceof AirBorneState && currentstate != newState && currentstate != fallstate) {
+                currentstate = fallstate;
+                return;
+            }
+            return;
+        }
         hitlist.clear();
         if (currentstate == newState && currentstate != hitstate)
             return;
@@ -281,9 +326,17 @@ public abstract class Entity {
     }
 
     public void draw(Graphics g) {
+        if(healthbar != null)
         healthbar.draw(g);
         if (currentstate == null)
             return;
+            
+        if (this.stats.flashcounter > 0 && this.stats.flashcounter % 2 != 0) {
+            if (showcollisionbox) drawCollisionBox(g);
+            if (showhitbox) drawHitBox(g);
+            return; 
+        }
+
         BufferedImage frameToDraw = currentstate.getCurrentFrame();
         if (frameToDraw == null)
             return;
@@ -292,7 +345,6 @@ public abstract class Entity {
         int drawHeight = frameToDraw.getHeight() * scale;
 
         int drawX = (this.x - gp.cameraX) + (currentstate.xOffset * scale) + spriteOffsetX;
-
         int drawY = (this.y - gp.cameraY) - drawHeight + (currentstate.yOffset * scale) + spriteOffsetY;
 
         if (facingleft) {
@@ -326,20 +378,17 @@ public abstract class Entity {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
         int realTileSize = tm.tilesize * tm.scale;
 
-        // Lấy tọa độ cột ở GIỮA hộp va chạm để dò mặt đất chính xác nhất
         int currentCol = (this.x + (this.width / 2)) / realTileSize;
 
-        // Bắt đầu dò từ gót chân hiện tại (this.y) trở xuống
         int currentYgrid = this.y / realTileSize;
 
         for (int i = currentYgrid; i < 50; i++) {
-            // Quét xem gạch có cản đường không
+
             if (tm.tile[tm.mapTilenum[i][currentCol]].collision == true) {
                 return i * realTileSize;
             }
         }
 
-        // Nếu không có mặt đất (rơi tự do ra ngoài map), trả về đáy bản đồ
         return 49 * realTileSize;
     }
 
@@ -373,8 +422,7 @@ public abstract class Entity {
 
     public void isFacingLeft() {
     }
-
-    // isGrounded / WallCollision cũ giờ có thể bỏ hoặc giữ để State check
+    
     public boolean isGrounded() {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
         int ts = tm.tilesize * tm.scale;

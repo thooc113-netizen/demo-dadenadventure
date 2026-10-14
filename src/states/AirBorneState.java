@@ -10,6 +10,13 @@ public abstract class AirBorneState extends State {
 
     @Override
     public void update() {
+        if(e.verticalvelocity < 50)
+        e.verticalvelocity += e.gravitational_force;
+        e.y += e.verticalvelocity;
+        if (e.wantToJump() == true && e.abletodoublejump == true && e.currentstate != e.jumpstate) {
+            e.changeState(e.doublejumpstate);
+            return;
+        }
         if(e.currentstate != e.jumpstate && e.currentstate != e.hitstate){
         if (e.isGrounded() == true) {
             e.verticalvelocity = 0;
@@ -28,12 +35,5 @@ public abstract class AirBorneState extends State {
             return;
         }
         e.ableToMove();
-        if(e.verticalvelocity < 50)
-        e.verticalvelocity += e.gravitational_force;
-        e.y += e.verticalvelocity;
-        if (e.wantToJump() == true && e.abletodoublejump == true && e.currentstate != e.jumpstate) {
-            e.changeState(e.doublejumpstate);
-            return;
-        }
     }
 }

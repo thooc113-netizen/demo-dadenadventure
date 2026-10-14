@@ -19,13 +19,16 @@ public class AtkNo2State extends GroundedState {
     public AtkNo2State(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
-        this.shakeintensity = 6;
+        this.shakeintensity = 10;
         this.dmgmulti = 1.1f;
         this.knockbackintensity = 2;
     }
 
     @Override
     public void enter() {
+        e.stats.stamina -= 10;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
         nextatk = false;
         finalatk = false;
         hitbox = null;
@@ -35,16 +38,20 @@ public class AtkNo2State extends GroundedState {
         this.yOffset = 0;
         if(e.facingleft) this.xOffset = -100;
         else this.xOffset = -25;
+        e.gp.shakehorizontally = true;
     }
 
     @Override
     public void update() {
+        if(currentframe == 15) e.gp.playSound(2);
+        if(currentframe == 0) e.gp.playSound(1);
+        e.gp.shakehorizontally = true;
         e.facingleft = currentfacing;
         framecount++;
         if (currentframe >= 3 && currentframe <= 12) {
             int frameheight = e.collisionbox.height ;
             int framewidth = e.collisionbox.width*2 ;
-            int hitrange = e.hitrange*5;
+            int hitrange = e.stats.hitrange*5;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange+50, e.y - frameheight, hitrange, frameheight);
             } else {

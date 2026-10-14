@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import javax.imageio.ImageIO;
 
 import entities.*;
+import entities.Currency.currencytype;
 import main.gamepanel;
 
 public class PlayState extends GameState {
@@ -19,6 +20,7 @@ public class PlayState extends GameState {
     public ArrayList<DamageText> dmgtext = new ArrayList<>();
     public ArrayList<Particle> particlelist = new ArrayList<>();
     public int hitstopcounter;
+    public DamageCal dmgcal;
     BufferedImage background1;
     public TileManager tmg = new TileManager(this.gp);
     public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
@@ -30,37 +32,38 @@ public class PlayState extends GameState {
         tmg.getTileImage("/mosy.png");
         loadBackGround();
         enemyList.add(new Dummy(gp, 1500, 500, 200, 200));
+        enemyList.add(new Rat(gp , 2000 , 500  , 200 , 200 , 100));
+        enemyList.add(new Currency(gp , 2200 , 500 , 200 , 200 , currencytype.silver ));
+        
     }
 
 
     public void update() {
-        if(hitstopcounter == 0)player.update();
-        else if(hitstopcounter > 0){
-            hitstopcounter--;
+        if(gp.keyHandler.inventory){
+            gp.keyHandler.inventory = false;
+            smg.changeState(new InventoryState(smg , gp , player));
+            return;
         }
         Rectangle playerhitbox = player.currentstate.hitbox;
 
-        enemyList.removeIf(enemy -> !enemy.active); // delete enemy
+        enemyList.removeIf(enemy -> !enemy.active);
 
-        dmgtext.removeIf(text -> !text.active);// delete floating dmg
+        dmgtext.removeIf(text -> !text.active);
 
         particlelist.removeIf(p -> p.life <= 0);
 
 
-
-        // check dmg and takedmg and upd enemy
         for (int i = enemyList.size() - 1; i >= 0; i--) {
             Entity enemy = enemyList.get(i);
             enemy.update();
             if (playerhitbox != null && enemy.collisionbox != null) {
                 if (playerhitbox.intersects(enemy.collisionbox)) {
-                    float multiplier = player.currentstate.dmgmulti;
-                    int totaldmg = (int) (multiplier * player.basedamage);
-                    if(enemy.currentstate != enemy.deadstate && !player.hitlist.contains(enemy)){
+                    int totaldmg = DamageCal.dmgCalFunc(player, enemy);
+                    if(enemy.currentstate != enemy.deadstate && !player.hitlist.contains(enemy) &&!(enemy instanceof DropItem)){
                     player.hitlist.add(enemy);
                     dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, gp));
                     enemy.takeDamage(totaldmg , player);
-                    hitstopcounter = 4;
+                    hitstopcounter = 0;
                     }
                 }
             }
@@ -80,6 +83,10 @@ public class PlayState extends GameState {
 
         for(Particle p : particlelist){
             p.update();
+        }
+        if(hitstopcounter == 0)player.update();
+        else if(hitstopcounter > 0){
+            hitstopcounter--;
         }
 
     }

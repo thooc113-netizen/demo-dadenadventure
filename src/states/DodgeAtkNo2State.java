@@ -18,7 +18,7 @@ public class DodgeAtkNo2State extends AirBorneState {
     public DodgeAtkNo2State(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
-        this.shakeintensity = 5;
+        this.shakeintensity = 10;
         this.dmgmulti = 1.2f;
         this.knockbackintensity = 5;
         this.knockbackintensitybutvertical = 10;
@@ -26,6 +26,8 @@ public class DodgeAtkNo2State extends AirBorneState {
 
     @Override
     public void enter() {
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
         hitbox = null;
         nextatk = false;
         currentframe = 0;
@@ -35,14 +37,19 @@ public class DodgeAtkNo2State extends AirBorneState {
         if(currentfacing)this.xOffset = -70;
         if(!currentfacing) this.xOffset = 0;
         e.verticalvelocity = -30;
+        e.gp.shakevertically = true;
+        e.gp.shakehorizontally = true;
     }
 
     @Override
     public void update() {
+        if(currentframe == 6)e.gp.playSound(6);
+        e.gp.shakevertically = true;
+        e.gp.shakehorizontally = true;
         if (currentframe >= 5 && currentframe <= 12) {
             int frameheight = e.collisionbox.height*2 - 50 ;
             int framewidth = e.collisionbox.width -40 ;
-            int hitrange = e.hitrange*3;
+            int hitrange = e.stats.hitrange*3;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
             } else {

@@ -14,6 +14,9 @@ public abstract class State {
     public int  shakeintensity;
     public int knockbackintensity;
     public int knockbackintensitybutvertical;
+    public int shaketime = 4;
+    public boolean abletoshakehorizontally;
+    public boolean abletoshakevertically;
 
     public State(Entity e) {
         this.e = e;

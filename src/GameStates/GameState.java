@@ -7,7 +7,7 @@ import java.awt.Graphics;
 import entities.*;
 public abstract class GameState {
     StateManager smg;
-    gamepanel gp;
+    public gamepanel gp;
     GameState(StateManager smg , gamepanel gp){
         this.smg = smg;
         this.gp = gp;

@@ -4,6 +4,8 @@ import entities.*;
 import states.*;
 import java.awt.image.BufferedImage;
 
+import GameStates.PlayState;
+
 public class DeadState extends GroundedState {
     BufferedImage[] currentframes;
     int currentframe = 0;
@@ -24,10 +26,14 @@ public class DeadState extends GroundedState {
 
     @Override
     public void update() {
+        e.verticalvelocity = 0;
         framecount++;
         if (framecount >= 4) {
             if (currentframe == currentframes.length-1) {
                 e.active = false;
+                if(!(this.e instanceof Playertest)){
+                DropItemGenerate.dropLoot(e.stats.level , e.centerX , e.centerY , (PlayState)e.gp.smg.currentstate);
+                }
                 return;
             }
             currentframe++;
