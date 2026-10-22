@@ -30,11 +30,18 @@ public abstract class Entity {
     public int jumpforce = 25;
     public int knockbackVelocity = 0;
     public boolean knockedup = false;
+    public int invinciblecounter;
+    public double lightTick = Math.random()*20;
+    public double lightspeed;
 
     public int scale = 2;
     public int spriteOffsetX = 0;
     public int spriteOffsetY = 0;
+    public final int spawnX;
+    public final int spawnY;
     public boolean facingleft;
+    public boolean flip;
+    boolean finalfacing;
 
     public gamepanel gp;
     public EntityStats stats;
@@ -67,6 +74,9 @@ public abstract class Entity {
     public DodgeAtkNo1State dodgeatkno1state;
     public HitState hitstate;
     public DeadState deadstate;
+    public NecroBlaster necroblaster;
+    public int LastAtkTime;
+    
 
     public boolean abletojump = true;
     public boolean abletodash = true;
@@ -86,6 +96,7 @@ public abstract class Entity {
     public BufferedImage[] jumpsmoke_fxFrames;
     public BufferedImage[] hit_vfxFrames1;
     public BufferedImage[] hit_vfxFrames2;
+    public BufferedImage[] NecroBlaster_vfx;
 
     public HealthBar healthbar;
     public HashSet<Entity> hitlist = new HashSet<>();
@@ -93,13 +104,15 @@ public abstract class Entity {
     public Entity(gamepanel gp, int x, int y, int width, int height) {
         this.x = x;
         this.y = y;
+        this.spawnX = x;
+        this.spawnY = y;
         this.width = width;
         this.height = height;
         this.gp = gp;
         this.stats = new EntityStats();
         changeState(fallstate);
-        if(!(this instanceof DropItem))
-        healthbar = new HealthBar(this, gp);
+        if (!(this instanceof DropItem))
+            healthbar = new HealthBar(this, gp);
     }
 
     public void staminaFunction(int n) {
@@ -112,6 +125,7 @@ public abstract class Entity {
     }
 
     public void takeDamage(int dmg, Entity attacker) {
+        this.LastAtkTime = 0;
         this.stats.flashcounter = 4;
         this.gp.shaketimer = attacker.currentstate.shaketime;
 
@@ -152,14 +166,21 @@ public abstract class Entity {
                 }
             }
         }
-
-        this.stats.hp -= dmg;
+        int afterdmg = dmg - this.stats.energyshield;
+        if(afterdmg > 0){
+        this.stats.energyshield = 0;
+        this.stats.hp -= afterdmg;
+        }
+        else this.stats.energyshield -= dmg;
         if (this.stats.hp <= 0) {
             if (deadstate != null)
                 changeState(deadstate);
             return;
         }
-        changeState(hitstate);
+        if (invinciblecounter == 0 && !isAtkState(currentstate))
+            changeState(hitstate);
+        if (invinciblecounter == 0)
+            invinciblecounter = 120;
     }
 
     public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life,
@@ -196,7 +217,17 @@ public abstract class Entity {
     }
 
     public void update() {
+        stats.updateRegen();
+        lightTick += 0.1;
+        LastAtkTime++;
+        if(lightTick*lightspeed > Math.PI*2) lightTick = 0;
         int preX = this.x, preY = this.y;
+        if (invinciblecounter > 0)
+            invinciblecounter--;
+        if (flip)
+            finalfacing = !facingleft;
+        else
+            finalfacing = facingleft;
         this.stats.staminarecoverspeed++;
         if (this instanceof Playertest && this.stats.staminarecoverspeed == 10) {
             this.stats.stamina++;
@@ -227,10 +258,18 @@ public abstract class Entity {
         this.y = checkVerticalPrediction(nowY);
         this.x = checkHorizontalPrediction(nowX);
         syncCollisionBox();
-        centerX = (this.collisionbox.x*2 + collisionbox.width)/2;
-        centerY = (this.collisionbox.y*2 + collisionbox.height)/2;
-        if(healthbar != null)
-        healthbar.update();
+        centerX = (this.collisionbox.x * 2 + collisionbox.width) / 2;
+        centerY = (this.collisionbox.y * 2 + collisionbox.height) / 2;
+        if (healthbar != null)
+            healthbar.update();
+    }
+
+    public boolean isAtkState(State input) {
+        if (input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
+                || input == atkno22state || input == atkno12state || input == dodgeatkno1state
+                || input == dodgeatkno2state || input == airatkno1state || input == airatkno2state)
+            return true;
+        return false;
     }
 
     public void syncCollisionBox() {
@@ -253,22 +292,22 @@ public abstract class Entity {
 
     public int checkHorizontalPrediction(int targetX) {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
-        int realTileSize = tm.tilesize * tm.scale;
+        int realTileSize = tm.tilesize;
 
         int topRow = (this.y - this.height + 4) / realTileSize;
         int bottomRow = (this.y - 4) / realTileSize;
 
         if (targetX < this.x) {
             int leftCol = targetX / realTileSize;
-            if (leftCol >= 0 && (tm.tile[tm.mapTilenum[topRow][leftCol]].collision
-                    || tm.tile[tm.mapTilenum[bottomRow][leftCol]].collision)) {
+            if (leftCol >= 0 && (tm.tile[tm.mapLayers[2][topRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision)) {
 
                 return (leftCol + 1) * realTileSize;
             }
         } else if (targetX > this.x) {
             int rightCol = (targetX + this.width) / realTileSize;
-            if (rightCol < 50 && (tm.tile[tm.mapTilenum[topRow][rightCol]].collision
-                    || tm.tile[tm.mapTilenum[bottomRow][rightCol]].collision)) {
+            if (rightCol < 50 && (tm.tile[tm.mapLayers[2][topRow][rightCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision)) {
 
                 return rightCol * realTileSize - this.width;
             }
@@ -278,15 +317,15 @@ public abstract class Entity {
 
     public int checkVerticalPrediction(int targetY) {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
-        int realTileSize = tm.tilesize * tm.scale;
+        int realTileSize = tm.tilesize;
 
         int leftCol = (this.x + 2) / realTileSize;
         int rightCol = (this.x + this.width - 2) / realTileSize;
 
         if (targetY > this.y) {
             int bottomRow = targetY / realTileSize;
-            if (bottomRow < 50 && (tm.tile[tm.mapTilenum[bottomRow][leftCol]].collision
-                    || tm.tile[tm.mapTilenum[bottomRow][rightCol]].collision)) {
+            if (bottomRow < 50 && (tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision)) {
 
                 this.verticalvelocity = 0;
                 this.knockedup = false;
@@ -294,8 +333,8 @@ public abstract class Entity {
             }
         } else if (targetY < this.y) {
             int topRow = (targetY - this.height) / realTileSize;
-            if (topRow >= 0 && (tm.tile[tm.mapTilenum[topRow][leftCol]].collision
-                    || tm.tile[tm.mapTilenum[topRow][rightCol]].collision)) {
+            if (topRow >= 0 && (tm.tile[tm.mapLayers[2][topRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][topRow][rightCol]].collision)) {
 
                 this.verticalvelocity = 0;
                 return (topRow + 1) * realTileSize + this.height;
@@ -305,7 +344,7 @@ public abstract class Entity {
     }
 
     public void changeState(State newState) {
-        if (NeedStaminaCharge(newState)) {
+        if (NeedStaminaCharge(newState) && this instanceof Playertest) {
             if (newState instanceof GroundedState && currentstate != idlestate) {
                 currentstate = idlestate;
                 return;
@@ -326,15 +365,17 @@ public abstract class Entity {
     }
 
     public void draw(Graphics g) {
-        if(healthbar != null)
-        healthbar.draw(g);
+        if (healthbar != null)
+            healthbar.draw(g);
         if (currentstate == null)
             return;
-            
+
         if (this.stats.flashcounter > 0 && this.stats.flashcounter % 2 != 0) {
-            if (showcollisionbox) drawCollisionBox(g);
-            if (showhitbox) drawHitBox(g);
-            return; 
+            if (showcollisionbox)
+                drawCollisionBox(g);
+            if (showhitbox)
+                drawHitBox(g);
+            return;
         }
 
         BufferedImage frameToDraw = currentstate.getCurrentFrame();
@@ -347,7 +388,7 @@ public abstract class Entity {
         int drawX = (this.x - gp.cameraX) + (currentstate.xOffset * scale) + spriteOffsetX;
         int drawY = (this.y - gp.cameraY) - drawHeight + (currentstate.yOffset * scale) + spriteOffsetY;
 
-        if (facingleft) {
+        if (finalfacing) {
             g.drawImage(frameToDraw, drawX, drawY, drawWidth, drawHeight, null);
         } else {
             g.drawImage(frameToDraw, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
@@ -376,7 +417,7 @@ public abstract class Entity {
 
     public int closestGrounded() {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
-        int realTileSize = tm.tilesize * tm.scale;
+        int realTileSize = tm.tilesize;
 
         int currentCol = (this.x + (this.width / 2)) / realTileSize;
 
@@ -384,7 +425,7 @@ public abstract class Entity {
 
         for (int i = currentYgrid; i < 50; i++) {
 
-            if (tm.tile[tm.mapTilenum[i][currentCol]].collision == true) {
+            if (tm.tile[tm.mapLayers[2][i][currentCol]].collision == true) {
                 return i * realTileSize;
             }
         }
@@ -422,16 +463,25 @@ public abstract class Entity {
 
     public void isFacingLeft() {
     }
-    
+
     public boolean isGrounded() {
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
-        int ts = tm.tilesize * tm.scale;
+        int ts = tm.tilesize;
         int bottomRow = (this.y + 1) / ts;
         int leftCol = (this.x + 2) / ts;
         int rightCol = (this.x + this.width - 2) / ts;
         if (bottomRow >= 50 || leftCol < 0 || rightCol >= 50)
             return false;
-        return (tm.tile[tm.mapTilenum[bottomRow][leftCol]].collision
-                || tm.tile[tm.mapTilenum[bottomRow][rightCol]].collision);
+        return (tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision
+                || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision);
+    }
+
+    public void patrolO() {
+    }
+
+    public void patrol() {
+    }
+    public boolean wantToUseNo1Skill(){
+        return false;
     }
 }

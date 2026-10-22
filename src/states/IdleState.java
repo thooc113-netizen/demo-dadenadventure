@@ -24,8 +24,7 @@ public class IdleState extends GroundedState {
     @Override
     public void update() {
         super.update(); 
-
-        if (e.wantToMove()) {
+        if (e.wantToMove() && e.abletotransition == true && e instanceof Playertest) {
             e.changeState(e.idletowalkstate);
             return;
         }

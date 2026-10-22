@@ -13,6 +13,9 @@ import main.*;
 import states.*;
 import tiles.TileManager;
 public class HealthBar {
+    BufferedImage[] energyShieldBar;
+    double shieldpercentage;
+    int shieldBarFrame = 0;
     int scale = 2;
     Entity e;
     gamepanel gp;
@@ -51,20 +54,44 @@ public class HealthBar {
 
         return uiParts;
     }
-    public void update(){
-        healthpercentage = (double)e.stats.hp/e.stats.basemaxhp;
-        staminapercentage = (double)e.stats.stamina/e.stats.basestamina;
-        if(e instanceof Playertest){
+    public BufferedImage[] loadEnergyShieldUI() {
+        BufferedImage[] frames = new BufferedImage[11];
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/statusbar/BarBlue.png"));
+            int fw = sheet.getWidth() / 4;
+            int fh = sheet.getHeight() / 16; 
+            for (int i = 0; i < 11; i++) {
+                frames[i] = sheet.getSubimage(0, i * fh, fw, fh);
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+        return frames;
+    }
+    public void update() {
+        healthpercentage = (double) e.stats.hp / e.stats.basemaxhp;
+        staminapercentage = (double) e.stats.stamina / e.stats.basestamina;
+        
+        if (e.stats.maxenergyshield > 0) {
+            shieldpercentage = (double) e.stats.energyshield / e.stats.maxenergyshield;
+            shieldBarFrame = 10 - (int) (shieldpercentage * 10);
+            
+            if (shieldBarFrame <= 0) shieldBarFrame = 0;
+            if (shieldBarFrame > 10) shieldBarFrame = 10;
+        }
+
+        if (e instanceof Playertest) {
             count++;
-            if(count == (int)(healthpercentage*45)){
-            statusbarframe++;
-           if(statusbarframe == 4) statusbarframe = 2;
-           count = 0;
+            if (count == (int) (healthpercentage * 45)) {
+                statusbarframe++;
+                if (statusbarframe == 4) statusbarframe = 2;
+                count = 0;
             }
         }
     }
     public HealthBar(Entity e , gamepanel gp){
         uiaui = loadHealthBarUI();
+        energyShieldBar  = loadEnergyShieldUI();
         this.e = e;
         this.gp = gp;
     }
@@ -80,6 +107,13 @@ public class HealthBar {
         BufferedImage currentstaminabar =uiaui[6].getSubimage(0 , 0 , (int)(62*staminapercentage) , 10); 
         g.drawImage(currentstaminabar , (27-1)*3 , (17-1)*3 , currentstaminabar.getWidth()*3 ,currentstaminabar.getHeight()*3 , null);
         }
+        if (e.stats.maxenergyshield > 0 && energyShieldBar != null) {
+                BufferedImage shieldImg = energyShieldBar[shieldBarFrame];
+                int drawX = (27 - 1) * 3;
+                int drawY = (28 - 1) * 3 ; 
+                
+                g.drawImage(shieldImg, drawX, drawY, shieldImg.getWidth() * 2, shieldImg.getHeight() * 2, null);
+            }
     }
  else if(!(e instanceof DropItem)) {
         int drawX = e.collisionbox.x - gp.cameraX;

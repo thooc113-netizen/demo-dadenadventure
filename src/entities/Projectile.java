@@ -1,0 +1,91 @@
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.HashSet;
+import main.gamepanel;
+
+public class Projectile {
+    public double x, y;
+    public double vx, vy;
+    public int width, height;
+    public boolean facingleft;
+    public Entity owner;
+    public gamepanel gp;
+
+    public BufferedImage[] frames;
+    public int frameIndex, frameTimer;
+    public int frameDelay = 2;
+
+    public int dmgmulti = 100;
+    public int life = 120;
+    public int pierce = 1;
+    public boolean active = true;
+    public HashSet<Entity> hitlist = new HashSet<>();
+    public Rectangle hitbox;
+
+    public Projectile(int x, int y, int width, int height, double speed, boolean facingleft, BufferedImage[] frames, Entity owner, gamepanel gp) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.facingleft = facingleft;
+        this.vx = facingleft ? -speed : speed;
+        this.frames = frames;
+        this.owner = owner;
+        this.gp = gp;
+        this.hitbox = new Rectangle(x, y, width, height);
+    }
+
+    public void syncHitbox() {
+        hitbox.x = (int) x;
+        hitbox.y = (int) y;
+        hitbox.width = width;
+        hitbox.height = height;
+    }
+
+    public void update() {
+        x += vx;
+        y += vy;
+        syncHitbox();
+
+        if (--life <= 0)
+            active = false;
+
+        if (frames != null && ++frameTimer >= frameDelay) {
+            frameTimer = 0;
+            frameIndex = (frameIndex + 1) % frames.length;
+        }
+    }
+
+    public boolean canHit(Entity target) {
+        return active
+                && target != owner
+                && target.active
+                && target.collisionbox != null
+                && target.currentstate != target.deadstate
+                && !(target instanceof DropItem)
+                && !hitlist.contains(target);
+    }
+
+    public void onHit(Entity target) {
+        hitlist.add(target);
+        if (--pierce <= 0)
+            active = false;
+    }
+
+    public void draw(Graphics g) {
+        if (frames == null || !active)
+            return;
+        BufferedImage img = frames[frameIndex];
+        int screenX = (int) x - gp.cameraX;
+        int screenY = (int) y - gp.cameraY;
+
+        if (facingleft) {
+            g.drawImage(img, screenX + width, screenY, -width, height, null);
+        } else {
+            g.drawImage(img, screenX, screenY, width, height, null);
+        }
+    }
+}

@@ -12,10 +12,13 @@ public class DeadState extends GroundedState {
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
+    boolean facing;
 
     public DeadState(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
+        facing = e.facingleft;
+        
     }
 
     @Override
@@ -26,6 +29,7 @@ public class DeadState extends GroundedState {
 
     @Override
     public void update() {
+        e.facingleft = facing;
         e.verticalvelocity = 0;
         framecount++;
         if (framecount >= 4) {

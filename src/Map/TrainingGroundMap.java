@@ -1,0 +1,81 @@
+package Map;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+import javax.imageio.ImageIO;
+
+import GameStates.PlayState;
+import entities.Bat;
+import entities.Dummy;
+import entities.GetImageClass;
+import entities.Particle;
+import entities.Rat;
+import entities.VFXDraw;
+import main.gamepanel;
+
+public class TrainingGroundMap extends Map {
+    GetImageClass img = new GetImageClass();
+    public VFXDraw flame;
+    int count = 0;
+
+    public TrainingGroundMap(PlayState playstate, gamepanel gp) {
+        super(playstate, gp);
+        this.layer2mapcsv = "/Map/TrainingGround/Mid.csv";
+        this.layer2maptileset = "/Map/TrainingGround/TX Tileset Ground.png";
+        this.layer0mapcsv = "/Map/TrainingGround/Props.csv";
+        this.layer0maptileset = "/Map/TrainingGround/TX Village Props.png";
+        this.background = new BufferedImage[6];
+        flame = new VFXDraw(0, 0, 1560, 1180, img.loadFlameFx(), playstate.player, gp);
+        flame.loop = true;
+        playstate.vfxlist.add(flame);
+        loadBackGround();
+    }
+
+    @Override
+    public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {
+        punchLightHole(g, (1560 - gp.cameraX) / LIGHT_SCALE, (1180 - gp.cameraY) / LIGHT_SCALE, 100);
+    }
+    @Override
+    public void drawColorTintAddition(Graphics2D g){
+        drawColorTint(g , (1580 - gp.cameraX) / LIGHT_SCALE , (1200 - gp.cameraY) / LIGHT_SCALE , 100 , Color.ORANGE  );
+    }
+
+    @Override
+    public void loadBackGround() {
+        try {
+            background[0] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/sky.png"));
+            background[1] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/far-clouds.png"));
+            background[2] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/near-clouds.png"));
+            background[3] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/far-mountains.png"));
+            background[4] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/mountains.png"));
+            background[5] = ImageIO.read(getClass().getResourceAsStream("/ParralaxBg/trees.png"));
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+    @Override
+    public void spawnMob(){
+        playstate.enemyList.add(new Dummy(gp, 3000, 500, 200, 200));
+        playstate.enemyList.add(new Rat(gp, 3000, 500, 200, 200, 100));
+        playstate.enemyList.add(new Bat(gp , 2500 , 500 , 0 , 0 , 10 ));
+    }
+
+    @Override
+    public void update() {
+        count++;
+        if (count == 10) {
+            int ammount = (int) (Math.random() * 8);
+            for (int i = 0; i < ammount; i++) {
+                Particle p = new Particle(1590 + (int) (Math.random() * 60 - 30),
+                        1210 + (int) (Math.random() * 28 - 14), (int) (Math.random() * 8 - 4),
+                        -(int) (Math.random() * 5) - 5, 30, Color.ORANGE, gp);
+                p.gravity = false;
+                playstate.particlelist.add(p);
+            }
+            count = 0;
+        }
+    }
+}

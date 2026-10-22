@@ -5,12 +5,14 @@ import java.awt.Graphics;
 import main.gamepanel;
 
 public class Particle {
-    double x, y;
+    public double x;
+    public double y;
     double vx, vy;
     public int life;
     int maxLife;
-    Color color;
+    public Color color;
     gamepanel gp;
+    public boolean gravity = true;
 
     public Particle(double x, double y, double vx, double vy, int life, Color color, gamepanel gp) {
         this.x = x; 
@@ -26,6 +28,7 @@ public class Particle {
     public void update() {
         x += vx; 
         y += vy; 
+        if(gravity)
         vy += 0.5; 
         life--;
     }

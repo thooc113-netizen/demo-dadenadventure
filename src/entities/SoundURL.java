@@ -30,6 +30,7 @@ public class SoundURL {
           soundURL[16] = getClass().getResource("/sfx/solidhit.wav");
           soundURL[17] = getClass().getResource("/sfx/fleshhit.wav");
           soundURL[18] = getClass().getResource("/sfx/coincollect.wav");
+          soundURL[19] = getClass().getResource("/sfx/Necroball.wav");
 
      }
 }

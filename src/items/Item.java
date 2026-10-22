@@ -13,7 +13,7 @@ public class Item {
     public Rarity rarestatus;
     
     public enum ItemType {
-        WEAPON, ARMOR, CONSUMABLE, MATERIAL
+        EQUIP,  CONSUMABLE, MATERIAL
     }
 
     public Item(int id, String name, ItemType type , rarity rare2) {

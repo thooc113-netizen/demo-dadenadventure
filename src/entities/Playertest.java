@@ -17,6 +17,7 @@ public class Playertest extends Entity {
     int collisionboxHeight;
     public State pastatk;
     public Inventory inventory;
+    int regencount;
 
     public Playertest(gamepanel gp, int x, int y, int w, int h) {
         super(gp, x, y, w, h);
@@ -53,6 +54,7 @@ public class Playertest extends Entity {
         jumpsmoke_fxFrames = imageLoader.loadJumpSmokeFx();
         hit_vfxFrames1 = imageLoader.loadHitFx01();
         hit_vfxFrames1 = imageLoader.loadHitFx02();
+        NecroBlaster_vfx = imageLoader.loadNecroBlaster();
 
         this.speed = 5;
         idlestate = new IdleState(this, playerIdleFrames);
@@ -64,6 +66,7 @@ public class Playertest extends Entity {
         rolllandingstate = new RollLandingState(this, rolllandingFrames);
         runstartstate = new RunStartState(this, runstartFrames);
         runturnstate = new RunTurnState(this, runturnFrames);
+
 
         atkno1state = new AtkNo1State(this, atkno1Frames);
         atkno2state = new AtkNo2State(this, atkno2Frames);
@@ -83,6 +86,10 @@ public class Playertest extends Entity {
         backdodgestate = new BackDodgeState(this, backdodgeFrames);
         slidestate = new SlideState(this, slideFrames);
         atkstate = new AtkState(this, atkFrames);
+        hitstate = new HitState(this , imageLoader.loadPlayerNormalHit());
+        deadstate = new DeadState(this , imageLoader.loadPlayerDead());
+        necroblaster = new NecroBlaster(this , imageLoader.loadNecroSwing() , imageLoader.loadNecroBlaster());
+        hitstate.slowness = 2;
          
         inventory = new Inventory();
 
@@ -93,13 +100,19 @@ public class Playertest extends Entity {
         atkstate.xOffset = -62;
         changeState(fallstate);
         showcollisionbox = false;
+        showhitbox = true;
         this.stats.basemaxhp = 100;
         this.stats.hp = this.stats.basemaxhp/3;
         this.width = 100;
         this.height = 120;
         this.stats.basestamina = 100;
         this.stats.stamina = stats.basestamina;
+        this.lightspeed = 0.2;
+        this.stats.maxenergyshield = 100;
+        this.stats.energyshield = 50;
+        this.stats.critRate = 0.5;
         inventory.addItem(ItemRegistry.createItem(1 , 12));
+        inventory.addItem(ItemRegistry.createItem(2 , 15));
     }
 
     public void ableToMove() {
@@ -155,6 +168,13 @@ public class Playertest extends Entity {
     @Override
     public void update() {
         super.update();
+        regencount++;
+        if(LastAtkTime > 240){
+            if(regencount >= 5){
+            this.stats.energyshield += this.stats.maxenergyshield/100;
+            regencount = 0;
+            }
+        }
     }
 
     @Override
@@ -177,6 +197,9 @@ public class Playertest extends Entity {
         super.draw(g);
         if(showcollisionbox)drawCollisionBox(g);
         if(showhitbox)drawHitBox(g);
+    }
+    public boolean wantToUseNo1Skill(){
+        return gp.keyHandler.Skillno1;
     }
     
 }

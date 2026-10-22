@@ -22,6 +22,7 @@ public class AtkNo1State extends GroundedState {
         this.dmgmulti = 1f;
         this.knockbackintensity = 5;
         this.shaketime = 18;
+
     }
 
     @Override
@@ -47,20 +48,16 @@ public class AtkNo1State extends GroundedState {
             int frameheight = e.collisionbox.height ;
             int framewidth = e.collisionbox.width*2 ;
             int hitrange = e.stats.hitrange*5;
-            if (e.facingleft) {
-                hitbox = new Rectangle(e.x - hitrange+50, e.y - frameheight, hitrange, frameheight);
-            } else {
-                hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
-            }
+            createSymmetricHitbox(hitrange , 0);
         
         } else {
             hitbox = null; 
         }
         if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
-        if (framecount >= 2) {
+        if (framecount >= slowness) {
             if (currentframe == currentframes.length-1) {
-                if(nextatk == true) e.changeState(e.atkno2state);
-                else e.changeState(e.walkstate);
+                if(nextatk == true && e instanceof Playertest) e.changeState(e.atkno2state);
+                else e.changeState(e.idlestate);
                 xOffset = 0;
                 return;
             }

@@ -1,6 +1,7 @@
 package entities;
 
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import main.*;
@@ -9,17 +10,19 @@ import states.*;
 public class VFXDraw {
     BufferedImage[] vfxeffect;
     int currentframe = 0;
-    int drawx, drawy;
+    public int drawx, drawy;
     int framecount = 0;
     int offsetx = 0;
     int offsety = 0;
     Entity e;
+    public boolean loop ;
     public int speed = 3;
     public boolean isfinished = false;
     public boolean abletochangedirection = false;
     public boolean followentity = false;
     public boolean enterfacingleft = true;
     public int vfxscale =  1;
+    public Rectangle hitbox;
     
     gamepanel gp;
     public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e ,gamepanel gp) {
@@ -41,8 +44,13 @@ public class VFXDraw {
             return;
         framecount++;
         if (framecount >= speed) {
-            if (currentframe == vfxeffect.length - 1)
+            if (currentframe == vfxeffect.length - 1){
+                if(loop){
+                    currentframe = 0 ;
+                }
+                else
                 isfinished = true;
+            }
             else
                 currentframe++;
             framecount = 0;

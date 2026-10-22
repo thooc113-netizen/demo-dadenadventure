@@ -12,23 +12,48 @@ import main.*;
 import states.*;
 import tiles.TileManager;
 
+
 public class DamageCal {
-    Entity attacker, enemy;
+    public static boolean lastHitCrit = false;
+    public static boolean lastHitBlocked = false;
 
+    public static int dmgCalFunc(Entity attacker, Entity enemy) {
+        lastHitCrit = false;
+        lastHitBlocked = false;
 
-    public static int dmgCalFunc(Entity attacker , Entity enemy) {
-        double randomSpread = 0.95 + (Math.random() * (1.05 - 0.95));
-        double critmod = 1;
-        int attackerbasedamage = attacker.stats.basedamage;
-        int equipmentbonus = 0;
-        double defmod = enemy.stats.defmod;
-        double atkstatemul = attacker.currentstate.dmgmulti;
+        if (attacker == null || enemy == null) return 0;
+
+        double randomSpread = 0.95 + (Math.random() * 0.10);
+
+        int attackerBaseDamage = attacker.stats.basedamage;
+        int equipmentBonus = 0;
         if (attacker instanceof Playertest) {
-            if (((Playertest) attacker).inventory.currentWeapon != null)
-                equipmentbonus = ((Playertest) attacker).inventory.currentWeapon.finalatkBonus;
+            Playertest p = (Playertest) attacker;
+            if (p.inventory != null && p.inventory.currentWeapon != null) {
+                equipmentBonus = p.inventory.currentWeapon.finalatkBonus;
+            }
         }
-        int totalbasedmg = attackerbasedamage + equipmentbonus;
-        return (int) (totalbasedmg * atkstatemul * defmod * critmod * randomSpread);
-    }
+        double rawDamage = (attackerBaseDamage + equipmentBonus) * attacker.currentstate.dmgmulti;
 
+        int effectiveDefense = Math.max(0, enemy.stats.defense - attacker.stats.armorPen);
+        
+        double armorMultiplier = (100.0 / (100.0 + effectiveDefense)) * enemy.stats.defmod;
+        double mitigatedDamage = rawDamage * armorMultiplier;
+
+        
+        if (Math.random() < attacker.stats.critRate) {
+            lastHitCrit = true;
+            mitigatedDamage *= attacker.stats.critSeverity;
+        }
+
+        
+        if (Math.random() < enemy.stats.blockRate) {
+            lastHitBlocked = true;
+            double blockReduction = Math.min(0.85, Math.max(0.0, enemy.stats.blockSeverity));
+            mitigatedDamage *= (1.0 - blockReduction);
+        }
+
+        int finalDamage = (int) Math.round(mitigatedDamage * randomSpread);
+        return Math.max(1, finalDamage);
+    }
 }

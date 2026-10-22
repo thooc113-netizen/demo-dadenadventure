@@ -14,14 +14,20 @@ public class ItemRegistry {
     private static HashMap<Integer, Item> itemTemplates = new HashMap<>();
 
     public static void loadData() {
-        Equipment woodensword = new Equipment(1, "WoodenSword", ItemType.WEAPON, EquipType.WEAPON, rarity.COMMON);
+        Equipment ironsword = new Equipment(2 , "IronSword" , ItemType.EQUIP , EquipType.WEAPON , rarity.UNCOMMON  );
+        Equipment woodensword = new Equipment(1, "WoodenSword", ItemType.EQUIP, EquipType.WEAPON, rarity.COMMON);
         woodensword.baseatkBonus = 5;
+        ironsword.baseatkBonus = 8;
         try {
+
+            ironsword.image = ImageIO.read(ItemRegistry.class.getResourceAsStream("/SwordImage/IronSword.png"));
             woodensword.image = ImageIO.read(ItemRegistry.class.getResourceAsStream("/SwordImage/Shark_Anchor.png"));
+
         } catch (IOException e) {
             e.printStackTrace();
         }
         registry(1, woodensword);
+        registry(2 , ironsword);
     }
 
     public static void registry(int id, Item i) {

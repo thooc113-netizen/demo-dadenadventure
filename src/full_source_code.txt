@@ -1,0 +1,5677 @@
+
+
+========================================
+FILE: GameStates/GameState.java
+========================================
+package GameStates;
+import main.*;
+import states.*;
+
+import java.awt.Graphics;
+
+import entities.*;
+public abstract class GameState {
+    StateManager smg;
+    public gamepanel gp;
+    GameState(StateManager smg , gamepanel gp){
+        this.smg = smg;
+        this.gp = gp;
+    }
+    public void enter(){};
+    public void update(){};
+    public void draw(Graphics g){};
+}
+
+
+========================================
+FILE: GameStates/InventoryState.java
+========================================
+package GameStates;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.awt.event.KeyEvent;
+import javax.imageio.ImageIO;
+
+import entities.DamageCal;
+import entities.Playertest;
+import items.Equipment;
+import items.Item;
+import items.Rarity.rarity;
+import main.gamepanel;
+
+public class InventoryState extends GameState {
+
+    private Playertest player;
+
+    private BufferedImage panelBg;
+
+    private BufferedImage slotWeaponBg, slotArmorBg, slotBootsBg , slotHelmetBg;
+    private BufferedImage slotShieldBg, slotRingBg, slotGlovesBg , slotArtifactBg;
+    private BufferedImage slotBlankBg, slotCommon, slotUncommon, slotRare, slotEpic, slotLegendary, slotMythical;
+
+    private int panelX = 0;
+    private int panelY = 0;
+
+    private int PANEL_WIDTH;
+    private int PANEL_HEIGHT;
+
+    private final int SLOT_SIZE = 54;
+    private final int SLOT_GAP = 12;
+
+    private int GRID_START_X;
+    private int GRID_START_Y;
+    private final int COLS = 6;
+
+    // Trạng thái tương tác chuột
+    private int selectedGridIndex = -1;
+    private int hoverGridIndex = -1;
+    private Equipment.EquipType selectedEquipSlot = null;
+    boolean antidoubleclick = false;
+
+    public InventoryState(StateManager sm, gamepanel gp, Playertest player) {
+        super(sm, gp);
+        this.player = player;
+
+        this.PANEL_WIDTH = gp.width;
+        this.PANEL_HEIGHT = gp.height;
+
+        GRID_START_X = gp.width / 2 + 50;
+        GRID_START_Y = 120;
+
+        loadUI();
+    }
+
+    private void loadUI() {
+        try {
+            panelBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_mold.png"));
+            slotHelmetBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_2.png"));
+            slotWeaponBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_2.png"));
+            slotArmorBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_5.png"));
+            slotShieldBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_3.png"));
+            slotBootsBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_8.png"));
+            slotRingBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_6.png"));
+            slotGlovesBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_7.png"));
+            slotArtifactBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/Inventory_Slot_10.png"));
+            slotBlankBg = ImageIO.read(getClass().getResourceAsStream("/Inventory/EmptySlot.png"));
+            slotCommon = ImageIO.read(getClass().getResourceAsStream("/Inventory/CommonSlot.png"));
+            slotUncommon = ImageIO.read(getClass().getResourceAsStream("/Inventory/UncommonSlot.png"));
+            slotRare = ImageIO.read(getClass().getResourceAsStream("/Inventory/RareSlot.png"));
+            slotEpic = ImageIO.read(getClass().getResourceAsStream("/Inventory/EpicSlot.png"));
+            slotLegendary = ImageIO.read(getClass().getResourceAsStream("/Inventory/LegendarySlot.png"));
+            slotMythical = ImageIO.read(getClass().getResourceAsStream("/Inventory/MythicalSlot.png"));
+
+        } catch (Exception e) {
+            System.out.println("Lỗi load ảnh UI: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public void update() {
+        if (gp.keyHandler.inventory == true) {
+            gp.keyHandler.inventory = false;
+            smg.changeState(smg.previousstate);
+        }
+
+        if (gp.mouseHandler.mouseClicked && gp.mouseHandler.mouseClicked != antidoubleclick) {
+            int mx = gp.mouseHandler.mouseX;
+            int my = gp.mouseHandler.mouseY;
+
+            handleMouseClick(mx, my);
+        }
+        antidoubleclick = gp.mouseHandler.mouseClicked;
+
+    }
+
+    private void handleMouseClick(int mx, int my) {
+        for (int i = 0; i < player.inventory.maxCapacity; i++) {
+            int col = i % COLS;
+            int row = i / COLS;
+            int x = GRID_START_X + col * (SLOT_SIZE + SLOT_GAP);
+            int y = GRID_START_Y + row * (SLOT_SIZE + SLOT_GAP);
+
+            if (mx >= x && mx <= x + SLOT_SIZE && my >= y && my <= y + SLOT_SIZE) {
+                selectedGridIndex = i;
+                selectedEquipSlot = null;
+
+                if (i < player.inventory.items.size()) {
+                    Item item = player.inventory.items.get(i);
+                    if (item instanceof Equipment) {
+                        equipItem((Equipment) item, i);
+                    }
+                }
+                return;
+            }
+        }
+
+        checkEquipSlotClick(mx, my, getWeaponRect(), player.inventory.currentWeapon, Equipment.EquipType.WEAPON);
+        checkEquipSlotClick(mx, my, getArmorRect(), player.inventory.currentArmor, Equipment.EquipType.CHEST);
+    }
+
+    private void checkEquipSlotClick(int mx, int my, Rectangle rect, Equipment eq, Equipment.EquipType type) {
+        if (rect.contains(mx, my)) {
+            selectedEquipSlot = type;
+            selectedGridIndex = -1;
+            if (eq != null) {
+                unequipItem(eq, type);
+            }
+        }
+    }
+
+    private void equipItem(Equipment eq, int inventoryIndex) {
+
+        if (eq.equipType == Equipment.EquipType.WEAPON) {
+            if (player.inventory.currentWeapon != null)
+                player.inventory.addItem(player.inventory.currentWeapon);
+            player.inventory.currentWeapon = eq;
+        } else if (eq.equipType == Equipment.EquipType.CHEST) {
+            if (player.inventory.currentArmor != null)
+                player.inventory.addItem(player.inventory.currentArmor);
+            player.inventory.currentArmor = eq;
+        }
+        player.inventory.removeItem(eq);
+        selectedGridIndex = -1;
+    }
+
+    private void unequipItem(Equipment eq, Equipment.EquipType type) {
+        if (player.inventory.items.size() < player.inventory.maxCapacity) {
+            player.inventory.addItem(eq);
+
+            if (type == Equipment.EquipType.WEAPON)
+                player.inventory.currentWeapon = null;
+            else if (type == Equipment.EquipType.CHEST)
+                player.inventory.currentArmor = null;
+        }
+    }
+    
+    
+
+    private Rectangle getHelmetRect() {
+        return new Rectangle(350, 180, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getArmorRect() {
+        return new Rectangle(350, 270, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getWeaponRect() {
+        return new Rectangle(260, 270, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getShieldRect() {
+        return new Rectangle(440, 270, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getGlovesRect() {
+        return new Rectangle(260, 360, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getBootsRect() {
+        return new Rectangle(440, 360, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getRingRect() {
+        return new Rectangle(260 + 40, 450, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    private Rectangle getArtifactRect() {
+        return new Rectangle(440 - 40, 450, SLOT_SIZE * 2, SLOT_SIZE * 2);
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
+
+        g2d.setColor(new Color(0, 0, 0, 18));
+        g2d.fillRect(0, 0, gp.width, gp.height);
+
+        g2d.drawImage(panelBg, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, null);
+
+        g2d.setColor(Color.WHITE);
+        g2d.setFont(new Font("Arial", Font.BOLD, 22));
+        // g2d.drawString("EQUIPMENT", 160, 150);
+
+        drawEquipSlot(g2d, getWeaponRect(), slotWeaponBg, player.inventory.currentWeapon,
+                selectedEquipSlot == Equipment.EquipType.WEAPON);
+        drawEquipSlot(g2d, getArmorRect(), slotArmorBg, player.inventory.currentArmor,
+                selectedEquipSlot == Equipment.EquipType.CHEST);
+        drawEquipSlot(g2d, getShieldRect(), slotShieldBg, null, false);
+        drawEquipSlot(g2d, getBootsRect(), slotBootsBg, null, false);
+        drawEquipSlot(g2d, getRingRect(), slotRingBg, null, false);
+        drawEquipSlot(g2d, getGlovesRect(), slotGlovesBg, null, false);
+        drawEquipSlot(g2d, getHelmetRect(), slotHelmetBg, null, false);
+        drawEquipSlot(g2d, getArtifactRect(), slotArtifactBg, null, false);
+
+        int atkstatus = player.stats.basedamage;
+        if (player.inventory.currentWeapon != null) {
+            atkstatus += player.inventory.currentWeapon.finalatkBonus;
+        }
+
+        g2d.setFont(new Font("Arial", Font.PLAIN, 18));
+        // g2d.drawString("Total ATK: " + atkstatus, 120, 380);
+        // g2d.drawString("DEF: 85", 120, 410);
+
+        g2d.setFont(new Font("Arial", Font.BOLD, 22));
+
+        for (int i = 0; i < player.inventory.maxCapacity; i++) {
+            int col = i % COLS;
+            int row = i / COLS;
+            int x = GRID_START_X + col * (SLOT_SIZE + SLOT_GAP);
+            int y = GRID_START_Y + row * (SLOT_SIZE + SLOT_GAP);
+
+            g2d.drawImage(slotBlankBg, x, y, SLOT_SIZE, SLOT_SIZE, null);
+
+            if (i < player.inventory.items.size()) {
+                Item item = player.inventory.items.get(i);
+                if (item.image != null) {
+                    drawSlotRarity(g2d , item.rarestatus.rare , x , y);
+                    int fitpixel = 5;
+                    g2d.drawImage(item.image, x + fitpixel, y + fitpixel, SLOT_SIZE - 2 * fitpixel,
+                            SLOT_SIZE - 2 * fitpixel, null);
+                }
+            }
+
+            if (i == selectedGridIndex) {
+                g2d.setColor(Color.RED);
+                g2d.drawRect(x, y, SLOT_SIZE, SLOT_SIZE);
+            }
+        }
+    }
+
+    public void drawSlotRarity(Graphics2D g, rarity r, int x, int y) {
+        if (r == rarity.COMMON) {
+            g.drawImage(slotCommon, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        } else if (r == rarity.UNCOMMON) {
+            g.drawImage(slotUncommon, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        } else if (r == rarity.RARE) {
+            g.drawImage(slotRare, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        } else if (r == rarity.EPIC) {
+            g.drawImage(slotEpic, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        } else if (r == rarity.LEGENDARY) {
+            g.drawImage(slotLegendary, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        } else if (r == rarity.MYTHIC) {
+            g.drawImage(slotMythical, x, y, SLOT_SIZE, SLOT_SIZE, null);
+        }   
+    }
+
+    private void drawEquipSlot(Graphics2D g2d, Rectangle rect, BufferedImage bgImage, Equipment eq,
+            boolean isSelected) {
+        g2d.drawImage(bgImage, rect.x, rect.y, rect.width, rect.height, null);
+
+        if (eq != null && eq.image != null) {
+            g2d.drawImage(eq.image, rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8, null);
+        }
+
+    }
+}
+
+========================================
+FILE: GameStates/PlayState.java
+========================================
+package GameStates;
+
+import main.*;
+import states.*;
+import tiles.TileManager;
+
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.HashMap;
+import Map.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import javax.imageio.ImageIO;
+
+import Map.TrainingGroundMap;
+import entities.*;
+import entities.Currency.currencytype;
+import main.gamepanel;
+
+public class PlayState extends GameState {
+public CopyOnWriteArrayList<Entity> enemyList = new CopyOnWriteArrayList<>();
+public CopyOnWriteArrayList<DamageText> dmgtext = new CopyOnWriteArrayList<>();
+public CopyOnWriteArrayList<Particle> particlelist = new CopyOnWriteArrayList<>();
+public CopyOnWriteArrayList<Projectile> projectiles = new CopyOnWriteArrayList<>();
+public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
+    public int hitstopcounter;
+    public DamageCal dmgcal;
+    public TileManager tmg = new TileManager(this.gp);
+    public Playertest player = new Playertest(this.gp, 400, 500, 200, 200);
+    private static final int LIGHT_SCALE = 4; // Giảm độ phân giải lightmap đi 4 lần (nhẹ hơn 16 lần)
+    private final int lightMapW = gp.width / LIGHT_SCALE;
+    private final int lightMapH = gp.height / LIGHT_SCALE;
+
+    BufferedImage Darkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
+    BufferedImage baseDarkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
+    BufferedImage lightMask;
+    HashMap<Integer, BufferedImage> lightTintCache = new HashMap<>();
+    Map currentmap;
+
+    private static final Color AMBIENT_DARK = new Color(5, 8, 22, 160);
+    private static final Color MOON_COLOR = new Color(245, 190, 130);
+    private static final Color PLAYER_LIGHT_COLOR = new Color(255, 50, 50);
+
+    PlayState(gamepanel gp, StateManager smg, String mapname) {
+        super(smg, gp);
+        currentmap = new TrainingGroundMap(this , gp);
+        int nextindex = tmg.loadTilesetImage(currentmap.layer2maptileset , 0 , true );
+        nextindex = tmg.loadTilesetImage(currentmap.layer0maptileset , 256 , false);
+        tmg.loadLayerCSV(currentmap.layer0mapcsv , 0  ,256);
+        tmg.loadLayerCSV(currentmap.layer2mapcsv , 2 , 0);
+
+        currentmap.spawnMob();
+
+    }
+
+
+
+    public void update() {
+        System.out.println(player.x + " "+  player.y);
+        currentmap.update();
+
+        if (gp.keyHandler.inventory) {
+            gp.keyHandler.inventory = false;
+            smg.changeState(new InventoryState(smg, gp, player));
+            return;
+        }
+        Rectangle playerhitbox = player.currentstate.hitbox;
+
+        enemyList.removeIf(enemy -> !enemy.active);
+
+        dmgtext.removeIf(text -> !text.active);
+
+        particlelist.removeIf(p -> p.life <= 0);
+
+        for (int i = enemyList.size() - 1; i >= 0; i--) {
+            Entity enemy = enemyList.get(i);
+            enemy.update();
+            if (playerhitbox != null && enemy.collisionbox != null) {
+                if (playerhitbox.intersects(enemy.collisionbox)) {
+                    int totaldmg = DamageCal.dmgCalFunc(player, enemy);
+                    if (enemy.currentstate != enemy.deadstate && !player.hitlist.contains(enemy)
+                            && !(enemy instanceof DropItem)) {
+                        player.hitlist.add(enemy);
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, gp));
+                        enemy.takeDamage(totaldmg, player);
+                        hitstopcounter = 0;
+                    }
+                }
+            }
+            if (player.collisionbox != null && enemy.currentstate.hitbox != null) {
+                if (enemy.currentstate.hitbox.intersects(player.collisionbox)) {
+                    int totaldmg = DamageCal.dmgCalFunc(enemy, player);
+                    if (player.currentstate != player.deadstate && !enemy.hitlist.contains(player)
+                            && !(enemy instanceof DropItem)) {
+                        enemy.hitlist.add(player);
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, gp));
+                        player.takeDamage(totaldmg, enemy);
+                        hitstopcounter = 0;
+                    }
+                }
+            }
+
+        }
+        for (int i = projectiles.size() - 1; i >= 0; i--) {
+            Projectile p = projectiles.get(i);
+            p.update();
+
+            if (p.owner == player) {
+                for (Entity enemy : enemyList) {
+                    if (!p.canHit(enemy))
+                        continue;
+                    if (p.hitbox.intersects(enemy.collisionbox)) {
+                        int dmg = DamageCal.dmgCalFunc(player, enemy) * p.dmgmulti;
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, gp));
+                        enemy.takeDamage(dmg, player);
+                        p.onHit(enemy);
+                        if (!p.active)
+                            break;
+                    }
+                }
+            } else if (p.canHit(player)) {
+                if (p.hitbox.intersects(player.collisionbox)) {
+                    int dmg = DamageCal.dmgCalFunc(p.owner, player) * p.dmgmulti / 100;
+                    dmgtext.add(new DamageText(player.x, player.y - 100, dmg, gp));
+                    player.takeDamage(dmg, p.owner);
+                    p.onHit(player);
+                }
+            }
+
+            if (!p.active)
+                projectiles.remove(i);
+        }
+        // update and remove vfx
+        for (int i = vfxlist.size() - 1; i >= 0; i--) {
+            if (vfxlist.get(i).isfinished == true) {
+                vfxlist.remove(i);
+            } else {
+                vfxlist.get(i).update();
+            }
+        }
+        // update text dmg
+        for (DamageText text : dmgtext) {
+            text.update();
+        }
+
+        for (Particle p : particlelist) {
+            p.update();
+        }
+        if (hitstopcounter == 0)
+            player.update();
+        else if (hitstopcounter > 0) {
+            hitstopcounter--;
+        }
+
+    }
+
+    public void draw(Graphics g) {
+        currentmap.drawParralax(g);
+        tmg.drawLayer(g , 0);
+        for (DamageText text : dmgtext) {
+            text.draw(g);
+        }
+        for (Entity enemy : enemyList) {
+            enemy.draw(g);
+        }
+        tmg.drawLayer(g , 2);
+        for (VFXDraw vfx : vfxlist) {
+            vfx.draw(g);
+        }
+        currentmap.drawDynamicLight(g);
+        player.draw(g);
+        for (Projectile p : projectiles) {
+            p.draw(g);
+        }
+        for (Particle p : particlelist) {
+            p.draw(g);
+        }
+    }
+
+}
+
+========================================
+FILE: GameStates/StateManager.java
+========================================
+package GameStates;
+import main.*;
+import states.*;
+
+import java.awt.Graphics;
+
+import entities.*;
+public class StateManager {
+       public GameState currentstate;
+       public GameState previousstate;
+       gamepanel gp;
+       public StateManager(gamepanel gp){
+              this.gp = gp;
+              changeState(new PlayState(gp , this , "map1"));
+       }
+       public void changeState(GameState newstate){
+              newstate.enter();
+              previousstate = currentstate;
+              currentstate = newstate;
+       }
+       public void update(){
+              currentstate.update();
+       }
+       public void draw(Graphics g){
+              currentstate.draw(g);  
+       }
+
+}
+
+
+========================================
+FILE: entities/Currency.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+
+import GameStates.PlayState;
+import main.gamepanel;
+
+public class Currency extends DropItem {
+    int value;
+    public enum currencytype {
+        bronze, silver, gold , gem
+    }
+
+    private static BufferedImage[] bronzeCache = null;
+    private static BufferedImage[] silverCache = null;
+    private static BufferedImage[] goldCache = null;
+    private static BufferedImage[] gemCache = null;
+
+    currencytype currtype;
+    BufferedImage[] coinidle;
+    public static void preloadImages() {
+        try {
+            if (bronzeCache == null) {
+                BufferedImage sheet = ImageIO.read(Currency.class.getResourceAsStream("/ItemAndResources/bronze.png"));
+                bronzeCache = new BufferedImage[6];
+                int w = sheet.getWidth() / 6;
+                int h = sheet.getHeight();
+                for (int i = 0; i < 6; i++) {
+                    bronzeCache[i] = sheet.getSubimage(i * w, 0, w, h);
+                }
+            }
+            
+            if (silverCache == null) {
+                BufferedImage sheet = ImageIO.read(Currency.class.getResourceAsStream("/ItemAndResources/silver.png"));
+                silverCache = new BufferedImage[6];
+                int w = sheet.getWidth() / 6;
+                int h = sheet.getHeight();
+                for (int i = 0; i < 6; i++) {
+                    silverCache[i] = sheet.getSubimage(i * w, 0, w, h);
+                }
+            }
+            
+            if (goldCache == null) {
+                BufferedImage sheet = ImageIO.read(Currency.class.getResourceAsStream("/ItemAndResources/gold.png"));
+                goldCache = new BufferedImage[6];
+                int w = sheet.getWidth() / 6;
+                int h = sheet.getHeight();
+                for (int i = 0; i < 6; i++) {
+                    goldCache[i] = sheet.getSubimage(i * w, 0, w, h);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public BufferedImage[] loadIdle() {
+        if (this.currtype == currencytype.bronze && bronzeCache != null) return bronzeCache;
+        if (this.currtype == currencytype.silver && silverCache != null) return silverCache;
+        if (this.currtype == currencytype.gold && goldCache != null) return goldCache;
+        if (this.currtype == currencytype.gem && gemCache != null) return gemCache;
+
+        coinidle = new BufferedImage[6]; 
+        try {
+            BufferedImage sheet = null;
+            
+            if (this.currtype == currencytype.bronze) {
+                sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/bronze.png"));
+            } else if (this.currtype == currencytype.silver) {
+                sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/silver.png"));
+            } else if (this.currtype == currencytype.gold) {
+                sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/gold.png"));
+            }
+            // else if (this.currtype == currencytype.gem) {
+            //     sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/gem.png"));
+            // }
+
+            if (sheet != null) {
+                int cols = 6;
+                int frameWidth = sheet.getWidth() / cols; 
+                int frameHeight = sheet.getHeight();      
+
+                for (int i = 0; i < cols; i++) {
+                    coinidle[i] = sheet.getSubimage(i * frameWidth, 0, frameWidth, frameHeight);
+                }
+            }
+
+            if (this.currtype == currencytype.bronze) bronzeCache = coinidle;
+            else if (this.currtype == currencytype.silver) silverCache = coinidle;
+            else if (this.currtype == currencytype.gold) goldCache = coinidle;
+            else if (this.currtype == currencytype.gem) gemCache = coinidle;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return coinidle;
+    }
+
+    public Currency(gamepanel gp, int x, int y, int width, int height, currencytype t) {
+        super(gp, x, y, width, height);
+        this.currtype = t;
+        BufferedImage[] frames = loadIdle();
+        this.idlestate = new states.IdleState(this, frames);
+        this.fallstate = new states.FallState(this, frames);
+        this.scale = 1;
+        this.width = 16;
+        this.height = 14;
+        this.showcollisionbox = false;
+        this.chaseplayer = true;
+        this.spriteOffsetX = 0;
+        this.spriteOffsetY = 0;
+        this.changeState(fallstate);
+        this.currtype = t;
+    }
+    @Override 
+    public void update(){
+    super.update();
+    if(gp.smg.currentstate instanceof PlayState){
+    this.chasePlayer(((PlayState)gp.smg.currentstate).player);
+    }
+    collectFuct(((PlayState)gp.smg.currentstate).player);
+    }
+    @Override 
+    public void draw(Graphics g){
+        super.draw(g);
+    }
+    public int returnValue(currencytype c){
+        if (c == currencytype.bronze){
+            return 1;
+        }
+        if (c == currencytype.silver){
+            return 10;
+        }
+        if (c == currencytype.gold){
+            return 100;
+        }
+        return 0;
+    }
+    public void remove(){
+        if(gp.smg.currentstate instanceof PlayState)
+        ((PlayState)gp.smg.currentstate).enemyList.remove(this);
+    }
+    public void collectFuct(Playertest p){
+        if(this.collisionbox.intersects(p.collisionbox) && (this.x < (p.collisionbox.x*2+p.collisionbox.width)/2+10 || this.x > (p.collisionbox.x*2+p.collisionbox.width)/2-10) ){
+        if(this.currtype == currencytype.bronze || this.currtype == currencytype.silver || this.currtype == currencytype.gold ){
+        p.inventory.coin += returnValue(this.currtype);
+        gp.playSound(18);
+        }
+        else if(this.currtype == currencytype.gem){
+        p.inventory.gem += returnValue(this.currtype);
+        }
+
+        remove();
+    }
+    }
+}
+
+========================================
+FILE: entities/DamageCal.java
+========================================
+package entities;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.lang.foreign.PaddingLayout;
+import java.util.HashSet;
+
+import GameStates.PlayState;
+import main.*;
+import states.*;
+import tiles.TileManager;
+
+public class DamageCal {
+    Entity attacker, enemy;
+
+
+    public static int dmgCalFunc(Entity attacker , Entity enemy) {
+        double randomSpread = 0.95 + (Math.random() * (1.05 - 0.95));
+        double critmod = 1;
+        int attackerbasedamage = attacker.stats.basedamage;
+        int equipmentbonus = 0;
+        double defmod = enemy.stats.defmod;
+        double atkstatemul = attacker.currentstate.dmgmulti;
+        if (attacker instanceof Playertest) {
+            if (((Playertest) attacker).inventory.currentWeapon != null)
+                equipmentbonus = ((Playertest) attacker).inventory.currentWeapon.finalatkBonus;
+        }
+        int totalbasedmg = attackerbasedamage + equipmentbonus;
+        return (int) (totalbasedmg * atkstatemul * defmod * critmod * randomSpread);
+    }
+
+}
+
+
+========================================
+FILE: entities/DamageText.java
+========================================
+package entities;
+
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import main.gamepanel;
+
+public class DamageText {
+    int x, y;
+    int damage;
+    int lifetime = 40;
+    float opacity = 1.0f;
+    public boolean active = true;
+    gamepanel gp;
+
+    public DamageText(int x, int y, int damage, gamepanel gp) {
+        this.x = x + (int)(Math.random() * 40 - 20); 
+        this.y = y;
+        this.damage = damage;
+        this.gp = gp;
+    }
+
+    public void update() {
+        y -= 2;
+        lifetime--;
+        if (lifetime < 15) {
+            opacity -= 0.06f; 
+            if (opacity <= 0) {
+                opacity = 0;
+                active = false;
+            }
+        }
+    }
+
+    public void draw(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
+        
+        g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+        
+        g2d.setFont(new Font("Arial", Font.BOLD, 20)); 
+        
+        int screenX = this.x - gp.cameraX;
+        int screenY = this.y - gp.cameraY;
+
+        g2d.setColor(Color.BLACK);
+        g2d.drawString(String.valueOf(damage), screenX + 2, screenY + 2);
+
+        g2d.setColor(Color.RED);
+        g2d.drawString(String.valueOf(damage), screenX, screenY);
+        
+        g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1f));
+    }
+}
+
+========================================
+FILE: entities/DropItem.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import java.util.Random;
+import javax.imageio.ImageIO;
+
+import GameStates.PlayState;
+import main.gamepanel;
+import main.*;
+import states.*;
+
+public class DropItem extends Entity {
+    int randomspawnXspeed;
+    int randomspawnYspeed;
+    int frictionCounter = 0;
+    int startchasingdistant = 200;
+
+    private static final Random rand = new Random();
+
+    public boolean chaseplayer;
+    public BufferedImage[] loadIdle() {return null;}
+
+    public DropItem(gamepanel gp, int x, int y, int width, int height) {
+        super(gp, x, y, width, height);
+        this.scale = 3;
+
+        this.randomspawnXspeed = rand.nextInt(20) - 10;
+        if (this.randomspawnXspeed == 0) {
+            this.randomspawnXspeed = rand.nextBoolean() ? 3 : -3;
+        }
+
+        this.randomspawnYspeed = -(rand.nextInt(7) + 12);
+
+        this.verticalvelocity = this.randomspawnYspeed;
+        changeState(fallstate);
+    }
+
+    @Override
+    public void takeDamage(int dmg, Entity attacker) {}
+
+    @Override
+    public void update() {
+        super.update();
+
+        if (randomspawnXspeed != 0) {
+            this.x = checkHorizontalPrediction(this.x + randomspawnXspeed);
+            syncCollisionBox();
+
+            frictionCounter++;
+            int frictionRate = isGrounded() ? 2 : 6;
+
+            if (frictionCounter >= frictionRate) {
+                if (randomspawnXspeed > 0) {
+                    randomspawnXspeed--;
+                } else if (randomspawnXspeed < 0) {
+                    randomspawnXspeed++;
+                }
+                frictionCounter = 0;
+            }
+        }
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        super.draw(g);
+        if (showcollisionbox)
+            drawCollisionBox(g);
+    }
+
+    public void chasePlayer(Playertest p){
+        int X = (p.collisionbox.x*2 + p.collisionbox.width)/2;
+        int Y = (p.collisionbox.y*2 + p.collisionbox.height)/2;
+        int coinx = (this.collisionbox.x*2 + this.collisionbox.width)/2;
+        int coiny = (this.collisionbox.y*2 + this.collisionbox.height)/2;
+        
+        long dx = coinx - X;
+        long dy = coiny - Y;
+        long distSq = dx * dx + dy * dy;
+        long threshold = (long) startchasingdistant * startchasingdistant;
+
+        if(distSq < threshold){
+            startchasingdistant = 1000;
+            int horizontalchasing = (X - coinx)/15;
+            int verticalchasing = (Y - coiny)/5;
+            this.x += horizontalchasing; 
+            this.y += verticalchasing;
+            this.syncCollisionBox();
+        }
+    }
+    public void collectFuct(Playertest p){}
+}
+
+========================================
+FILE: entities/DropItemGenerate.java
+========================================
+package entities;
+
+import GameStates.PlayState;
+
+public class DropItemGenerate {
+    final static java.util.Random rand = new java.util.Random();
+    static public void dropLoot(int monsterLevel, int spawnX, int spawnY, PlayState playState) {
+
+    int baseValue = 3 + (monsterLevel * 3); 
+    int variance = rand.nextInt(monsterLevel + 3); 
+    int totalValue = baseValue + variance;
+   // if (rand.nextInt(100) < (2 + (monsterLevel / 10))) {
+   //     playState.enemyList.add(new Currency(playState.gp, spawnX, spawnY, 16, 14, Currency.currencytype.gem));
+   //}
+    int goldCount = 0;
+    int silverCount = 0;
+    int bronzeCount = 0;
+
+    while (totalValue > 0) {
+        if (totalValue >= 100) {
+            if (rand.nextInt(100) < 80) {
+                goldCount++;
+                totalValue -= 100;
+            } else {
+                silverCount += 10;
+                totalValue -= 100;
+            }
+        } else if (totalValue >= 10) {
+            if (rand.nextInt(100) < 80) {
+                silverCount++;
+                totalValue -= 10;
+            } else {
+                bronzeCount += 5;
+                totalValue -= 5;
+            }
+        } else {
+            bronzeCount += totalValue;
+            totalValue = 0;
+        }
+    }
+
+    if (bronzeCount > 15) {
+        silverCount += (bronzeCount / 10);
+        bronzeCount = (bronzeCount % 10);
+    }
+
+    for (int i = 0; i < goldCount; i++) {
+        playState.enemyList.add(new Currency(playState.gp, spawnX, spawnY, 16, 14, Currency.currencytype.gold));
+    }
+    for (int i = 0; i < silverCount; i++) {
+        playState.enemyList.add(new Currency(playState.gp, spawnX, spawnY, 16, 14, Currency.currencytype.silver));
+    }
+    for (int i = 0; i < bronzeCount; i++) {
+        playState.enemyList.add(new Currency(playState.gp, spawnX, spawnY, 16, 14, Currency.currencytype.bronze));
+    }
+}
+}
+
+
+========================================
+FILE: entities/Dummy.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+import javax.imageio.ImageIO;
+
+import main.gamepanel;
+import main.*;
+import states.*;
+
+public class Dummy extends Entity {
+    public BufferedImage[] loadDummyIdle() {
+        BufferedImage[] frames = new BufferedImage[1];
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/IDLE.png"));
+            frames[0] = sheet;
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return frames;
+    }
+
+    public BufferedImage[] loadDummyHit() {
+        BufferedImage[] frames = new BufferedImage[7];
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/HIT.png"));
+            int frameWidth = sheet.getWidth() / 7; // Cắt đều 7 mảnh
+            int frameHeight = sheet.getHeight();
+            for (int i = 0; i < 7; i++) {
+                frames[i] = sheet.getSubimage(i * frameWidth, 0, frameWidth, frameHeight);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return frames;
+    }
+
+    public BufferedImage[] loadDummyDead() {
+        BufferedImage[] frames = new BufferedImage[9];
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/Enemies/dummy/BREAKING.png"));
+            int frameWidth = sheet.getWidth() / 9;// Cắt đều 11 mảnh
+            int frameHeight = sheet.getHeight();
+            for (int i = 0; i < 9; i++) {
+                frames[i] = sheet.getSubimage(i * frameWidth, 0, frameWidth, frameHeight);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return frames;
+    }
+
+    public Dummy(gamepanel gp, int x, int y, int width, int height) {
+        super(gp, x, y, width, height);
+        GetImageClass imageLoader = new GetImageClass();
+        idlestate = new IdleState(this, loadDummyIdle());
+        fallstate = new FallState(this, loadDummyIdle());
+        hitstate = new HitState(this, loadDummyHit());
+        deadstate = new DeadState(this, loadDummyDead());
+        this.scale = 3;
+        changeState(idlestate);
+        this.width = 100;
+        this.height = 120;
+        stats.basemaxhp = 200;
+        stats.hp = stats.basemaxhp;
+        this.showcollisionbox = false;
+        this.spriteOffsetX = -70;
+        this.spriteOffsetY = 13;
+        fleshnotsolid = false;
+
+    }
+
+
+
+    @Override
+    public void update() {
+        super.update();
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        super.draw(g);
+        if (showcollisionbox)
+            drawCollisionBox(g);
+    }
+
+}
+
+========================================
+FILE: entities/Entity.java
+========================================
+package entities;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.lang.foreign.PaddingLayout;
+import java.util.HashSet;
+
+import GameStates.PlayState;
+import main.*;
+import states.*;
+import tiles.TileManager;
+
+public abstract class Entity {
+
+    public int x;
+    public int y;
+    public int centerX;
+    public int centerY;
+    public int width;
+    public int height;
+    public Rectangle collisionbox = new Rectangle();
+
+    public int gravitational_force = 1;
+    public int speed;
+    public final int walkspeed = 3;
+    public final int runspeed = 10;
+    public int verticalvelocity = 0;
+    public int jumpforce = 25;
+    public int knockbackVelocity = 0;
+    public boolean knockedup = false;
+    public int invinciblecounter;
+    public double lightTick = Math.random()*20;
+    public double lightspeed;
+
+    public int scale = 2;
+    public int spriteOffsetX = 0;
+    public int spriteOffsetY = 0;
+    public final int spawnX;
+    public final int spawnY;
+    public boolean facingleft;
+    public boolean flip;
+    boolean finalfacing;
+
+    public gamepanel gp;
+    public EntityStats stats;
+
+    public State currentstate;
+    public IdleState idlestate;
+    public WalkState walkstate;
+    public JumpState jumpstate;
+    public IdleToWalkState idletowalkstate;
+    public WalkToIdleState walktoidlestate;
+    public FallState fallstate;
+    public RollLandingState rolllandingstate;
+    public RunStartState runstartstate;
+    public RunState runstate;
+    public RunStopState runstopstate;
+    public DoubleJumpState doublejumpstate;
+    public RunTurnState runturnstate;
+    public AtkState atkstate;
+    public AirDashState airdashstate;
+    public BackDodgeState backdodgestate;
+    public SlideState slidestate;
+    public AtkNo1State atkno1state;
+    public AtkNo2State atkno2state;
+    public AtkNo12State atkno12state;
+    public AtkNo22State atkno22state;
+    public AtkNo3State atkno3state;
+    public AirAtkNo1State airatkno1state;
+    public AirAtkNo2State airatkno2state;
+    public DodgeAtkNo2State dodgeatkno2state;
+    public DodgeAtkNo1State dodgeatkno1state;
+    public HitState hitstate;
+    public DeadState deadstate;
+    public NecroBlaster necroblaster;
+    
+
+    public boolean abletojump = true;
+    public boolean abletodash = true;
+    public boolean abletotransition = true;
+    public boolean abletorun = true;
+    public boolean abletodoublejump = true;
+    public boolean abletoairdash = true;
+    public boolean isinvincible = false;
+    public boolean active = true;
+    public boolean showhitbox;
+    public boolean showcollisionbox;
+    public boolean fleshnotsolid;
+
+    public BufferedImage[] aerialdash_fxFrames;
+    public BufferedImage[] aerialdash_fxsmokeFrames;
+    public BufferedImage[] backdodgeatk_fxsmokeFrames;
+    public BufferedImage[] jumpsmoke_fxFrames;
+    public BufferedImage[] hit_vfxFrames1;
+    public BufferedImage[] hit_vfxFrames2;
+    public BufferedImage[] NecroBlaster_vfx;
+
+    public HealthBar healthbar;
+    public HashSet<Entity> hitlist = new HashSet<>();
+
+    public Entity(gamepanel gp, int x, int y, int width, int height) {
+        this.x = x;
+        this.y = y;
+        this.spawnX = x;
+        this.spawnY = y;
+        this.width = width;
+        this.height = height;
+        this.gp = gp;
+        this.stats = new EntityStats();
+        changeState(fallstate);
+        if (!(this instanceof DropItem))
+            healthbar = new HealthBar(this, gp);
+    }
+
+    public void staminaFunction(int n) {
+        if (this instanceof Playertest) {
+            this.stats.stamina -= n;
+            if (this.stats.stamina < 0) {
+                this.stats.stamina = 0;
+            }
+        }
+    }
+
+    public void takeDamage(int dmg, Entity attacker) {
+        this.stats.flashcounter = 4;
+        this.gp.shaketimer = attacker.currentstate.shaketime;
+
+        if (attacker != null) {
+
+            if (fleshnotsolid)
+                gp.playSound(17);
+            else
+                gp.playSound(16);
+
+            if (attacker.x > this.x)
+                this.knockbackVelocity = -attacker.currentstate.knockbackintensity;
+            else
+                this.knockbackVelocity = attacker.currentstate.knockbackintensity;
+
+            if (attacker.currentstate.knockbackintensitybutvertical > 0) {
+                this.verticalvelocity = -Math.abs(attacker.currentstate.knockbackintensitybutvertical);
+                this.knockedup = true;
+            }
+
+            if (attacker instanceof Playertest) {
+                this.gp.cameraShakeIntensity = attacker.currentstate.shakeintensity;
+                if (attacker.hit_vfxFrames1 != null) {
+                    int drawx = (2 * collisionbox.x + collisionbox.width) / 2
+                            - (attacker.hit_vfxFrames1[0].getWidth() * scale) / 4;
+                    int drawy = (2 * collisionbox.y + collisionbox.height) / 2
+                            - (attacker.hit_vfxFrames1[0].getHeight() * scale) / 4;
+                    int centerX = (2 * collisionbox.x + collisionbox.width) / 2;
+                    int centerY = (2 * collisionbox.y + collisionbox.height) / 2;
+
+                    VFXDraw hit = new VFXDraw(-10, 0, drawx, drawy, attacker.hit_vfxFrames1, this, gp);
+                    hit.enterfacingleft = attacker.facingleft;
+                    hit.vfxscale = 2;
+                    ((PlayState) gp.smg.currentstate).vfxlist.add(hit);
+
+                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 15, this.fleshnotsolid);
+                    hit.speed = 2;
+                }
+            }
+        }
+
+        this.stats.hp -= dmg;
+        if (this.stats.hp <= 0) {
+            if (deadstate != null)
+                changeState(deadstate);
+            return;
+        }
+        if (invinciblecounter == 0 && !isAtkState(currentstate))
+            changeState(hitstate);
+        if (invinciblecounter == 0)
+            invinciblecounter = 120;
+    }
+
+    public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life,
+            boolean fleshnotsolid) {
+        Color color = null;
+        for (int i = 0; i < ammount; i++) {
+            double vx = (Math.random() - 0.5) * 6;
+            if (isfacingleft) {
+                vx -= 4;
+            } else {
+                vx += 4;
+            }
+
+            double vy = -((Math.random() * 12) - 2);
+            int reallife = life + (int) (Math.random() * life);
+            if (!fleshnotsolid) {
+                if (i % 4 == 0)
+                    color = java.awt.Color.ORANGE;
+                else if (i % 4 == 1)
+                    color = java.awt.Color.YELLOW;
+                else if (i % 4 == 2)
+                    color = java.awt.Color.RED;
+                else if (i % 4 == 3)
+                    color = java.awt.Color.white;
+            } else {
+                color = java.awt.Color.RED;
+            }
+            Particle p = new Particle(x, y, vx, vy, reallife, color, gp);
+            ((PlayState) gp.smg.currentstate).particlelist.add(p);
+        }
+    }
+
+    public void ableToMove() {
+    }
+
+    public void update() {
+        lightTick += 0.1;
+        if(lightTick*lightspeed > Math.PI*2) lightTick = 0;
+        int preX = this.x, preY = this.y;
+        if (invinciblecounter > 0)
+            invinciblecounter--;
+        if (flip)
+            finalfacing = !facingleft;
+        else
+            finalfacing = facingleft;
+        this.stats.staminarecoverspeed++;
+        if (this instanceof Playertest && this.stats.staminarecoverspeed == 10) {
+            this.stats.stamina++;
+            if (this.stats.stamina >= this.stats.basestamina) {
+                this.stats.stamina = this.stats.basestamina;
+            }
+            this.stats.staminarecoverspeed = 0;
+        }
+        isFacingLeft();
+        if (this.stats.flashcounter > 0)
+            this.stats.flashcounter--;
+        if (knockbackVelocity != 0) {
+            this.x += knockbackVelocity;
+            if (knockbackVelocity > 0)
+                knockbackVelocity -= 1;
+            else if (knockbackVelocity < 0)
+                knockbackVelocity += 1;
+        }
+        if (knockedup) {
+            this.y += verticalvelocity;
+        }
+        if (currentstate != null) {
+            currentstate.update();
+        }
+        int nowX = this.x, nowY = this.y;
+        this.x = preX;
+        this.y = preY;
+        this.y = checkVerticalPrediction(nowY);
+        this.x = checkHorizontalPrediction(nowX);
+        syncCollisionBox();
+        centerX = (this.collisionbox.x * 2 + collisionbox.width) / 2;
+        centerY = (this.collisionbox.y * 2 + collisionbox.height) / 2;
+        if (healthbar != null)
+            healthbar.update();
+    }
+
+    public boolean isAtkState(State input) {
+        if (input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
+                || input == atkno22state || input == atkno12state || input == dodgeatkno1state
+                || input == dodgeatkno2state || input == airatkno1state || input == airatkno2state)
+            return true;
+        return false;
+    }
+
+    public void syncCollisionBox() {
+        collisionbox.x = this.x;
+        collisionbox.y = this.y - this.height;
+        collisionbox.width = this.width;
+        collisionbox.height = this.height;
+    }
+
+    public boolean NeedStaminaCharge(State input) {
+        if ((input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
+                || input == atkno22state || input == atkno12state || input == dodgeatkno1state
+                || input == dodgeatkno2state || input == doublejumpstate || input == slidestate
+                || input == doublejumpstate || input == airatkno1state || input == airatkno2state
+                || input == airdashstate) && this.stats.stamina <= 0) {
+            return true;
+        }
+        return false;
+    }
+
+    public int checkHorizontalPrediction(int targetX) {
+        TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
+        int realTileSize = tm.tilesize;
+
+        int topRow = (this.y - this.height + 4) / realTileSize;
+        int bottomRow = (this.y - 4) / realTileSize;
+
+        if (targetX < this.x) {
+            int leftCol = targetX / realTileSize;
+            if (leftCol >= 0 && (tm.tile[tm.mapLayers[2][topRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision)) {
+
+                return (leftCol + 1) * realTileSize;
+            }
+        } else if (targetX > this.x) {
+            int rightCol = (targetX + this.width) / realTileSize;
+            if (rightCol < 50 && (tm.tile[tm.mapLayers[2][topRow][rightCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision)) {
+
+                return rightCol * realTileSize - this.width;
+            }
+        }
+        return targetX;
+    }
+
+    public int checkVerticalPrediction(int targetY) {
+        TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
+        int realTileSize = tm.tilesize;
+
+        int leftCol = (this.x + 2) / realTileSize;
+        int rightCol = (this.x + this.width - 2) / realTileSize;
+
+        if (targetY > this.y) {
+            int bottomRow = targetY / realTileSize;
+            if (bottomRow < 50 && (tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision)) {
+
+                this.verticalvelocity = 0;
+                this.knockedup = false;
+                return bottomRow * realTileSize;
+            }
+        } else if (targetY < this.y) {
+            int topRow = (targetY - this.height) / realTileSize;
+            if (topRow >= 0 && (tm.tile[tm.mapLayers[2][topRow][leftCol]].collision
+                    || tm.tile[tm.mapLayers[2][topRow][rightCol]].collision)) {
+
+                this.verticalvelocity = 0;
+                return (topRow + 1) * realTileSize + this.height;
+            }
+        }
+        return targetY;
+    }
+
+    public void changeState(State newState) {
+        if (NeedStaminaCharge(newState) && this instanceof Playertest) {
+            if (newState instanceof GroundedState && currentstate != idlestate) {
+                currentstate = idlestate;
+                return;
+            } else if (newState instanceof AirBorneState && currentstate != newState && currentstate != fallstate) {
+                currentstate = fallstate;
+                return;
+            }
+            return;
+        }
+        hitlist.clear();
+        if (currentstate == newState && currentstate != hitstate)
+            return;
+        if (currentstate != null)
+            currentstate.exit();
+        currentstate = newState;
+        if (currentstate != null)
+            currentstate.enter();
+    }
+
+    public void draw(Graphics g) {
+        if (healthbar != null)
+            healthbar.draw(g);
+        if (currentstate == null)
+            return;
+
+        if (this.stats.flashcounter > 0 && this.stats.flashcounter % 2 != 0) {
+            if (showcollisionbox)
+                drawCollisionBox(g);
+            if (showhitbox)
+                drawHitBox(g);
+            return;
+        }
+
+        BufferedImage frameToDraw = currentstate.getCurrentFrame();
+        if (frameToDraw == null)
+            return;
+
+        int drawWidth = frameToDraw.getWidth() * scale;
+        int drawHeight = frameToDraw.getHeight() * scale;
+
+        int drawX = (this.x - gp.cameraX) + (currentstate.xOffset * scale) + spriteOffsetX;
+        int drawY = (this.y - gp.cameraY) - drawHeight + (currentstate.yOffset * scale) + spriteOffsetY;
+
+        if (finalfacing) {
+            g.drawImage(frameToDraw, drawX, drawY, drawWidth, drawHeight, null);
+        } else {
+            g.drawImage(frameToDraw, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
+        }
+
+        if (showcollisionbox)
+            drawCollisionBox(g);
+        if (showhitbox)
+            drawHitBox(g);
+    }
+
+    public void drawCollisionBox(Graphics g) {
+        g.setColor(java.awt.Color.RED);
+        int screenx = collisionbox.x - gp.cameraX;
+        int screeny = collisionbox.y - gp.cameraY;
+        g.drawRect(screenx, screeny, collisionbox.width, collisionbox.height);
+    }
+
+    public void drawHitBox(Graphics g) {
+        g.setColor(java.awt.Color.GREEN);
+        Rectangle hit = currentstate.hitbox;
+        if (hit == null)
+            return;
+        g.drawRect(hit.x - gp.cameraX, hit.y - gp.cameraY, hit.width, hit.height);
+    }
+
+    public int closestGrounded() {
+        TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
+        int realTileSize = tm.tilesize;
+
+        int currentCol = (this.x + (this.width / 2)) / realTileSize;
+
+        int currentYgrid = this.y / realTileSize;
+
+        for (int i = currentYgrid; i < 50; i++) {
+
+            if (tm.tile[tm.mapLayers[2][i][currentCol]].collision == true) {
+                return i * realTileSize;
+            }
+        }
+
+        return 49 * realTileSize;
+    }
+
+    public boolean wantToMove() {
+        return false;
+    }
+
+    public boolean wantToRun() {
+        return false;
+    }
+
+    public boolean wantToJump() {
+        return false;
+    }
+
+    public boolean wantToAtk() {
+        return false;
+    }
+
+    public boolean wantToAirSlam() {
+        return false;
+    }
+
+    public boolean wantToBackDodge() {
+        return false;
+    }
+
+    public boolean wantToDash() {
+        return false;
+    }
+
+    public void isFacingLeft() {
+    }
+
+    public boolean isGrounded() {
+        TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
+        int ts = tm.tilesize;
+        int bottomRow = (this.y + 1) / ts;
+        int leftCol = (this.x + 2) / ts;
+        int rightCol = (this.x + this.width - 2) / ts;
+        if (bottomRow >= 50 || leftCol < 0 || rightCol >= 50)
+            return false;
+        return (tm.tile[tm.mapLayers[2][bottomRow][leftCol]].collision
+                || tm.tile[tm.mapLayers[2][bottomRow][rightCol]].collision);
+    }
+
+    public void patrolO() {
+    }
+
+    public void patrol() {
+    }
+    public boolean wantToUseNo1Skill(){
+        return false;
+    }
+}
+
+========================================
+FILE: entities/EntityStats.java
+========================================
+package entities;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.lang.foreign.PaddingLayout;
+import java.util.HashSet;
+
+import GameStates.PlayState;
+import main.*;
+import states.*;
+import tiles.TileManager;
+public class EntityStats {
+    public int level;
+    public int hitrange;
+    public int basedamage;
+    public int basemaxhp;
+    public int hp;
+    public int stamina;
+    public int basestamina;
+    public int invinciblecounter;
+    public int flashcounter;
+    public int staminarecoverspeed;// higher mean slower;
+    public double defmod = 1; // chạy từ 0.0 đến 1.0 (chỉ số miễn thương)  dmg = basedmg * defmod;
+
+}
+
+
+========================================
+FILE: entities/GetImageClass.java
+========================================
+package entities;
+import main.*;
+import states.*;
+
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import javax.imageio.ImageIO;
+
+public class GetImageClass {
+
+    private static BufferedImage[] playerIdle;
+    private static BufferedImage[] playerIdleToWalk;
+    private static BufferedImage[] playerWalk;
+    private static BufferedImage[] playerJump;
+    private static BufferedImage[] playerFall;
+    private static BufferedImage[] playerDoubleJump;
+    private static BufferedImage[] playerAtk;
+    private static BufferedImage[] playerRollLanding;
+    private static BufferedImage[] runStart;
+    private static BufferedImage[] runStop;
+    private static BufferedImage[] runTurn;
+    private static BufferedImage[] run;
+    private static BufferedImage[] aerialDashSmoke;
+    private static BufferedImage[] aerialDash;
+    private static BufferedImage[] aerialDashFx;
+    private static BufferedImage[] playerBackDodge;
+    private static BufferedImage[] playerSlide;
+    private static BufferedImage[] playerAtkNo1;
+    private static BufferedImage[] playerAtk2;
+    private static BufferedImage[] playerAtk3;
+    private static BufferedImage[] playerAirAtk1;
+    private static BufferedImage[] playerAirAtk2;
+    private static BufferedImage[] playerDodgeAtk1;
+    private static BufferedImage[] playerDodgeAtk2;
+    private static BufferedImage[] dodgeAtk1Smoke;
+    private static BufferedImage[] playerAtk2x1;
+    private static BufferedImage[] playerAtk2x2;
+    private static BufferedImage[] jumpSmokeFx;
+    private static BufferedImage[] hitVFXShine;
+    private static BufferedImage[] ratIdle;
+    private static BufferedImage[] ratRun;
+    private static BufferedImage[] ratAttackBite;
+    private static BufferedImage[] ratHurt;
+    private static BufferedImage[] ratDeath;
+    private static BufferedImage[] hitFx01;
+    private static BufferedImage[] hitFx02;
+    private static BufferedImage[] playerNormalHit;
+    private static BufferedImage[] NecroBlaster;
+    private static BufferedImage[] NecroSwing;
+    private static BufferedImage[] NecroHit;
+    private static BufferedImage[] flameFx;
+    
+    public BufferedImage[] loadPlayerIdle() {
+        if (playerIdle != null) return playerIdle;
+        
+        BufferedImage[] frames = new BufferedImage[10];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/idle.png"));
+            int fw = image.getWidth() / 10;
+            int fh = image.getHeight();
+            for (int i = 0; i < 10; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerIdle = frames;
+        return frames;
+    }
+ 
+    public BufferedImage[] loadPlayerIdleToWalk() {
+        if (playerIdleToWalk != null) return playerIdleToWalk;
+
+        BufferedImage[] frames = new BufferedImage[2];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/from_idle.png"));
+            int fw = image.getWidth() / 2;
+            int fh = image.getHeight();
+            for (int i = 0; i < 2; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerIdleToWalk = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerWalk() {
+        if (playerWalk != null) return playerWalk;
+
+        BufferedImage[] frames = new BufferedImage[24];
+        try {
+            int count = 0;
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/walk.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 6;
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 4; j++) {
+                    frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerWalk = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerJump() {
+        if (playerJump != null) return playerJump;
+
+        BufferedImage[] frames = new BufferedImage[12];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/jump_fall.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 6;
+            int count = 0;
+
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 4; col++) {
+                    frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerJump = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerFall() {
+        if (playerFall != null) return playerFall;
+
+        BufferedImage[] frames = new BufferedImage[8];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/jump_fall.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 6;
+            int count = 0;
+            for (int row = 3; row < 5; row++) {
+                for (int col = 0; col < 4; col++) {
+                    frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerFall = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerDoubleJump() {
+        if (playerDoubleJump != null) return playerDoubleJump;
+
+        BufferedImage[] frames = new BufferedImage[7];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/double jump_vertical.png"));
+            int fw = image.getWidth() / 7;
+            int fh = image.getHeight();
+
+            for (int i = 0; i < 7; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerDoubleJump = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadPlayerAtk() {
+        if (playerAtk != null) return playerAtk;
+
+        BufferedImage[] frames = new BufferedImage[37];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 3x_merged.png"));
+            int fw = image.getWidth() / 6;
+            int fh = image.getHeight() / 7;
+
+            int index = 0;
+            for (int row = 0; row < 7; row++) {
+                for (int col = 0; col < 6; col++) {
+                    if (index >= 37) {
+                        break;
+                    }
+                    frames[index] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    if (index >= 15 && index <= 27) {
+                        frames[index] = makeMonochrome(frames[index] , (float)0.5);
+                    }
+                    index++;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtk = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadPlayerRollLanding() {
+        if (playerRollLanding != null) return playerRollLanding;
+
+        BufferedImage[] frames = new BufferedImage[9];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump/roll landing.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 3;
+            int count = 0;
+
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (count < 9) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerRollLanding = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRunStart() {
+        if (runStart != null) return runStart;
+
+        BufferedImage[] frames = new BufferedImage[2];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_start.png"));
+            int fw = image.getWidth() / 2;
+            int fh = image.getHeight();
+
+            for (int col = 0; col < 2; col++) {
+                frames[col] = image.getSubimage(col * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        runStart = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRunStop() {
+        if (runStop != null) return runStop;
+
+        BufferedImage[] frames = new BufferedImage[15];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_stop.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 4;
+
+            int index = 0;
+            for (int row = 0; row < 4; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (index >= 15) {
+                        break;
+                    }
+                    frames[index] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    index++;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        runStop = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRunTurn() {
+        if (runTurn != null) return runTurn;
+
+        BufferedImage[] frames = new BufferedImage[8];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run_turn.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 2;
+
+            int index = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 4; col++) {
+                    frames[index] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    index++;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        runTurn = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRun() {
+        if (run != null) return run;
+
+        BufferedImage[] frames = new BufferedImage[20];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/run/run.png"));
+            int fw = image.getWidth() / 4;
+            int fh = image.getHeight() / 5;
+
+            int index = 0;
+            for (int row = 0; row < 5; row++) {
+                for (int col = 0; col < 4; col++) {
+                    frames[index] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    index++;
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        run = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadAerialDashSmoke() {
+        if (aerialDashSmoke != null) return aerialDashSmoke;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash_smoke.png"));
+            
+            int frameWidth = sheet.getWidth() / 4;
+            int frameHeight = sheet.getHeight() / 2;
+            
+            int index = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 4; col++) {
+                    frames[index] = sheet.getSubimage(col * frameWidth, row * frameHeight, frameWidth, frameHeight);
+                    index++;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        aerialDashSmoke = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadAerialDash() {
+        if (aerialDash != null) return aerialDash;
+
+        BufferedImage[] frames = new BufferedImage[12]; 
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash.png"));
+            
+            int frameWidth = sheet.getWidth() / 6;
+            int frameHeight = sheet.getHeight() / 2;
+            
+            int index = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 6; col++) {
+                    frames[index] = sheet.getSubimage(col * frameWidth, row * frameHeight, frameWidth, frameHeight);
+                    index++;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        aerialDash = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadAerialDashFx() {
+        if (aerialDashFx != null) return aerialDashFx;
+
+        BufferedImage[] frames = new BufferedImage[5]; 
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/aerial dash/sprite sheets/aerial dash_fx.png"));
+            
+            int frameWidth = sheet.getWidth() / 5;
+            int frameHeight = sheet.getHeight();
+            
+            for (int col = 0; col < 5; col++) {
+                frames[col] = sheet.getSubimage(col * frameWidth, 0, frameWidth, frameHeight);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        aerialDashFx = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerBackDodge() {
+        if (playerBackDodge != null) return playerBackDodge;
+
+        BufferedImage[] frames = new BufferedImage[24];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/back dodge/back dodge(fx included).png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 6;
+            
+            int count = 0;
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 4; j++) {
+                    frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerBackDodge = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerSlide() {
+        if (playerSlide != null) return playerSlide;
+
+        BufferedImage[] frames = new BufferedImage[17]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/slide/slide_merged.png"));
+            int framewidth = image.getWidth() / 3;
+            int frameheight = image.getHeight() / 6;
+            
+            int count = 0;
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (count < 17) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerSlide = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAtkNo1() {
+        if (playerAtkNo1 != null) return playerAtkNo1;
+
+        BufferedImage[] frames = new BufferedImage[17]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 5;
+            int count = 0;
+            for (int i = 0; i < 5; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 17) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtkNo1 = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAtk2() {
+        if (playerAtk2 != null) return playerAtk2;
+
+        BufferedImage[] frames = new BufferedImage[24]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x atk/2x atk_merged(long).png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 7;
+            
+            int count = 0;
+            for (int i = 0; i < 7; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 24) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtk2 = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAtk3() {
+        if (playerAtk3 != null) return playerAtk3;
+
+        BufferedImage[] frames = new BufferedImage[34]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/3x atk/3x atk_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 9;
+            
+            int count = 0;
+            for (int i = 0; i < 9; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 34) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtk3 = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadPlayerAirAtk1() {
+        if (playerAirAtk1 != null) return playerAirAtk1;
+
+        BufferedImage[] frames = new BufferedImage[9]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump attack/jump atk 1x/jump attack 1x_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 3;
+            
+            int count = 0;
+            for (int i = 0; i < 3; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 9) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAirAtk1 = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAirAtk2() {
+        if (playerAirAtk2 != null) return playerAirAtk2;
+
+        BufferedImage[] frames = new BufferedImage[16]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/jump attack/jump atk 2x/jump atk 2x_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int i = 1; i >= 0; i--) {
+                for (int j = 3; j >= 0; j--) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+
+            for (int i = 0; i < 2; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 16) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAirAtk2 = frames;
+        return frames;
+    }
+     
+    public BufferedImage[] loadPlayerDodgeAtk1() {
+        if (playerDodgeAtk1 != null) return playerDodgeAtk1;
+
+        BufferedImage[] frames = new BufferedImage[19]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 1x/dodge atk 1x_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 5;
+            
+            int count = 0;
+            for (int i = 0; i < 5; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 19) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerDodgeAtk1 = frames;
+        return frames;
+    }
+ 
+    public BufferedImage[] loadPlayerDodgeAtk2() {
+        if (playerDodgeAtk2 != null) return playerDodgeAtk2;
+
+        BufferedImage[] frames = new BufferedImage[16]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 2x/dodge atk 2x_merged.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 4;
+            
+            int count = 0;
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 16) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerDodgeAtk2 = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadDodgeAtk1Smoke() {
+        if (dodgeAtk1Smoke != null) return dodgeAtk1Smoke;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 1x/dodge atk 1x_smoke.png"));
+            int framewidth = image.getWidth() / 4;
+            int frameheight = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int i = 0; i < 2; i++) {
+                for (int j = 0; j < 4; j++) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        dodgeAtk1Smoke = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAtk2x1() {
+        if (playerAtk2x1 != null) return playerAtk2x1;
+
+        BufferedImage[] frames = new BufferedImage[6]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x-1 atk/2x-1 atk_merged.png"));
+            int framewidth = image.getWidth() / 3;
+            int frameheight = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int i = 0; i < 2; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (count < 6) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtk2x1 = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerAtk2x2() {
+        if (playerAtk2x2 != null) return playerAtk2x2;
+
+        BufferedImage[] frames = new BufferedImage[10]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/2x-2 atk/2x-2 atk_merged.png"));
+            int framewidth = image.getWidth() / 3;
+            int frameheight = image.getHeight() / 4;
+            
+            int count = 0;
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 3; j++) {
+                    if (count < 10) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        playerAtk2x2 = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadJumpSmokeFx() {
+        if (jumpSmokeFx != null) return jumpSmokeFx;
+
+        BufferedImage[] frames = new BufferedImage[10]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/dodge atk/dodge atk 3x(vertical atk)/dodge atk 3x_fx02.png"));
+            int framewidth = image.getWidth() / 6;
+            int frameheight = image.getHeight() / 4;
+            
+            int count = 0;
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 6; j++) {
+                    if (count < 10) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        jumpSmokeFx = frames;
+        return frames;
+    }
+
+    public BufferedImage makeMonochrome(BufferedImage originalImage, float brightnessThreshold) {
+        int width = originalImage.getWidth();
+        int height = originalImage.getHeight();
+        
+        BufferedImage resultImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int pixel = originalImage.getRGB(x, y);
+
+                int alpha = (pixel >> 24) & 0xff;
+                
+                if (alpha == 0) {
+                    resultImage.setRGB(x, y, pixel);
+                    continue;
+                }
+
+                int r = (pixel >> 16) & 0xff;
+                int g = (pixel >> 8) & 0xff;
+                int b = pixel & 0xff;
+
+                float[] hsb = Color.RGBtoHSB(r, g, b, null);
+                float hue = hsb[0];
+                float saturation = hsb[1];
+                float brightness = hsb[2];
+
+                boolean isCyanOrGreen = (hue >= 0.3f && hue <= 0.6f) && (saturation > 0.2f);
+
+                int finalPixel;
+
+                if (isCyanOrGreen) {
+                    finalPixel = (alpha << 24) | (0 << 16) | (0 << 8) | 0;
+                } else {
+                    if (brightness >= brightnessThreshold) {
+                        finalPixel = (alpha << 24) | (255 << 16) | (255 << 8) | 255;
+                    } else {
+                        finalPixel = (alpha << 24) | (0 << 16) | (0 << 8) | 0;
+                    }
+                }
+
+                resultImage.setRGB(x, y, finalPixel);
+            }
+        }
+        return resultImage;
+    }
+
+    public BufferedImage[] loadHitVFXShine() {
+        if (hitVFXShine != null) return hitVFXShine;
+
+        BufferedImage[] frames = new BufferedImage[7]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/Hit Effect 01 1.png"));
+            int framewidth = image.getWidth() / 7;
+            int frameheight = image.getHeight() / 1;
+            
+            int count = 0;
+            for (int i = 0; i < 1; i++) {
+                for (int j = 0; j < 7; j++) {
+                    if (count < 7) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        hitVFXShine = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadRatIdle() {
+        if (ratIdle != null) return ratIdle;
+
+        BufferedImage[] frames = new BufferedImage[10];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/idle.png"));
+            int fw = image.getWidth() / 10;
+            int fh = image.getHeight();
+            for (int i = 0; i < 10; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratIdle = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatRun() {
+        if (ratRun != null) return ratRun;
+
+        BufferedImage[] frames = new BufferedImage[8];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/run.png"));
+            int fw = image.getWidth() / 8;
+            int fh = image.getHeight();
+            for (int i = 0; i < 8; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratRun = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatAttackBite() {
+        if (ratAttackBite != null) return ratAttackBite;
+
+        BufferedImage[] frames = new BufferedImage[12];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/attack_bite.png"));
+            int fw = image.getWidth() / 12;
+            int fh = image.getHeight();
+            for (int i = 0; i < 12; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratAttackBite = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatHurt() {
+        if (ratHurt != null) return ratHurt;
+
+        BufferedImage[] frames = new BufferedImage[3];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/hurt.png"));
+            int fw = image.getWidth() / 3;
+            int fh = image.getHeight();
+            for (int i = 0; i < 3; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratHurt = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadRatDeath() {
+        if (ratDeath != null) return ratDeath;
+
+        BufferedImage[] frames = new BufferedImage[6];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/rat-death.png"));
+            int fw = image.getWidth() / 6;
+            int fh = image.getHeight();
+            for (int i = 0; i < 6; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ratDeath = frames;
+        return frames;
+    }
+    
+    public BufferedImage[] loadHitFx01() {
+        if (hitFx01 != null) return hitFx01;
+
+        try {
+
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/hit fx_01.png"));
+            if (image == null) {    
+                System.err.println("Không tìm thấy file: /VFX/hit fx_01.png");
+                return null;
+            }
+
+            int fh = image.getHeight();
+            int fw = image.getWidth() / 5;
+            int totalFrames = 5;
+
+            BufferedImage[] frames = new BufferedImage[totalFrames];
+            for (int i = 0; i < totalFrames; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+            hitFx01 = frames;
+            return frames;
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public BufferedImage[] loadHitFx02() {
+        if (hitFx02 != null) return hitFx02;
+        try {
+
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/hit fx_02.png"));
+            if (image == null) {
+                System.err.println("/VFX/hit fx_02.png");
+                return null;
+            }
+
+            int fh = image.getHeight();
+            int fw = image.getWidth() / 5;
+            int totalFrames = 5;
+
+            BufferedImage[] frames = new BufferedImage[totalFrames];
+            for (int i = 0; i < totalFrames; i++) {
+                frames[i] = image.getSubimage(i * fw, 0, fw, fh);
+            }
+            hitFx02 = frames;
+            return frames;
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+ 
+    public BufferedImage[] loadPlayerNormalHit() {
+        if (playerNormalHit != null) return playerNormalHit;
+
+        BufferedImage[] frames = new BufferedImage[22]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/hurt/normal hit.png"));
+            
+            int fw = image.getWidth() / 4; 
+            int fh = image.getHeight() / 6;
+            
+            int count = 0;
+            for (int row = 0; row < 6; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (count < 22) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        playerNormalHit = frames;
+        return frames;
+    }
+    public BufferedImage[] loadNecroBlaster() {
+        if (NecroBlaster != null) return NecroBlaster;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/NecroSet/VFX1/sprite-sheet.png"));
+            
+            int fw = image.getWidth() / 5; 
+            int fh = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 5; col++) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroBlaster = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadNecroSwing() {
+        if (NecroSwing != null) return NecroSwing;
+
+        BufferedImage[] frames = new BufferedImage[17]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_char.png"));
+            
+            int fw = image.getWidth() / 4; 
+            int fh = image.getHeight() / 5;
+            
+            int count = 0;
+            for (int row = 0; row < 5; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (count < 17) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroSwing = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadNecroHit() {
+        if (NecroHit != null) return NecroHit;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_char.png"));
+            
+            int fw = image.getWidth() / 5; 
+            int fh = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 5; col++) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroHit = frames;
+        return frames;
+    }
+    public BufferedImage[] loadFlameFx() {
+        if (flameFx != null) return flameFx;
+
+        BufferedImage[] frames = new BufferedImage[36]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/TX FX Flame.png"));
+            if (image == null) {
+                System.err.println("Không tìm thấy file: /VFX/TX FX Flame.png");
+                return null;
+            }
+
+            int width = image.getWidth();
+            int height = image.getHeight();
+
+            BufferedImage coloredImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int pixel = image.getRGB(x, y);
+                    int a = (pixel >> 24) & 0xff;
+                    int r = (pixel >> 16) & 0xff;
+                    int g = (pixel >> 8) & 0xff;
+                    int b = pixel & 0xff;
+
+                    int brightness = (r + g + b) / 3;
+
+                    if (a == 0 || brightness < 15) {
+                        coloredImage.setRGB(x, y, 0x00000000); 
+                        continue;
+                    }
+                    int newR = 255; 
+                    int newG = 0;
+                    int newB = 0;
+                    
+                    int newA = Math.min(255, brightness * 2);
+
+                    if (brightness > 200) {
+                        newG = 255;
+                        newB = brightness;
+                    } else if (brightness > 100) {
+
+                        newG = (int) (120 + (brightness - 100) * 1.35); 
+                    } else {
+
+                        newR = (int) (150 + brightness); 
+                        newG = (int) (brightness * 1.2); 
+                    }
+
+                    newR = Math.min(255, Math.max(0, newR));
+                    newG = Math.min(255, Math.max(0, newG));
+                    newB = Math.min(255, Math.max(0, newB));
+
+                    int finalPixel = (newA << 24) | (newR << 16) | (newG << 8) | newB;
+                    coloredImage.setRGB(x, y, finalPixel);
+                }
+            }
+
+            int fw = width / 6;
+            int fh = height / 6;
+            int count = 0;
+
+            for (int row = 0; row < 6; row++) {
+                for (int col = 0; col < 6; col++) {
+                    frames[count++] = coloredImage.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        flameFx = frames;
+        return frames;
+    }
+
+    
+ 
+
+}
+
+========================================
+FILE: entities/HealthBar.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.HashSet;
+
+import javax.imageio.ImageIO;
+
+import GameStates.PlayState;
+import main.*;
+import states.*;
+import tiles.TileManager;
+public class HealthBar {
+    int scale = 2;
+    Entity e;
+    gamepanel gp;
+    double healthpercentage;
+    double staminapercentage;
+    int statusbarframe = 2;
+    int count;
+    BufferedImage[] uiaui;
+
+    public BufferedImage[] loadHealthBarUI() {
+        BufferedImage[] uiParts = new BufferedImage[8];
+        try {
+            BufferedImage sheet = ImageIO.read(getClass().getResourceAsStream("/statusbar/RPG Style (1).png"));
+            // frame
+            uiParts[0] = sheet.getSubimage(1, 41, 90, 16);
+            // darkbar
+            uiParts[1] = sheet.getSubimage(15, 28, 74, 8);
+            // hpbar
+            uiParts[1] = sheet.getSubimage(15, 19, 74, 8);
+            sheet = ImageIO.read(getClass().getResourceAsStream("/statusbar/HeartSpriteSheet.png"));
+            // empty healthbar frame1
+            uiParts[2] = sheet.getSubimage(0 , 0 , 90 , 28);
+            // empty healthbar frame2
+            uiParts[3] = sheet.getSubimage(90 , 0 , 90 , 28);
+            // empty healthbar inner;
+            sheet = ImageIO.read(getClass().getResourceAsStream("/statusbar/Health Bar Empty.png"));
+            uiParts[4] = sheet.getSubimage(26 , 6 , 62 , 20);
+            // healthbarfull
+            sheet = ImageIO.read(getClass().getResourceAsStream("/statusbar/Health Bar Full.png"));
+            uiParts[5] = sheet.getSubimage(26 , 6 , 62 , 10);
+            // staminabarfull
+            uiParts[6] = sheet.getSubimage(26 , 16 , 62 , 10);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return uiParts;
+    }
+    public void update(){
+        healthpercentage = (double)e.stats.hp/e.stats.basemaxhp;
+        staminapercentage = (double)e.stats.stamina/e.stats.basestamina;
+        if(e instanceof Playertest){
+            count++;
+            if(count == (int)(healthpercentage*45)){
+            statusbarframe++;
+           if(statusbarframe == 4) statusbarframe = 2;
+           count = 0;
+            }
+        }
+    }
+    public HealthBar(Entity e , gamepanel gp){
+        uiaui = loadHealthBarUI();
+        this.e = e;
+        this.gp = gp;
+    }
+    public void draw(Graphics g){
+        if(e instanceof Playertest){
+        g.drawImage(uiaui[statusbarframe] , 0 , 0 , uiaui[statusbarframe].getWidth()*3 , uiaui[statusbarframe].getHeight()*3 , null);
+        g.drawImage(uiaui[4] , (27-1)*3 , (7-1)*3 , uiaui[4].getWidth()*3 , uiaui[4].getHeight()*3 , null);
+        if((int)(74*healthpercentage) > 0){
+        BufferedImage currenthealthbar = uiaui[5].getSubimage(0 , 0 , (int)(62*healthpercentage) , 10); 
+        g.drawImage(currenthealthbar , (27-1)*3 , (7-1)*3 , currenthealthbar.getWidth()*3 , currenthealthbar.getHeight()*3 , null);
+        }
+        if((int)(74*staminapercentage) > 0){
+        BufferedImage currentstaminabar =uiaui[6].getSubimage(0 , 0 , (int)(62*staminapercentage) , 10); 
+        g.drawImage(currentstaminabar , (27-1)*3 , (17-1)*3 , currentstaminabar.getWidth()*3 ,currentstaminabar.getHeight()*3 , null);
+        }
+    }
+ else if(!(e instanceof DropItem)) {
+        int drawX = e.collisionbox.x - gp.cameraX;
+        int drawY = e.collisionbox.y - uiaui[0].getHeight() - gp.cameraY;
+        g.drawImage(uiaui[0] , drawX , drawY , uiaui[0].getWidth() , uiaui[0].getHeight() , null);
+        if((int)(74*healthpercentage) > 0){
+        BufferedImage currenthealthbar = uiaui[1].getSubimage(0 , 0 , (int)(74*healthpercentage) , 8);  
+        g.drawImage(currenthealthbar , drawX+14 , drawY+2 , currenthealthbar.getWidth() , currenthealthbar.getHeight() , null);
+    }
+}
+    
+}
+}
+
+
+========================================
+FILE: entities/KeyHandler.java
+========================================
+package entities;
+
+import java.awt.event.KeyEvent;
+import java.awt.event.KeyListener;
+
+public class KeyHandler implements KeyListener {
+    public boolean jump;
+    protected boolean moveleft;
+    protected boolean moveright;
+    protected boolean run;
+    protected boolean airslam;
+    protected boolean dash;
+    protected boolean backdodge;
+    protected boolean atk;
+    public boolean inventory;
+    public boolean Skillno1;
+    @Override
+    public void keyPressed(KeyEvent e) {
+        int n = e.getKeyCode();
+        if (n == KeyEvent.VK_SPACE) jump = true;
+        if (n == KeyEvent.VK_A) moveleft = true;
+        if (n == KeyEvent.VK_D) moveright = true;
+        if (n == KeyEvent.VK_SHIFT) run = true;
+        if (n == KeyEvent.VK_N )  airslam = true;
+        if (n == KeyEvent.VK_CONTROL) dash = true;
+        if (n == KeyEvent.VK_Q) backdodge = true;
+        if (n == KeyEvent.VK_J) atk = true;
+        if (n == KeyEvent.VK_I) inventory = true;
+        if (n == KeyEvent.VK_U) Skillno1 = true;
+    }
+
+    @Override
+    public void keyReleased(KeyEvent e) {
+        int n = e.getKeyCode();
+        if (n == KeyEvent.VK_SPACE) jump = false;
+        if (n == KeyEvent.VK_A) moveleft = false;
+        if (n == KeyEvent.VK_D) moveright = false;
+        if (n == KeyEvent.VK_SHIFT) run = false;
+        if (n == KeyEvent.VK_N)  airslam = false;
+        if (n == KeyEvent.VK_CONTROL) dash = false;
+        if (n == KeyEvent.VK_Q) backdodge  = false;
+        if (n == KeyEvent.VK_J) atk = false;
+        if (n == KeyEvent.VK_I) inventory = false;
+        if (n == KeyEvent.VK_U) Skillno1 = false;
+    }
+
+    @Override
+    public void keyTyped(KeyEvent e) {
+    }
+}
+
+========================================
+FILE: entities/MouseHandler.java
+========================================
+package entities;
+
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
+
+public class MouseHandler implements MouseListener, MouseMotionListener {
+
+    public int mouseX, mouseY;
+    public boolean mouseClicked;
+    @Override
+    public void mouseMoved(MouseEvent e) {
+        mouseX = e.getX();
+        mouseY = e.getY();
+    }
+
+    @Override
+    public void mouseDragged(MouseEvent e) {
+        mouseX = e.getX();
+        mouseY = e.getY();
+    }
+    @Override
+    public void mousePressed(MouseEvent e) {
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            mouseClicked = true;
+            mouseX = e.getX();
+            mouseY = e.getY();
+        }
+    }
+
+    @Override
+    public void mouseReleased(MouseEvent e) {
+        if (e.getButton() == MouseEvent.BUTTON1) {
+            mouseClicked = false;
+        }
+    }
+
+    @Override
+    public void mouseClicked(MouseEvent e) {}
+
+    @Override
+    public void mouseEntered(MouseEvent e) {}
+
+    @Override
+    public void mouseExited(MouseEvent e) {}
+}
+
+========================================
+FILE: entities/Particle.java
+========================================
+package entities;
+
+import java.awt.Color;
+import java.awt.Graphics;
+import main.gamepanel;
+
+public class Particle {
+    public double x;
+    public double y;
+    double vx, vy;
+    public int life;
+    int maxLife;
+    public Color color;
+    gamepanel gp;
+    public boolean gravity = true;
+
+    public Particle(double x, double y, double vx, double vy, int life, Color color, gamepanel gp) {
+        this.x = x; 
+        this.y = y;
+        this.vx = vx; 
+        this.vy = vy;
+        this.life = life; 
+        this.maxLife = life;
+        this.color = color;
+        this.gp = gp;
+    }
+
+    public void update() {
+        x += vx; 
+        y += vy; 
+        if(gravity)
+        vy += 0.5; 
+        life--;
+    }
+
+    public void draw(Graphics g) {
+        if (life <= 0) return;
+        
+        g.setColor(color);
+        
+        int size = Math.max(1, (int) (6 * ((double) life / maxLife))); 
+        
+        g.fillRect((int)x - gp.cameraX, (int)y - gp.cameraY, size, size);
+    }
+}
+
+========================================
+FILE: entities/Playertest.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+import items.Inventory;
+import items.ItemRegistry;
+import main.gamepanel;
+import main.*;
+import states.*;
+
+public class Playertest extends Entity {
+    int collisionboxX;
+    int collisionboxY;
+    int collisionboxWidth;
+    int collisionboxHeight;
+    public State pastatk;
+    public Inventory inventory;
+
+    public Playertest(gamepanel gp, int x, int y, int w, int h) {
+        super(gp, x, y, w, h);
+        GetImageClass imageLoader = new GetImageClass();
+
+        BufferedImage[] playerIdleFrames = imageLoader.loadPlayerIdle();
+        BufferedImage[] playerWalkFrames = imageLoader.loadPlayerWalk();
+        BufferedImage[] idletowalkFrames = imageLoader.loadPlayerIdleToWalk();
+        BufferedImage[] jumpFrames = imageLoader.loadPlayerJump();
+        BufferedImage[] fallFrames = imageLoader.loadPlayerFall();
+        BufferedImage[] rolllandingFrames = imageLoader.loadPlayerRollLanding();
+        BufferedImage[] runstartFrames = imageLoader.loadRunStart();
+        BufferedImage[] runFrames = imageLoader.loadRun();
+        BufferedImage[] runstopFrames = imageLoader.loadRunStop();
+        BufferedImage[] runturnFrames = imageLoader.loadRunTurn();
+        BufferedImage[] doublejumpFrames = imageLoader.loadPlayerDoubleJump();
+        BufferedImage[] atkFrames = imageLoader.loadPlayerAtk();
+        BufferedImage[] airdashFrames = imageLoader.loadAerialDash();
+        BufferedImage[] backdodgeFrames = imageLoader.loadPlayerBackDodge();
+        BufferedImage[] slideFrames = imageLoader.loadPlayerSlide();
+        BufferedImage[] atkno1Frames = imageLoader.loadPlayerAtkNo1();
+        BufferedImage[] atkno2Frames = imageLoader.loadPlayerAtk2();
+        BufferedImage[] atkno3Frames = imageLoader.loadPlayerAtk3();
+        BufferedImage[] airatkno1Frames = imageLoader.loadPlayerAirAtk1();
+        BufferedImage[] airatkno2Frames = imageLoader.loadPlayerAirAtk2();
+        BufferedImage[] dodgeatkno1Frames = imageLoader.loadPlayerDodgeAtk1();
+        BufferedImage[] dodgeatkno2Frames = imageLoader.loadPlayerDodgeAtk2();
+        BufferedImage[] atkno12Frames = imageLoader.loadPlayerAtk2x1();
+        BufferedImage[] atkno22Frames = imageLoader.loadPlayerAtk2x2();
+
+        aerialdash_fxFrames = imageLoader.loadAerialDashFx();
+        aerialdash_fxsmokeFrames = imageLoader.loadAerialDashSmoke();
+        backdodgeatk_fxsmokeFrames = imageLoader.loadDodgeAtk1Smoke();
+        jumpsmoke_fxFrames = imageLoader.loadJumpSmokeFx();
+        hit_vfxFrames1 = imageLoader.loadHitFx01();
+        hit_vfxFrames1 = imageLoader.loadHitFx02();
+        NecroBlaster_vfx = imageLoader.loadNecroBlaster();
+
+        this.speed = 5;
+        idlestate = new IdleState(this, playerIdleFrames);
+        walkstate = new WalkState(this, playerWalkFrames);
+        idletowalkstate = new IdleToWalkState(this, idletowalkFrames);
+        walktoidlestate = new WalkToIdleState(this, idletowalkFrames);
+        jumpstate = new JumpState(this, jumpFrames);
+        fallstate = new FallState(this, fallFrames);
+        rolllandingstate = new RollLandingState(this, rolllandingFrames);
+        runstartstate = new RunStartState(this, runstartFrames);
+        runturnstate = new RunTurnState(this, runturnFrames);
+
+
+        atkno1state = new AtkNo1State(this, atkno1Frames);
+        atkno2state = new AtkNo2State(this, atkno2Frames);
+        atkno12state = new AtkNo12State(this, atkno12Frames);
+        atkno22state = new AtkNo22State(this, atkno22Frames);
+
+        atkno3state = new AtkNo3State(this, atkno3Frames);
+        airatkno1state = new AirAtkNo1State(this, airatkno1Frames);
+        airatkno2state = new AirAtkNo2State(this, airatkno2Frames);
+        dodgeatkno1state = new DodgeAtkNo1State(this, dodgeatkno1Frames);
+        dodgeatkno2state = new DodgeAtkNo2State(this, dodgeatkno2Frames);
+
+        runstate = new RunState(this, runFrames);
+        runstopstate = new RunStopState(this, runstopFrames);
+        doublejumpstate = new DoubleJumpState(this, doublejumpFrames);
+        airdashstate = new AirDashState(this, airdashFrames);
+        backdodgestate = new BackDodgeState(this, backdodgeFrames);
+        slidestate = new SlideState(this, slideFrames);
+        atkstate = new AtkState(this, atkFrames);
+        hitstate = new HitState(this , imageLoader.loadPlayerNormalHit());
+        necroblaster = new NecroBlaster(this , imageLoader.loadNecroSwing() , imageLoader.loadNecroBlaster());
+        hitstate.slowness = 2;
+         
+        inventory = new Inventory();
+
+        this.stats.basemaxhp = 100;
+        this.stats.basedamage = 25;
+        this.stats.hitrange = 50;
+        atkstate.yOffset = 62;
+        atkstate.xOffset = -62;
+        changeState(fallstate);
+        showcollisionbox = false;
+        this.stats.basemaxhp = 100;
+        this.stats.hp = this.stats.basemaxhp/3;
+        this.width = 100;
+        this.height = 120;
+        this.stats.basestamina = 100;
+        this.stats.stamina = stats.basestamina;
+        this.lightspeed = 0.2;
+        inventory.addItem(ItemRegistry.createItem(1 , 12));
+        inventory.addItem(ItemRegistry.createItem(2 , 15));
+    }
+
+    public void ableToMove() {
+        int targetX = this.x;
+        if (gp.keyHandler.moveleft == true && gp.keyHandler.moveright == false) {
+            targetX -= speed;
+        }
+        if (gp.keyHandler.moveleft == false && gp.keyHandler.moveright == true) {
+            targetX += speed;
+        }
+        this.x = checkHorizontalPrediction(targetX);
+    }
+
+
+    @Override
+    public boolean wantToRun() {
+
+        if ((gp.keyHandler.moveleft != gp.keyHandler.moveright) && gp.keyHandler.run == true) {
+            return true;
+        }
+        return false;
+    }
+    
+    @Override
+    public boolean wantToAirSlam() {
+        return gp.keyHandler.airslam;
+    }
+
+    @Override
+    public boolean wantToAtk() {
+        return gp.keyHandler.atk;
+    }
+
+    @Override
+    public boolean wantToDash() {
+        return gp.keyHandler.dash;
+    }
+
+    @Override
+    public void isFacingLeft() {
+        if (gp.keyHandler.moveleft == true && gp.keyHandler.moveright == false)
+            facingleft = true;
+        else if (gp.keyHandler.moveleft == false && gp.keyHandler.moveright == true)
+            facingleft = false;
+        return;
+    }
+
+    @Override
+    public boolean wantToBackDodge() {
+        return gp.keyHandler.backdodge;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+    }
+
+    @Override
+    public boolean wantToJump() {
+        if (gp.keyHandler.jump == true) {
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean wantToMove() {
+        if (gp.keyHandler.moveleft != gp.keyHandler.moveright)
+            return true;
+        return false;
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        super.draw(g);
+        if(showcollisionbox)drawCollisionBox(g);
+        if(showhitbox)drawHitBox(g);
+    }
+    public boolean wantToUseNo1Skill(){
+        return gp.keyHandler.Skillno1;
+    }
+    
+}
+
+
+========================================
+FILE: entities/Rat.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+import javax.imageio.ImageIO;
+
+import main.gamepanel;
+import main.*;
+import states.*;
+public class Rat extends Enemy {
+
+    public Rat(gamepanel gp, int x, int y, int width, int height , int level) {
+        super(gp, x, y, width, height);
+        GetImageClass imageLoader = new GetImageClass();
+        idlestate = new IdleState(this, imageLoader.loadRatIdle() );
+        fallstate = new FallState(this, imageLoader.loadRatIdle());
+        atkno1state = new AtkNo1State(this, imageLoader.loadRatAttackBite());
+        deadstate = new DeadState(this, imageLoader.loadRatDeath());
+        hitstate  = new HitState(this , imageLoader.loadRatHurt(    ));
+        walkstate = new WalkState(this , imageLoader.loadRatRun());
+        atkno1state = new AtkNo1State(this , imageLoader.loadRatAttackBite());
+        atkno1state.slowness = 4;
+        //hit_vfxFrames = imageLoader.loadHitVFXShine();
+        this.scale = 3;
+        changeState(idlestate);
+        this.width = 110;
+        this.height = 60;
+        stats.basemaxhp = 200;
+        stats.hp = stats.basemaxhp;
+        this.showcollisionbox = false;
+        this.showhitbox = false;
+        this.spriteOffsetX = -50;
+        this.spriteOffsetY = 75;
+        this.stats.defmod = 0.5;
+        this.stats.level = level;
+        this.stats.hitrange = 15;
+        this.flip = true;
+        fleshnotsolid = true;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        //setting offset cua atkstate
+        atkno1state.xOffset = 0;
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        super.draw(g);
+        if (showcollisionbox)
+            drawCollisionBox(g);
+    }
+
+}
+
+
+========================================
+FILE: entities/SoundURL.java
+========================================
+package entities;
+
+import java.net.URL;
+
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+
+public class SoundURL {
+     Clip clip;
+     public URL[] soundURL = new URL[50];
+
+     public SoundURL() {
+          soundURL[0] = getClass().getResource("/sfx/swordslash.wav");
+          soundURL[1] = getClass().getResource("/sfx/swordslash2.wav");
+          soundURL[2] = getClass().getResource("/sfx/swordslash3.wav");
+          soundURL[3] = getClass().getResource("/sfx/swordslash4.wav");
+          soundURL[4] = getClass().getResource("/sfx/finalswordslash.wav");
+          soundURL[5] = getClass().getResource("/sfx/swingslash.wav");
+          soundURL[6] = getClass().getResource("/sfx/knockup.wav");
+          soundURL[7] = getClass().getResource("/sfx/slamsfx.wav");
+          soundURL[8] = getClass().getResource("/sfx/jump.wav");
+          soundURL[9] = getClass().getResource("/sfx/jumpland.wav");
+          soundURL[10] = getClass().getResource("/sfx/dashsfx.wav");
+          soundURL[11] = getClass().getResource("/sfx/walk.wav");
+          soundURL[12] = getClass().getResource("/sfx/skid.wav");
+          soundURL[13] = getClass().getResource("/sfx/backdodge.wav");
+          soundURL[14] = getClass().getResource("/sfx/backdodgetouch.wav");
+          soundURL[15] = getClass().getResource("/sfx/slidesfx.wav");
+          soundURL[16] = getClass().getResource("/sfx/solidhit.wav");
+          soundURL[17] = getClass().getResource("/sfx/fleshhit.wav");
+          soundURL[18] = getClass().getResource("/sfx/coincollect.wav");
+          soundURL[19] = getClass().getResource("/sfx/Necroball.wav");
+
+     }
+}
+
+
+========================================
+FILE: entities/VFXDraw.java
+========================================
+package entities;
+
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+import main.*;
+import states.*;
+
+public class VFXDraw {
+    BufferedImage[] vfxeffect;
+    int currentframe = 0;
+    public int drawx, drawy;
+    int framecount = 0;
+    int offsetx = 0;
+    int offsety = 0;
+    Entity e;
+    public boolean loop ;
+    public int speed = 3;
+    public boolean isfinished = false;
+    public boolean abletochangedirection = false;
+    public boolean followentity = false;
+    public boolean enterfacingleft = true;
+    public int vfxscale =  1;
+    public Rectangle hitbox;
+    
+    gamepanel gp;
+    public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e ,gamepanel gp) {
+        this.vfxeffect = vfxeffect;
+        this.drawx = drawx;
+        this.drawy = drawy;
+        this.e = e;
+        this.offsetx = offsetx;
+        this.offsety = offsety;
+        this.gp = gp;
+    }
+
+    public void update() {
+        if (followentity == true) {
+            drawx = e.x;
+            drawy = e.y;
+        }
+        if (isfinished == true)
+            return;
+        framecount++;
+        if (framecount >= speed) {
+            if (currentframe == vfxeffect.length - 1){
+                if(loop){
+                    currentframe = 0 ;
+                }
+                else
+                isfinished = true;
+            }
+            else
+                currentframe++;
+            framecount = 0;
+        }
+
+    }
+
+    public void draw(Graphics g) {
+        if (abletochangedirection == true) {
+            if (e.facingleft)
+                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX - offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
+                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+            else
+                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale/vfxscale , drawy-gp.cameraY + offsety * e.scale,
+                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+        } else {
+            if (enterfacingleft)
+                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX- offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
+                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+            else
+                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale/vfxscale , drawy-gp.cameraY + offsety * e.scale/vfxscale,
+                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
+                        null);
+        }
+
+    }
+}
+
+========================================
+FILE: full_code.txt
+========================================
+
+
+========================================
+FILE: items/Equipment.java
+========================================
+package items;
+
+import items.Rarity.rarity;
+
+public class Equipment extends Item {
+    
+    public enum EquipType {
+        WEAPON,
+        HEAD, 
+        CHEST,   
+        BOOTS,  
+        GAUNTLET, 
+        RING,
+        ARTIFACT;
+    }
+
+    public EquipType equipType;
+    
+    public int level;
+    public int upgradelevel;
+
+    public int baseatkBonus;
+    public int basedefBonus;
+    public int basehpBonus;
+    public int atkgrowth;
+    
+    public int finalatkBonus;
+    
+    public void calculateStats() {
+    atkgrowth = (int)(baseatkBonus*0.15);
+    if(this.equipType == EquipType.WEAPON){
+    float levelBonus = (float) (this.atkgrowth * Math.pow(this.level - 1, 1.3) * this.rarestatus.rarityMultiplier());
+    int rawAtk = this.baseatkBonus + Math.round(levelBonus);
+    
+    float upgradeMultiplier = 1.0f + (this.upgradelevel * 0.08f);
+    
+    this.finalatkBonus = Math.round(rawAtk * upgradeMultiplier);
+    }
+}
+    
+    public Equipment(int id, String name, ItemType type, EquipType equipType , rarity r) {
+        super(id, name, type , r);
+        this.equipType = equipType;
+    }
+    public Equipment(Equipment item){
+        super(item);
+        this.level = item.level;
+        this.upgradelevel = item.upgradelevel;
+        this.baseatkBonus = item.baseatkBonus;
+        this.basedefBonus = item.basedefBonus;
+        this.basehpBonus = item.basehpBonus;
+        this.equipType = item.equipType;
+    }
+}
+
+========================================
+FILE: items/Inventory.java
+========================================
+package items;
+
+import items.Item;
+import items.Equipment;
+import java.util.ArrayList;
+
+public class Inventory {
+    public ArrayList<Item> items = new ArrayList<>();
+    public int maxCapacity = 40; // nạp tiền thì đc lên 40
+    public int coin;
+    public int gem;
+    
+    
+    public Equipment currentWeapon;
+    public Equipment currentArmor;
+    
+    public boolean addItem(Item item) {
+        if (items.size() < maxCapacity) {
+            items.add(item);
+            return true; 
+        }
+        return false; 
+    }
+    
+    public void removeItem(Item item) {
+        items.remove(item);
+    }
+}
+
+========================================
+FILE: items/Item.java
+========================================
+package items;
+
+import java.awt.image.BufferedImage;
+
+import items.Rarity.rarity;
+
+public class Item {
+    public int id;
+    public String name;
+    public String description;
+    public BufferedImage image; 
+    public ItemType type;
+    public Rarity rarestatus;
+    
+    public enum ItemType {
+        EQUIP,  CONSUMABLE, MATERIAL
+    }
+
+    public Item(int id, String name, ItemType type , rarity rare2) {
+        this.id = id;
+        this.name = name;
+        this.type = type;
+        rarestatus = new Rarity(rare2);
+    }
+    public Item(Item item){
+        this.id = item.id;
+        this.name = item.name;
+        this.description = item.description;
+        this.image = item.image;
+        this.type = item.type;
+        this.rarestatus = item.rarestatus;
+    } 
+}
+
+========================================
+FILE: items/ItemRegistry.java
+========================================
+package items;
+
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.HashMap;
+
+import javax.imageio.ImageIO;
+
+import items.Equipment.EquipType;
+import items.Item.ItemType;
+import items.Rarity.rarity;
+
+public class ItemRegistry {
+    private static HashMap<Integer, Item> itemTemplates = new HashMap<>();
+
+    public static void loadData() {
+        Equipment ironsword = new Equipment(2 , "IronSword" , ItemType.EQUIP , EquipType.WEAPON , rarity.UNCOMMON  );
+        Equipment woodensword = new Equipment(1, "WoodenSword", ItemType.EQUIP, EquipType.WEAPON, rarity.COMMON);
+        woodensword.baseatkBonus = 5;
+        ironsword.baseatkBonus = 8;
+        try {
+
+            ironsword.image = ImageIO.read(ItemRegistry.class.getResourceAsStream("/SwordImage/IronSword.png"));
+            woodensword.image = ImageIO.read(ItemRegistry.class.getResourceAsStream("/SwordImage/Shark_Anchor.png"));
+
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        registry(1, woodensword);
+        registry(2 , ironsword);
+    }
+
+    public static void registry(int id, Item i) {
+        itemTemplates.put(id, i);
+    }
+
+    public static Item createItem(int id, int level) {
+        Item mold = itemTemplates.get(id);
+        if (mold != null) {
+            if (mold instanceof Equipment) {
+                Equipment item = new Equipment((Equipment) mold);
+                item.level = level;
+                item.calculateStats();
+                return item;
+            } else
+                return new Item(mold);
+        }
+        return null;
+    }
+}
+
+========================================
+FILE: items/Rarity.java
+========================================
+package items;
+
+public class Rarity {
+    public enum rarity{
+        COMMON , UNCOMMON , RARE , EPIC , LEGENDARY , MYTHIC
+    }
+    public rarity rare;
+    public double rarityMultiplier(){
+        if(rare == rarity.COMMON) return 1.1;
+        if(rare == rarity.UNCOMMON) return 1.5;
+        if(rare == rarity.RARE) return 2.0;
+        if(rare == rarity.EPIC) return 2.5;
+        if(rare == rarity.LEGENDARY) return 3.5;
+        if(rare == rarity.MYTHIC) return 5.0;
+        return 1;
+    }
+    public Rarity(rarity r){
+    this.rare = r;
+    }
+}
+
+
+========================================
+FILE: main/gamepanel.java
+========================================
+package main;
+
+import entities.*;
+import items.ItemRegistry;
+
+import javax.imageio.ImageIO;
+import javax.sound.sampled.AudioInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.Clip;
+import javax.sound.sampled.LineEvent;
+import javax.swing.*;
+
+import GameStates.*;
+
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+
+public class gamepanel extends JPanel implements Runnable {
+    public final int height = 720;
+    public final int width = 1280;
+    public KeyHandler keyHandler = new KeyHandler();
+    public MouseHandler mouseHandler = new MouseHandler();
+    public StateManager smg;
+    public int cameraX;
+    public int cameraY;
+    public int shaketimer = 0;
+    public int cameraShakeX = 0;
+    public int cameraShakeY = 0;
+    public int cameraShakeIntensity = 4;
+    public boolean shakehorizontally;
+    public boolean shakevertically;
+    public SoundURL soundsource = new SoundURL();
+    public Clip[] clipCache = new Clip[30];
+
+    public gamepanel() {
+        preloadSounds();
+        ItemRegistry.loadData();
+        Currency.preloadImages();
+        smg = new StateManager(this);
+        this.setPreferredSize(new Dimension(width, height));
+        this.setDoubleBuffered(true);
+        this.setBackground(Color.black);
+        this.addKeyListener(keyHandler);
+        setFocusable(true);
+        this.addMouseListener(mouseHandler);
+        this.addMouseMotionListener(mouseHandler);
+        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 100;
+        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 100;
+    }
+
+    public void paintComponent(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        super.paintComponent(g2d);
+        smg.draw(g2d);
+    }
+
+    boolean isrunning = false;
+
+    public void update() {
+        smg.update();
+        if (smg.currentstate instanceof PlayState) {
+            cameraShakeIntensity = ((PlayState) smg.currentstate).player.currentstate.shakeintensity;
+            int currentcameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 80;
+            int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 10) * 8 - 50;
+            int horizentalcameratracingspeed = (currentcameraX - cameraX) / 10;
+            int verticalcameratracingspeed = (currentcameraY - cameraY) / 10;
+
+            cameraX = cameraX + horizentalcameratracingspeed;
+            cameraY = cameraY + verticalcameratracingspeed;
+            if (shaketimer > 0) {
+                if (shakehorizontally)
+                    cameraX += (int) (Math.random() * (2 * cameraShakeIntensity)) - cameraShakeIntensity;
+                if (shakevertically)
+                    cameraY += (int) (Math.random() * (2 * cameraShakeIntensity)) - cameraShakeIntensity;
+                shaketimer--;
+            }
+            if (shaketimer == 0) {
+                shakehorizontally = false;
+                shakevertically = false;
+            }
+        }
+    }
+    public void preloadSounds() {
+        for (int i = 0; i < soundsource.soundURL.length; i++) {
+            if (soundsource.soundURL[i] != null) {
+                try {
+                    AudioInputStream ais = AudioSystem.getAudioInputStream(soundsource.soundURL[i]);
+                    Clip clip = AudioSystem.getClip();
+                    clip.open(ais);
+                    clipCache[i] = clip;
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+    }
+
+    public void playSound(int i) {
+    if (i < 0 || i >= clipCache.length || clipCache[i] == null) return;
+    
+    Clip clip = clipCache[i];
+    if (clip.isRunning()) {
+        clip.stop(); // Dừng nếu âm thanh đó đang phát dở
+    }
+    clip.setFramePosition(0); // Tua lại về đầu file âm thanh
+    clip.start();
+}
+
+    @Override
+    public void run() {
+        double timePerFrame = 1000000000.0 / 60.0; // 60 FPS
+        long lastTime = System.nanoTime();
+        long currentTime;
+
+        while (true) {
+            currentTime = System.nanoTime();
+
+            if (currentTime - lastTime >= timePerFrame) {
+                update();
+                repaint();
+                lastTime = currentTime;
+            } else {
+                long timeToSleep = (long) ((timePerFrame - (currentTime - lastTime)) / 1000000);
+                if (timeToSleep > 0) {
+                    try {
+                        Thread.sleep(timeToSleep);
+                    } catch (InterruptedException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+    }
+}
+
+========================================
+FILE: main/initiator.java
+========================================
+package main;
+import entities.*;
+import states.*;
+import javax.swing.JFrame;
+
+public class initiator {
+    static gamepanel window = new gamepanel();
+    static JFrame frame = new JFrame();
+
+    public static void main(String[] args) {
+        Thread thread = new Thread(window);
+        frame.add(window);
+        frame.pack();
+        frame.setTitle("DaDenAdventure");
+        frame.setDefaultCloseOperation(3);
+        frame.setResizable(false);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+        thread.start();
+    }
+}
+
+========================================
+FILE: states/AirAtkNo1State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AirAtkNo1State extends AirBorneState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk = false;
+
+    public AirAtkNo1State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 4;
+        this.knockbackintensity = 10;
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 10;
+        hitbox = null;
+        e.verticalvelocity = 0;
+        nextatk = false;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        if (e.facingleft)
+            this.xOffset = -100;
+        e.gp.playSound(0);
+    }
+
+    @Override
+    public void update() {
+        framecount++;
+        if (currentframe >= 2 && currentframe <= 3) {
+            int frameheight = e.collisionbox.height ;
+            int framewidth = e.collisionbox.width ;
+            int hitrange = e.stats.hitrange*3;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + framewidth, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        e.facingleft = currentfacing;
+        if (currentframe >= 5 && e.wantToAtk() == true)
+            nextatk = true;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length - 1) {
+                if (nextatk == true)
+                    e.changeState(e.dodgeatkno2state);
+                else
+                    e.changeState(e.fallstate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AirAtkNo2State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AirAtkNo2State extends AirBorneState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk;
+
+    public AirAtkNo2State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 4;
+        this.dmgmulti = 1.1f;
+    }
+
+    @Override
+    public void enter() {
+        nextatk = false;
+        hitbox = null;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        if(e.facingleft) this.xOffset = -100;
+        else this.xOffset = -25;
+    }
+
+    @Override
+    public void update() {
+        framecount++;
+        if (currentframe >= 2 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height*2 ;
+            int framewidth = e.collisionbox.width ;
+            int hitrange = e.stats.hitrange*3;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + framewidth, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
+        e.facingleft = currentfacing;
+        if (framecount >= 3) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.fallstate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AirBorneState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+public abstract class AirBorneState extends State {
+    public AirBorneState(Entity e) {
+        super(e);
+    }
+
+    @Override
+    public void update() {
+        if(e.verticalvelocity < 50)
+        e.verticalvelocity += e.gravitational_force;
+        e.y += e.verticalvelocity;
+        if (e.wantToJump() == true && e.abletodoublejump == true && e.currentstate != e.jumpstate) {
+            e.changeState(e.doublejumpstate);
+            return;
+        }
+        if(e.currentstate != e.jumpstate && e.currentstate != e.hitstate){
+        if (e.isGrounded() == true) {
+            e.verticalvelocity = 0;
+            if(e.rolllandingstate != null)
+            e.changeState(e.rolllandingstate);
+            else e.changeState(e.idlestate);
+            return;
+        }
+    }
+        if (e.wantToDash() == true && e.abletoairdash == true) {
+            e.changeState(e.airdashstate);
+            return;
+        }
+        if (e.wantToAtk() == true) {
+            e.changeState(e.airatkno1state);
+            return;
+        }
+        e.ableToMove();
+    }
+}
+
+========================================
+FILE: states/AirDashState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+import GameStates.*;
+
+public class AirDashState extends AirBorneState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    int dashspeed = 20;
+
+    public AirDashState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        e.verticalvelocity = 0;
+        dashspeed = 30;
+        currentframe = 0;
+        framecount = 0;
+        if(e.aerialdash_fxsmokeFrames != null){
+            VFXDraw dashsmoke = new VFXDraw(0 , -100 , e.x, e.y, e.aerialdash_fxsmokeFrames , e , e.gp);
+            dashsmoke.enterfacingleft = e.facingleft;
+            dashsmoke.speed = 5;
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashsmoke);
+            
+        }
+        e.gp.playSound(10);
+        if (e.aerialdash_fxFrames != null) {
+            VFXDraw dashillusion = new VFXDraw(20 , -52 , e.x, e.y, e.aerialdash_fxFrames , e , e.gp);
+            dashillusion.followentity = true;
+            dashillusion.speed = 5;
+            dashillusion.enterfacingleft = e.facingleft; 
+            dashillusion.abletochangedirection = true;
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashillusion);
+        }
+    }
+
+    @Override
+    public void update() {
+        framecount++;
+        if (e.facingleft)
+            e.x -= dashspeed;
+        else
+            e.x += dashspeed ;
+
+        if (framecount >= 2) {
+            if(currentframe == 5) dashspeed = 15;
+            if(currentframe == 7) dashspeed = 10;
+            if(currentframe == 8) dashspeed = 5;
+            if(currentframe == 10) dashspeed = 3;
+
+            if (currentframe == currentframes.length - 1) {
+                e.changeState(e.fallstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkNo12State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkNo12State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk;
+
+    public AtkNo12State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 4;
+        this.dmgmulti = 1.1f;
+        this.knockbackintensity = 0;
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 5;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        nextatk = false;
+        currentframe = 0;
+        hitbox = null;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        this.yOffset = 0;
+        if(e.facingleft) this.xOffset = -100;
+        else this.xOffset = -25;
+        e.gp.shakehorizontally = true;
+        e.gp.playSound(3);
+    }
+
+    @Override
+    public void update() {
+        e.gp.shakehorizontally = true;
+        framecount++;
+        if (currentframe >= 2 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height  + 30 ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*3-30;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange - 60, e.y - frameheight, hitrange+60, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width , e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        if(currentframe >= 1 && e.wantToAtk() == true) nextatk = true;
+        e.facingleft = currentfacing;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true) {
+                    e.changeState(e.atkno22state);
+                    return;
+                }
+                e.changeState(e.idlestate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkNo1State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkNo1State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk = false;
+
+    public AtkNo1State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 10;
+        this.dmgmulti = 1f;
+        this.knockbackintensity = 5;
+        this.shaketime = 18;
+
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 10;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        nextatk = false;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        if(e.facingleft) this.xOffset = -100;
+        e.gp.shakehorizontally = true;
+        e.gp.playSound(0);
+    }
+
+    @Override
+    public void update() {
+        e.gp.shakehorizontally = true;
+        e.facingleft = currentfacing;
+        framecount++;
+        if (currentframe >= 3 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*5;
+            createSymmetricHitbox(hitrange , 0);
+        
+        } else {
+            hitbox = null; 
+        }
+        if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
+        if (framecount >= slowness) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true && e instanceof Playertest) e.changeState(e.atkno2state);
+                else e.changeState(e.idlestate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkNo22State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkNo22State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk;
+
+    public AtkNo22State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 4;
+        this.dmgmulti = 1.1f;
+        this.knockbackintensity = 0;
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 5;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        nextatk = false;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        this.yOffset = 0;
+        if(e.facingleft) this.xOffset = -100;
+        else this.xOffset = -25;
+        e.gp.shakehorizontally = true;
+        e.gp.playSound(3);
+    }
+
+    @Override
+    public void update() {
+        e.gp.shakehorizontally = true;
+        framecount++;
+        if (currentframe >= 5 && currentframe <= 8) {
+            int frameheight = e.collisionbox.height -20 ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*3;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange - 50, e.y - frameheight, hitrange+50, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width , e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        if(currentframe >= 1 && e.wantToAtk() == true) nextatk = true;
+        e.facingleft = currentfacing;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true) {
+                    e.changeState(e.atkno3state);
+                    return;
+                }
+                e.changeState(e.idlestate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkNo2State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkNo2State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk;
+    boolean finalatk;
+
+    public AtkNo2State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 10;
+        this.dmgmulti = 1.1f;
+        this.knockbackintensity = 2;
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 10;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        nextatk = false;
+        finalatk = false;
+        hitbox = null;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        this.yOffset = 0;
+        if(e.facingleft) this.xOffset = -100;
+        else this.xOffset = -25;
+        e.gp.shakehorizontally = true;
+    }
+
+    @Override
+    public void update() {
+        if(currentframe == 15) e.gp.playSound(2);
+        if(currentframe == 0) e.gp.playSound(1);
+        e.gp.shakehorizontally = true;
+        e.facingleft = currentfacing;
+        framecount++;
+        if (currentframe >= 3 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*5;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange+50, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        if(currentframe <= 19  && currentframe >= 12  && e.wantToAtk() == true)nextatk = true;
+        if(currentframe >= 19 && e.wantToAtk() == true) finalatk = true;
+        e.facingleft = currentfacing;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true){
+                    e.changeState(e.atkno12state);
+                    return;
+                }
+                if(finalatk == true) {
+                    e.changeState(e.atkno3state);
+                    return;
+                }
+                e.changeState(e.idlestate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkNo3State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkNo3State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+
+    public AtkNo3State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 20;
+        this.dmgmulti = 1.5f;
+        this.knockbackintensity = 10;
+        this.shaketime = 10;
+    }
+
+    @Override
+    public void enter() {
+        e.stats.stamina -= 20;
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        if(e.facingleft) this.xOffset = -160;
+        else this.xOffset = -25;
+        hitbox = null;
+        e.gp.shakehorizontally = true;
+    }
+
+    @Override
+    public void update() {
+        if(currentframe == 0) e.gp.playSound(4);
+        e.gp.shakehorizontally = true;
+        if(e.wantToBackDodge() == true && currentframe >= 13){
+            e.changeState(e.backdodgestate);
+        }
+        framecount++;
+        if (currentframe >= 8 && currentframe <= 16) {
+            int frameheight = e.collisionbox.height+20 ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*6;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        e.facingleft = currentfacing;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.idlestate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/AtkState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class AtkState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public AtkState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 30;
+        this.dmgmulti = 1.1f;
+        this.knockbackintensity = 20;
+        this.shaketime = 10;
+    }
+
+    @Override
+    public void enter() {
+        e.gp.shakehorizontally = true;
+        e.gp.shakevertically = false;
+        hitbox = null;
+        if(e.facingleft) this.xOffset = -80;
+        currentframe = 0;
+        framecount = 0;
+        e.gp.shakevertically = true;
+        e.gp.playSound(7);
+    }
+
+    @Override
+    public void update() {
+        framecount++;
+        e.gp.shakehorizontally = true;
+        e.gp.shakevertically = true;
+            if(currentframe == 18) e.gp.shaketimer = 6;
+            int frameheight = e.collisionbox.height  + 30 ;
+            int framewidth = e.collisionbox.width ;
+            int hitrange = e.stats.hitrange*6;
+            if (currentframe >= 18)hitbox = new Rectangle(e.x - framewidth/2 - 25, e.y - frameheight, hitrange, frameheight);
+            else{
+                hitbox = null;
+            }
+        
+        if(currentframe == 12){
+            e.y = e.closestGrounded();
+        }
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.idlestate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/BackDodgeState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class BackDodgeState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk;
+    public BackDodgeState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        nextatk = false;
+        currentfacing = e.facingleft;
+        currentframe = 0;
+        framecount = 0;
+        if(e.facingleft)this.xOffset = -100;
+        else this.xOffset = 0;
+        e.gp.playSound(13);
+
+    }
+
+    @Override
+    public void update(){
+        if(currentframe == 7 && framecount == 0 ) e.gp.playSound(14);
+        if(currentframe >= 7 && e.wantToAtk() == true) nextatk = true;
+            e.facingleft = currentfacing;
+            if(currentfacing) {
+                if(currentframe <= 17)e.x += 10;
+                else e.x += 3;
+                this.xOffset = -100;
+            }
+            else {
+                this.xOffset = 0;
+            if(currentframe <= 17)e.x -= 10;
+            else e.x -= 3;
+            }
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true) e.changeState(e.dodgeatkno1state);
+                else e.changeState(e.idlestate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/DeadState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+import GameStates.PlayState;
+
+public class DeadState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public DeadState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        e.verticalvelocity = 0;
+        framecount++;
+        if (framecount >= 4) {
+            if (currentframe == currentframes.length-1) {
+                e.active = false;
+                if(!(this.e instanceof Playertest)){
+                DropItemGenerate.dropLoot(e.stats.level , e.centerX , e.centerY , (PlayState)e.gp.smg.currentstate);
+                }
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/DodgeAtkNo1State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+import GameStates.PlayState;
+
+public class DodgeAtkNo1State extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk = false;
+
+    public DodgeAtkNo1State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 10;
+        this.dmgmulti = 1.2f;
+        this.knockbackintensity = 0;
+    }
+
+    @Override
+    public void enter() {
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        nextatk = false;
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+        this.xOffset = -100;
+        if(e.backdodgeatk_fxsmokeFrames!= null){
+            VFXDraw dashsmoke = new VFXDraw(-15 , -45 , e.x, e.y, e.backdodgeatk_fxsmokeFrames , e, e.gp);
+            dashsmoke.enterfacingleft = e.facingleft;
+            dashsmoke.speed = 5;
+            ((PlayState) e.gp.smg.currentstate).vfxlist.add(dashsmoke);
+        }
+        e.gp.shakehorizontally = true;
+        e.gp.shakevertically = true;
+        e.gp.playSound(10);
+    }
+
+    @Override
+    public void update() {
+        if(currentframe == 2) e.gp.playSound(5);
+        e.gp.shakehorizontally = true;
+        e.gp.shakevertically = true;
+        framecount++;
+        if (currentframe >= 2 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height ;
+            int framewidth = e.collisionbox.width*2 ;
+            int hitrange = e.stats.hitrange*4;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        e.facingleft = currentfacing;
+        if(currentframe <= 6 && currentframe >=2){
+            if(currentfacing) e.x -= 50;
+            else e.x +=50;
+        }
+        if(currentframe >= 5 && e.wantToAtk() == true) nextatk = true;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true) {
+                    e.changeState(e.dodgeatkno2state);
+                }
+                else e.changeState(e.walkstate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/DodgeAtkNo2State.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public class DodgeAtkNo2State extends AirBorneState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    boolean nextatk = false;
+
+    public DodgeAtkNo2State(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+        this.shakeintensity = 10;
+        this.dmgmulti = 1.2f;
+        this.knockbackintensity = 5;
+        this.knockbackintensitybutvertical = 10;
+    }
+
+    @Override
+    public void enter() {
+        e.gp.shakehorizontally = false;
+        e.gp.shakevertically = false;
+        hitbox = null;
+        nextatk = false;
+        currentframe = 0;
+        framecount = 0;
+        this.yOffset = 25;
+        currentfacing = e.facingleft;
+        if(currentfacing)this.xOffset = -70;
+        if(!currentfacing) this.xOffset = 0;
+        e.verticalvelocity = -30;
+        e.gp.shakevertically = true;
+        e.gp.shakehorizontally = true;
+    }
+
+    @Override
+    public void update() {
+        if(currentframe == 6)e.gp.playSound(6);
+        e.gp.shakevertically = true;
+        e.gp.shakehorizontally = true;
+        if (currentframe >= 5 && currentframe <= 12) {
+            int frameheight = e.collisionbox.height*2 - 50 ;
+            int framewidth = e.collisionbox.width -40 ;
+            int hitrange = e.stats.hitrange*3;
+            if (e.facingleft) {
+                hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
+            } else {
+                hitbox = new Rectangle(e.x + framewidth, e.y - frameheight, hitrange, frameheight);
+            }
+        
+        } else {
+            hitbox = null; 
+        }
+        e.facingleft = currentfacing;
+        if(currentframe <= 4){
+            if(currentfacing)e.x -= 8;
+            else e.x += 8;
+        }
+        e.verticalvelocity += e.gravitational_force;
+        framecount++;
+        if(currentframe > 4 ) e.y += e.verticalvelocity;
+        if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                if(nextatk == true) {
+                    e.changeState(e.atkstate);
+                }
+                else e.changeState(e.fallstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/DoubleJumpState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+import GameStates.PlayState;
+
+public class DoubleJumpState extends AirBorneState {
+    BufferedImage[] idleframes;
+    int currentframe = 0;
+    int framecount = 0;
+
+    public DoubleJumpState(Entity entity, BufferedImage[] frames) {
+        super(entity);
+        idleframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        e.verticalvelocity = 0;
+        currentframe = 0;
+        framecount = 0;
+        e.abletodoublejump = false;
+        e.verticalvelocity = -e.jumpforce;
+        VFXDraw smoke =  new VFXDraw(-10 , -70 , e.x , e.y , e.jumpsmoke_fxFrames , e , e.gp);
+        smoke.vfxscale = 2;
+        ((PlayState) e.gp.smg.currentstate).vfxlist.add(smoke);
+        e.gp.playSound(8);
+    }
+
+    @Override
+    public void update() {
+        super.update();
+
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == idleframes.length - 1) {
+                e.changeState(e.fallstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return idleframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/FallState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class FallState extends AirBorneState {
+    BufferedImage[] idleframes;
+    int currentframe = 0;
+    int framecount = 0;
+    public FallState(Entity entity , BufferedImage[] frames) {
+        super(entity);
+        idleframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update(); 
+        framecount++;
+        if (framecount >= 4) { 
+            currentframe = (currentframe+1)%idleframes.length;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return idleframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/GroundedState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+
+public abstract class GroundedState extends State {
+    public GroundedState(Entity e) {
+        super(e);
+    }
+
+    @Override
+    public void update() {
+        if(e.wantToUseNo1Skill()){
+            e.changeState(e.necroblaster);
+            return;
+        }
+        if(e.wantToAtk() == true){
+            e.changeState(e.atkno1state);
+            return;
+        }
+        if(e.wantToAirSlam() == true){
+            e.changeState(e.atkstate);
+            return;
+        }
+        if(e.wantToDash() == true){
+            e.changeState(e.slidestate);
+            return;
+        }
+        if(e.wantToBackDodge() == true){
+            e.changeState(e.backdodgestate);
+            return;
+        }
+        e.ableToMove();
+        e.abletodoublejump = true;
+        if (this.e.abletojump == true && e.wantToJump() == true) {
+            e.changeState(e.jumpstate);
+            return;
+        }
+        if (e.wantToRun() == true && e.abletorun == true && e.currentstate != e.runstate) {
+            e.changeState(e.runstartstate);
+            return;
+        }
+        if (e.currentstate == e.runstate)
+                e.speed = e.runspeed;
+            else
+                e.speed = e.walkspeed;
+        if(!e.isGrounded() && e.currentstate != e.hitstate){
+            e.changeState(e.fallstate);
+        }
+        // else if(e.ableToDash == true && e.wantToDash ==
+        // true)e.changeState(dashstate)
+    }
+}
+
+========================================
+FILE: states/HitState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class HitState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public HitState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        framecount++;
+        if (framecount >= slowness) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.idlestate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/IdleState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class IdleState extends GroundedState {
+    BufferedImage[] idleframes;
+    int currentframe = 0;
+    int framecount = 0;
+    public int framewidth, frameheight; 
+    public IdleState(Entity entity , BufferedImage[] frames) {
+        super(entity);
+        idleframes = frames;
+        framewidth = entity.width;
+        frameheight = entity.height;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update(); 
+        if (e.wantToMove() && e.abletotransition == true && e instanceof Playertest) {
+            e.changeState(e.idletowalkstate);
+            return;
+        }
+
+        framecount++;
+        if (framecount >= 3) { 
+            currentframe = (currentframe + 1) % idleframes.length;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return idleframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/IdleToWalkState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class IdleToWalkState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public IdleToWalkState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();;
+        framecount++;
+        if (framecount >= 5) {
+            if (currentframe == 1) {
+                e.changeState(e.walkstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/JumpState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class JumpState extends AirBorneState {
+    BufferedImage[] idleframes;
+    int currentframe = 0;
+    int framecount = 0;
+    public JumpState(Entity entity , BufferedImage[] frames) {
+        super(entity);
+        idleframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+        e.verticalvelocity = -e.jumpforce;
+        e.gp.playSound(9);
+    }
+
+    @Override
+    public void update() {
+        super.update(); 
+
+        framecount++;
+        if (framecount >= 2) { 
+            if(currentframe == idleframes.length-1 || e.verticalvelocity ==   0 ) e.changeState(e.fallstate);
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return idleframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/RollLandingState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class RollLandingState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public RollLandingState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        e.ableToMove();
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.runstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/RunStartState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class RunStartState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+    public RunStartState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();;
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.runstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/RunState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+
+import java.awt.image.BufferedImage;
+
+public class RunState extends GroundedState {
+    BufferedImage[] walkframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    public int framewidth, frameheight;
+
+    public RunState(Entity e , BufferedImage[] frames) {
+        super(e);
+        framewidth *= 5;
+        frameheight *= 5;
+        walkframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentfacing = e.facingleft;
+        e.speed += 0;
+        currentframe = 0;
+        framecount = 0;
+        e.gp.playSound(11);
+    }
+
+    @Override
+    public void update() {
+        if((currentframe == 7 || currentframe == 16) && framecount == 0){
+            e.gp.playSound(11);
+        }
+        if(currentfacing != e.facingleft){
+            e.changeState(e.runturnstate);
+            return;
+        }
+        if(e.wantToRun() == false){
+           e.changeState(e.runstopstate);
+           return;
+        }
+        super.update();
+        framecount++;
+        if (framecount >= 2) {
+            currentframe = (currentframe + 1) % walkframes.length;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return walkframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/RunStopState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class RunStopState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    public RunStopState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentfacing = e.facingleft;
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if(currentfacing != e.facingleft){
+            e.changeState(e.runturnstate);
+            return;
+        }
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length -1  ) {
+                e.changeState(e.walkstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/RunTurnState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class RunTurnState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+
+    public RunTurnState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+        currentfacing = e.facingleft;
+    }
+
+    @Override
+    public void update() {
+        e.facingleft = !currentfacing;
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length - 1) {
+                e.abletorun = true;
+                e.facingleft = currentfacing;
+                e.changeState(e.runstate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/SlideState.java
+========================================
+package states;
+
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class SlideState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    boolean currentfacing;
+    public SlideState(Entity e, BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentfacing = e.facingleft;
+        currentframe = 0;
+        framecount = 0;
+        if(e.facingleft)this.xOffset = -10;
+        else this.xOffset = -60;
+        e.gp.playSound(15);
+    }
+
+    @Override
+    public void update(){
+            e.facingleft = currentfacing;
+            if(currentfacing) {
+                if(currentframe <= 14)e.x -= 10;
+                else e.x -= 3;
+                xOffset = -10;
+            }
+            else {
+            if(currentframe <= 14)e.x += 10;
+            else e.x += 3;
+            xOffset = -70;
+            }
+        framecount++;
+        if (framecount >= 2) {
+            if (currentframe == currentframes.length-1) {
+                e.changeState(e.idlestate);
+                return;
+            }
+            currentframe++;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/State.java
+========================================
+package states;
+import entities.*;
+import states.*;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+
+public abstract class State {
+    protected Entity e;
+    public int yOffset = 0; 
+    public int xOffset = 0;
+    public Rectangle hitbox;
+    public float dmgmulti = 1;
+    public int  shakeintensity;
+    public int knockbackintensity;
+    public int knockbackintensitybutvertical;
+    public int shaketime = 4;
+    public int  slowness = 2;
+    public boolean abletoshakehorizontally;
+    public boolean abletoshakevertically;
+    public BufferedImage[] hitvfx;
+
+    public State(Entity e) {
+        this.e = e;
+    }
+    public void createSymmetricHitbox(int rangeReach, int extraHeight) {
+    int h = e.collisionbox.height + extraHeight;
+    int yPos = e.y - h;
+    int backOverlap = 20; 
+    int totalWidth = rangeReach + backOverlap;
+
+    if (e.facingleft) {
+        hitbox = new Rectangle(e.centerX - rangeReach, yPos, totalWidth, h);
+    } else {
+        hitbox = new Rectangle(e.centerX - backOverlap, yPos, totalWidth, h);
+    }
+}
+
+    public void enter() {}
+    public void exit() {}
+    public abstract void update();
+    public abstract BufferedImage getCurrentFrame(); 
+}
+
+========================================
+FILE: states/WalkState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+
+import java.awt.image.BufferedImage;
+
+public class WalkState extends GroundedState {
+    BufferedImage[] walkframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+    int soundcount;
+    public int framewidth, frameheight;
+
+    public WalkState(Entity e , BufferedImage[] frames) {
+        super(e);
+        framewidth *= 5;
+        frameheight *= 5;
+        walkframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 0;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        if((currentframe == 6 ||currentframe == 17 ) && framecount == 0){
+            if(e instanceof Playertest)
+            e.gp.playSound(11);
+        }
+        if (e.wantToMove() == false && e  instanceof Playertest) {
+            if(e.abletotransition == true){
+                    e.changeState(e.walktoidlestate);
+                    return;
+            }
+            else e.changeState(e.idlestate);
+                }
+        
+        framecount++;
+        if (framecount >= 4) {
+            currentframe = (currentframe + 1) % walkframes.length;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return walkframes[currentframe];
+    }
+}
+
+========================================
+FILE: states/WalkToIdleState.java
+========================================
+package states;
+import entities.*;
+import states.*;
+import java.awt.image.BufferedImage;
+
+public class WalkToIdleState extends GroundedState {
+    BufferedImage[] currentframes;
+    int currentframe = 0;
+    int framecount = 0;
+    int currenttransitionframe = 0;
+    int transitionframecount;
+
+
+    public WalkToIdleState(Entity e , BufferedImage[] frames) {
+        super(e);
+        currentframes = frames;
+    }
+
+    @Override
+    public void enter() {
+        currentframe = 0;
+        framecount = 1;
+    }
+
+    @Override
+    public void update() {
+        super.update();
+        framecount++;
+        if (framecount >= 5) {
+        if(currentframe == 0) {
+            e.changeState(e.idlestate);
+            return;
+        }
+            currentframe--;
+            framecount = 0;
+        }
+    }
+
+    @Override
+    public BufferedImage getCurrentFrame() {
+        return currentframes[currentframe];
+    }
+}
+
+========================================
+FILE: tiles/Tile.java
+========================================
+package tiles;
+
+import GameStates.*;
+import main.*;
+import states.*;
+
+import java.awt.Graphics;
+
+import entities.*;
+import java.awt.image.BufferedImage;
+
+public class Tile {
+    public int width;
+    public int height;
+    public BufferedImage tileimage;
+    public boolean collision = false;
+    public Tile(BufferedImage image){
+     this.tileimage = image;
+    }
+}
+
+
+========================================
+FILE: tiles/TileManager.java
+========================================
+package tiles;
+
+import main.gamepanel;
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import javax.imageio.ImageIO;
+
+public class TileManager {
+    gamepanel gp;
+    public Tile[] tile;
+    
+    // [0] = BackProps, [1] = Ground, [2] = FrontProps
+    public int[][][] mapLayers; 
+    
+    public int originalTileSize = 32; 
+    public int scale = 2; 
+    public int tilesize = originalTileSize * scale; // = 128
+    public int maxWorldCol = 50;
+    public int maxWorldRow = 50;
+
+    public TileManager(gamepanel gp) {
+        this.gp = gp;
+        this.mapLayers = new int[3][maxWorldRow][maxWorldCol];
+        this.tile = new Tile[2000];
+        this.tile[0] = new Tile(null);
+        this.tile[0].collision = false;
+    }
+
+    public int loadTilesetImage(String filepath, int startIndex, boolean hasCollision) {
+        try {
+            BufferedImage spriteSheet = ImageIO.read(getClass().getResourceAsStream(filepath));
+            int cols = spriteSheet.getWidth() / originalTileSize;
+            int rows = spriteSheet.getHeight() / originalTileSize;
+
+            int index = startIndex;
+            for (int r = 0; r < rows; r++) {
+                for (int c = 0; c < cols; c++) {
+                    BufferedImage subImg = spriteSheet.getSubimage(
+                            c * originalTileSize,
+                            r * originalTileSize,
+                            originalTileSize,
+                            originalTileSize);
+                    tile[index+1] = new Tile(subImg);
+                    tile[index+1].collision = hasCollision;
+                    index++;
+                }
+            }
+            return index;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return startIndex;
+        }
+    }
+
+    public void loadLayerCSV(String filePath, int layerIndex, int offset) {
+    try {
+        InputStream is = getClass().getResourceAsStream(filePath);
+        BufferedReader br = new BufferedReader(new InputStreamReader(is));
+
+        int row = 0;
+        String line;
+        while (row < maxWorldRow && (line = br.readLine()) != null) {
+            String[] numbers = line.split(",");
+            for (int col = 0; col < maxWorldCol && col < numbers.length; col++) {
+                int rawVal = Integer.parseInt(numbers[col].trim());
+                
+                if (rawVal == -1) {
+                    mapLayers[layerIndex][row][col] = 0;
+                } else {
+                    mapLayers[layerIndex][row][col] = rawVal + 1 + offset;
+                }
+            }
+            row++;
+        }
+        br.close();
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
+
+    public void drawLayer(Graphics g, int layerIndex) {
+        for (int row = 0; row < maxWorldRow; row++) {
+            for (int col = 0; col < maxWorldCol; col++) {
+                int tileNum = mapLayers[layerIndex][row][col];
+                
+                if (tileNum >= 0 && tileNum < tile.length && tile[tileNum] != null) {
+                    int drawX = col * tilesize - gp.cameraX;
+                    int drawY = row * tilesize - gp.cameraY;
+
+                    if (drawX + tilesize > 0 && drawX < gp.width &&
+                        drawY + tilesize > 0 && drawY < gp.height) {
+                        g.drawImage(tile[tileNum].tileimage, drawX, drawY, tilesize, tilesize, null);
+                    }
+                }
+            }
+        }
+    }
+}

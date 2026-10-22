@@ -10,6 +10,10 @@ public abstract class GroundedState extends State {
 
     @Override
     public void update() {
+        if(e.wantToUseNo1Skill()){
+            e.changeState(e.necroblaster);
+            return;
+        }
         if(e.wantToAtk() == true){
             e.changeState(e.atkno1state);
             return;

@@ -63,7 +63,7 @@ public class gamepanel extends JPanel implements Runnable {
         if (smg.currentstate instanceof PlayState) {
             cameraShakeIntensity = ((PlayState) smg.currentstate).player.currentstate.shakeintensity;
             int currentcameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 80;
-            int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 50;
+            int currentcameraY = ((PlayState) smg.currentstate).player.y - (height / 10) * 8 - 50;
             int horizentalcameratracingspeed = (currentcameraX - cameraX) / 10;
             int verticalcameratracingspeed = (currentcameraY - cameraY) / 10;
 
@@ -102,9 +102,9 @@ public class gamepanel extends JPanel implements Runnable {
     
     Clip clip = clipCache[i];
     if (clip.isRunning()) {
-        clip.stop();
+        clip.stop(); // Dừng nếu âm thanh đó đang phát dở
     }
-    clip.setFramePosition(0);
+    clip.setFramePosition(0); // Tua lại về đầu file âm thanh
     clip.start();
 }
 

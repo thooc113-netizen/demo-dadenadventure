@@ -45,6 +45,12 @@ public class GetImageClass {
     private static BufferedImage[] ratDeath;
     private static BufferedImage[] hitFx01;
     private static BufferedImage[] hitFx02;
+    private static BufferedImage[] playerNormalHit;
+    private static BufferedImage[] NecroBlaster;
+    private static BufferedImage[] NecroSwing;
+    private static BufferedImage[] NecroHit;
+    private static BufferedImage[] flameFx;
+    private static BufferedImage[] playerDead;
     
     public BufferedImage[] loadPlayerIdle() {
         if (playerIdle != null) return playerIdle;
@@ -804,12 +810,12 @@ public class GetImageClass {
     public BufferedImage[] loadRatAttackBite() {
         if (ratAttackBite != null) return ratAttackBite;
 
-        BufferedImage[] frames = new BufferedImage[11];
+        BufferedImage[] frames = new BufferedImage[12];
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/Enemies/Rat/attack_bite.png"));
-            int fw = image.getWidth() / 11;
+            int fw = image.getWidth() / 12;
             int fh = image.getHeight();
-            for (int i = 0; i < 11; i++) {
+            for (int i = 0; i < 12; i++) {
                 frames[i] = image.getSubimage(i * fw, 0, fw, fh);
             }
         } catch (IOException e) {
@@ -907,4 +913,201 @@ public class GetImageClass {
         }
         return null;
     }
- }
+ 
+    public BufferedImage[] loadPlayerNormalHit() {
+        if (playerNormalHit != null) return playerNormalHit;
+
+        BufferedImage[] frames = new BufferedImage[22]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/hurt/normal hit.png"));
+            
+            int fw = image.getWidth() / 4; 
+            int fh = image.getHeight() / 6;
+            
+            int count = 0;
+            for (int row = 0; row < 6; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (count < 22) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        playerNormalHit = frames;
+        return frames;
+    }
+    public BufferedImage[] loadNecroBlaster() {
+        if (NecroBlaster != null) return NecroBlaster;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/NecroSet/VFX1/sprite-sheet.png"));
+            
+            int fw = image.getWidth() / 5; 
+            int fh = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 5; col++) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroBlaster = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadNecroSwing() {
+        if (NecroSwing != null) return NecroSwing;
+
+        BufferedImage[] frames = new BufferedImage[17]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_char.png"));
+            
+            int fw = image.getWidth() / 4; 
+            int fh = image.getHeight() / 5;
+            
+            int count = 0;
+            for (int row = 0; row < 5; row++) {
+                for (int col = 0; col < 4; col++) {
+                    if (count < 17) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroSwing = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadNecroHit() {
+        if (NecroHit != null) return NecroHit;
+
+        BufferedImage[] frames = new BufferedImage[8]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/atk/1x atk/1x atk_char.png"));
+            
+            int fw = image.getWidth() / 5; 
+            int fh = image.getHeight() / 2;
+            
+            int count = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 5; col++) {
+                    if (count < 8) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        NecroHit = frames;
+        return frames;
+    }
+    public BufferedImage[] loadFlameFx() {
+        if (flameFx != null) return flameFx;
+
+        BufferedImage[] frames = new BufferedImage[36]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/TX FX Flame.png"));
+            if (image == null) {
+                System.err.println("Không tìm thấy file: /VFX/TX FX Flame.png");
+                return null;
+            }
+
+            int width = image.getWidth();
+            int height = image.getHeight();
+
+            BufferedImage coloredImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int pixel = image.getRGB(x, y);
+                    int a = (pixel >> 24) & 0xff;
+                    int r = (pixel >> 16) & 0xff;
+                    int g = (pixel >> 8) & 0xff;
+                    int b = pixel & 0xff;
+
+                    int brightness = (r + g + b) / 3;
+
+                    if (a == 0 || brightness < 15) {
+                        coloredImage.setRGB(x, y, 0x00000000); 
+                        continue;
+                    }
+                    int newR = 255; 
+                    int newG = 0;
+                    int newB = 0;
+                    
+                    int newA = Math.min(255, brightness * 2);
+
+                    if (brightness > 200) {
+                        newG = 255;
+                        newB = brightness;
+                    } else if (brightness > 100) {
+
+                        newG = (int) (120 + (brightness - 100) * 1.35); 
+                    } else {
+
+                        newR = (int) (150 + brightness); 
+                        newG = (int) (brightness * 1.2); 
+                    }
+
+                    newR = Math.min(255, Math.max(0, newR));
+                    newG = Math.min(255, Math.max(0, newG));
+                    newB = Math.min(255, Math.max(0, newB));
+
+                    int finalPixel = (newA << 24) | (newR << 16) | (newG << 8) | newB;
+                    coloredImage.setRGB(x, y, finalPixel);
+                }
+            }
+
+            int fw = width / 6;
+            int fh = height / 6;
+            int count = 0;
+
+            for (int row = 0; row < 6; row++) {
+                for (int col = 0; col < 6; col++) {
+                    frames[count++] = coloredImage.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        flameFx = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadPlayerDead() {
+        if (playerDead != null) return playerDead;
+
+        BufferedImage[] frames = new BufferedImage[24]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/platformer character pack_v1/hurt/sprite sheets/hard hit.png"));
+            
+            int fw = image.getWidth() / 6; 
+            int fh = image.getHeight() / 6;
+            
+            int count = 0;
+
+            for (int row = 0; row < 4; row++) {
+                for (int col = 0; col < 6; col++) {
+                    frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        playerDead = frames;
+        return frames;
+    }
+ 
+
+}

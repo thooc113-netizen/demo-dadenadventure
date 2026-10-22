@@ -13,6 +13,7 @@ public class KeyHandler implements KeyListener {
     protected boolean backdodge;
     protected boolean atk;
     public boolean inventory;
+    public boolean Skillno1;
     @Override
     public void keyPressed(KeyEvent e) {
         int n = e.getKeyCode();
@@ -25,6 +26,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_Q) backdodge = true;
         if (n == KeyEvent.VK_J) atk = true;
         if (n == KeyEvent.VK_I) inventory = true;
+        if (n == KeyEvent.VK_U) Skillno1 = true;
     }
 
     @Override
@@ -39,6 +41,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_Q) backdodge  = false;
         if (n == KeyEvent.VK_J) atk = false;
         if (n == KeyEvent.VK_I) inventory = false;
+        if (n == KeyEvent.VK_U) Skillno1 = false;
     }
 
     @Override
