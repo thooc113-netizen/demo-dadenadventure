@@ -16,10 +16,9 @@ public class Item {
         EQUIP,  CONSUMABLE, MATERIAL
     }
 
-    public Item(int id, String name, ItemType type , rarity rare2) {
+    public Item(int id, String name,  rarity rare2) {
         this.id = id;
         this.name = name;
-        this.type = type;
         rarestatus = new Rarity(rare2);
     }
     public Item(Item item){

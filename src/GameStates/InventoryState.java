@@ -11,6 +11,7 @@ import javax.imageio.ImageIO;
 
 import entities.DamageCal;
 import entities.Playertest;
+import items.Consumable;
 import items.Equipment;
 import items.Item;
 import items.Rarity.rarity;
@@ -108,21 +109,33 @@ public class InventoryState extends GameState {
             int y = GRID_START_Y + row * (SLOT_SIZE + SLOT_GAP);
 
             if (mx >= x && mx <= x + SLOT_SIZE && my >= y && my <= y + SLOT_SIZE) {
-                selectedGridIndex = i;
-                selectedEquipSlot = null;
 
-                if (i < player.inventory.items.size()) {
+                if (i < player.inventory.items.size() && selectedGridIndex == i) {
                     Item item = player.inventory.items.get(i);
                     if (item instanceof Equipment) {
                         equipItem((Equipment) item, i);
                     }
+                    selectedGridIndex = -1;
+                    if(item instanceof Consumable){
+                        ((Consumable)item).consume(player);
+                    }
                 }
+             else{
+                selectedGridIndex = i;
+                selectedEquipSlot = null;
                 return;
+             }
             }
         }
 
         checkEquipSlotClick(mx, my, getWeaponRect(), player.inventory.currentWeapon, Equipment.EquipType.WEAPON);
         checkEquipSlotClick(mx, my, getArmorRect(), player.inventory.currentArmor, Equipment.EquipType.CHEST);
+        checkEquipSlotClick(mx, my, getHelmetRect(), player.inventory.currentHelmet, Equipment.EquipType.HEAD);
+        checkEquipSlotClick(mx, my, getShieldRect(), player.inventory.currentShield, Equipment.EquipType.SHIELD);
+        checkEquipSlotClick(mx, my, getGlovesRect(), player.inventory.currentGloves, Equipment.EquipType.GAUNTLET);
+        checkEquipSlotClick(mx, my, getBootsRect(), player.inventory.currentBoots, Equipment.EquipType.BOOTS);
+        checkEquipSlotClick(mx, my, getRingRect(), player.inventory.currentRing, Equipment.EquipType.RING);
+        checkEquipSlotClick(mx, my, getArtifactRect(), player.inventory.currentArtifact, Equipment.EquipType.ARTIFACT);
     }
 
     private void checkEquipSlotClick(int mx, int my, Rectangle rect, Equipment eq, Equipment.EquipType type) {
@@ -136,28 +149,86 @@ public class InventoryState extends GameState {
     }
 
     private void equipItem(Equipment eq, int inventoryIndex) {
-
-        if (eq.equipType == Equipment.EquipType.WEAPON) {
-            if (player.inventory.currentWeapon != null)
-                player.inventory.addItem(player.inventory.currentWeapon);
-            player.inventory.currentWeapon = eq;
-        } else if (eq.equipType == Equipment.EquipType.CHEST) {
-            if (player.inventory.currentArmor != null)
-                player.inventory.addItem(player.inventory.currentArmor);
-            player.inventory.currentArmor = eq;
-        }
         player.inventory.removeItem(eq);
+
+        switch (eq.equipType) {
+            case WEAPON:
+                if (player.inventory.currentWeapon != null)
+                    player.inventory.addItem(player.inventory.currentWeapon);
+                player.inventory.currentWeapon = eq;
+                break;
+            case CHEST:
+                if (player.inventory.currentArmor != null)
+                    player.inventory.addItem(player.inventory.currentArmor);
+                player.inventory.currentArmor = eq;
+                break;
+            case HEAD:
+                if (player.inventory.currentHelmet != null)
+                    player.inventory.addItem(player.inventory.currentHelmet);
+                player.inventory.currentHelmet = eq;
+                break;
+            case SHIELD:
+                if (player.inventory.currentShield != null)
+                    player.inventory.addItem(player.inventory.currentShield);
+                player.inventory.currentShield = eq;
+                break;
+            case GAUNTLET:
+                if (player.inventory.currentGloves != null)
+                    player.inventory.addItem(player.inventory.currentGloves);
+                player.inventory.currentGloves = eq;
+                break;
+            case BOOTS:
+                if (player.inventory.currentBoots != null)
+                    player.inventory.addItem(player.inventory.currentBoots);
+                player.inventory.currentBoots = eq;
+                break;
+            case RING:
+                if (player.inventory.currentRing != null)
+                    player.inventory.addItem(player.inventory.currentRing);
+                player.inventory.currentRing = eq;
+                break;
+            case ARTIFACT:
+                if (player.inventory.currentArtifact != null)
+                    player.inventory.addItem(player.inventory.currentArtifact);
+                player.inventory.currentArtifact = eq;
+                break;
+        }
+
         selectedGridIndex = -1;
+        player.stats.updateEquipmentStats(player);
     }
 
     private void unequipItem(Equipment eq, Equipment.EquipType type) {
         if (player.inventory.items.size() < player.inventory.maxCapacity) {
             player.inventory.addItem(eq);
 
-            if (type == Equipment.EquipType.WEAPON)
-                player.inventory.currentWeapon = null;
-            else if (type == Equipment.EquipType.CHEST)
-                player.inventory.currentArmor = null;
+            switch (type) {
+                case WEAPON:
+                    player.inventory.currentWeapon = null;
+                    break;
+                case CHEST:
+                    player.inventory.currentArmor = null;
+                    break;
+                case HEAD:
+                    player.inventory.currentHelmet = null;
+                    break;
+                case SHIELD:
+                    player.inventory.currentShield = null;
+                    break;
+                case GAUNTLET:
+                    player.inventory.currentGloves = null;
+                    break;
+                case BOOTS:
+                    player.inventory.currentBoots = null;
+                    break;
+                case RING:
+                    player.inventory.currentRing = null;
+                    break;
+                case ARTIFACT:
+                    player.inventory.currentArtifact = null;
+                    break;
+            }
+            player.stats.updateEquipmentStats(player);
         }
     }
     
@@ -212,12 +283,18 @@ public class InventoryState extends GameState {
                 selectedEquipSlot == Equipment.EquipType.WEAPON);
         drawEquipSlot(g2d, getArmorRect(), slotArmorBg, player.inventory.currentArmor,
                 selectedEquipSlot == Equipment.EquipType.CHEST);
-        drawEquipSlot(g2d, getShieldRect(), slotShieldBg, null, false);
-        drawEquipSlot(g2d, getBootsRect(), slotBootsBg, null, false);
-        drawEquipSlot(g2d, getRingRect(), slotRingBg, null, false);
-        drawEquipSlot(g2d, getGlovesRect(), slotGlovesBg, null, false);
-        drawEquipSlot(g2d, getHelmetRect(), slotHelmetBg, null, false);
-        drawEquipSlot(g2d, getArtifactRect(), slotArtifactBg, null, false);
+        drawEquipSlot(g2d, getShieldRect(), slotShieldBg, player.inventory.currentShield,
+                selectedEquipSlot == Equipment.EquipType.SHIELD);
+        drawEquipSlot(g2d, getBootsRect(), slotBootsBg, player.inventory.currentBoots,
+                selectedEquipSlot == Equipment.EquipType.BOOTS);
+        drawEquipSlot(g2d, getRingRect(), slotRingBg, player.inventory.currentRing,
+                selectedEquipSlot == Equipment.EquipType.RING);
+        drawEquipSlot(g2d, getGlovesRect(), slotGlovesBg, player.inventory.currentGloves,
+                selectedEquipSlot == Equipment.EquipType.GAUNTLET);
+        drawEquipSlot(g2d, getHelmetRect(), slotHelmetBg, player.inventory.currentHelmet,
+                selectedEquipSlot == Equipment.EquipType.HEAD);
+        drawEquipSlot(g2d, getArtifactRect(), slotArtifactBg, player.inventory.currentArtifact,
+                selectedEquipSlot == Equipment.EquipType.ARTIFACT);
 
         int atkstatus = player.stats.basedamage;
         if (player.inventory.currentWeapon != null) {
@@ -279,5 +356,9 @@ public class InventoryState extends GameState {
             g2d.drawImage(eq.image, rect.x + 4, rect.y + 4, rect.width - 8, rect.height - 8, null);
         }
 
+    }
+    public void consume(Consumable item){
+        item.consume(this.player);
+        player.inventory.removeItem(item);
     }
 }

@@ -1,5 +1,6 @@
 package entities;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -21,6 +22,7 @@ public class HealthBar {
     gamepanel gp;
     double healthpercentage;
     double staminapercentage;
+    double exppercentage;
     int statusbarframe = 2;
     int count;
     BufferedImage[] uiaui;
@@ -71,6 +73,9 @@ public class HealthBar {
     public void update() {
         healthpercentage = (double) e.stats.hp / e.stats.basemaxhp;
         staminapercentage = (double) e.stats.stamina / e.stats.basestamina;
+        if (e.stats.expToNextLevel > 0) {
+            exppercentage = (double) e.stats.exp / e.stats.expToNextLevel;
+        }
         
         if (e.stats.maxenergyshield > 0) {
             shieldpercentage = (double) e.stats.energyshield / e.stats.maxenergyshield;
@@ -113,6 +118,18 @@ public class HealthBar {
                 int drawY = (28 - 1) * 3 ; 
                 
                 g.drawImage(shieldImg, drawX, drawY, shieldImg.getWidth() * 2, shieldImg.getHeight() * 2, null);
+            }
+        int expBarX = (27 - 1) * 3;
+            int expBarY = (7 - 1) * 3 - 4;
+            int maxExpWidth = 62 * 3;        
+            
+            g.setColor(new java.awt.Color(30, 30, 30, 255));
+            g.fillRect(expBarX, expBarY, maxExpWidth-2, 2);
+            
+            
+            if (exppercentage > 0) {
+                g.setColor(Color.YELLOW);
+                g.fillRect(expBarX, expBarY, (int)((maxExpWidth-2) * exppercentage), 2);
             }
     }
  else if(!(e instanceof DropItem)) {

@@ -13,6 +13,13 @@ public class Inventory {
     
     public Equipment currentWeapon;
     public Equipment currentArmor;
+    public Equipment currentHelmet;
+    public Equipment currentShield;
+    public Equipment currentGloves;
+    public Equipment currentBoots;
+    public Equipment currentRing;
+    public Equipment currentArtifact;
+
     
     public boolean addItem(Item item) {
         if (items.size() < maxCapacity) {
