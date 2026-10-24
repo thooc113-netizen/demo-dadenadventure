@@ -81,7 +81,6 @@ public class DropItemGenerate {
         boolean isLevelUp = player.stats.gainExp(finalExpDrop , player);
         if (isLevelUp) {
             player.gp.playSound(18); 
-            player.generateSparkPartical(80, player.centerX, player.centerY, player.facingleft, 35, false);
         }
     }
 }

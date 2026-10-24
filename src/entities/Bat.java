@@ -25,7 +25,7 @@ public class Bat extends FlyingEnemy {
         this.cbOffsetX = 82;
         this.cbOffsetY = 95;
         this.fleshnotsolid = true;
-        this.showcollisionbox = true;
+        this.showcollisionbox = false;
         this.showhitbox = false;
 
         this.stats.basemaxhp = 800;

@@ -46,7 +46,7 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
     private static final Color MOON_COLOR = new Color(245, 190, 130);
     private static final Color PLAYER_LIGHT_COLOR = new Color(255, 50, 50);
 
-    PlayState(gamepanel gp, StateManager smg, String mapname) {
+    PlayState(gamepanel gp, StateManager smg) {
         super(smg, gp);
         currentmap = new TrainingGroundMap(this , gp);
         int nextindex = tmg.loadTilesetImage(currentmap.layer2maptileset , 0 , true );

@@ -265,7 +265,7 @@ public abstract class Entity {
     }
 
     public boolean isAtkState(State input) {
-        if (input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
+        if (input == atkstate ||input == atkno1state || input == atkno2state || input == atkno3state || input == atkno12state
                 || input == atkno22state || input == atkno12state || input == dodgeatkno1state
                 || input == dodgeatkno2state || input == airatkno1state || input == airatkno2state)
             return true;

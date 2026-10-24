@@ -38,7 +38,7 @@ public class Map {
     BufferedImage lightMask;
     HashMap<Integer, BufferedImage> lightTintCache = new HashMap<>();
 
-    private static final Color AMBIENT_DARK = new Color(5, 8, 22, 255);
+    private static final Color AMBIENT_DARK = new Color(5, 8, 22, 220);
     private static final Color MOON_COLOR = new Color(100, 100, 250);
     private static final Color PLAYER_LIGHT_COLOR = new Color(255, 50, 50);
 

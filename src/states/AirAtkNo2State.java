@@ -36,6 +36,7 @@ public class AirAtkNo2State extends AirBorneState {
     @Override
     public void update() {
         framecount++;
+        e.facingleft = currentfacing;
         if (currentframe >= 2 && currentframe <= 12) {
             int frameheight = e.collisionbox.height*2 ;
             int framewidth = e.collisionbox.width ;
@@ -50,7 +51,6 @@ public class AirAtkNo2State extends AirBorneState {
             hitbox = null; 
         }
         if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
-        e.facingleft = currentfacing;
         if (framecount >= 3) {
             if (currentframe == currentframes.length-1) {
                 e.changeState(e.fallstate);

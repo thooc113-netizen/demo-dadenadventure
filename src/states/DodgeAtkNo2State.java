@@ -43,6 +43,7 @@ public class DodgeAtkNo2State extends AirBorneState {
 
     @Override
     public void update() {
+        e.facingleft = currentfacing;
         if(currentframe == 6)e.gp.playSound(6);
         e.gp.shakevertically = true;
         e.gp.shakehorizontally = true;
@@ -59,7 +60,6 @@ public class DodgeAtkNo2State extends AirBorneState {
         } else {
             hitbox = null; 
         }
-        e.facingleft = currentfacing;
         if(currentframe <= 4){
             if(currentfacing)e.x -= 8;
             else e.x += 8;

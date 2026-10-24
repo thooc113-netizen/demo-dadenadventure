@@ -3,6 +3,8 @@ package entities;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
+import main.gamepanel;
+
 public class KeyHandler implements KeyListener {
     public boolean jump;
     protected boolean moveleft;
@@ -14,9 +16,24 @@ public class KeyHandler implements KeyListener {
     protected boolean atk;
     public boolean inventory;
     public boolean Skillno1;
+    public gamepanel gp;
+    public boolean sportify;
+    public boolean esc;
+    public KeyHandler(gamepanel gp){
+    this.gp = gp;
+    }
     @Override
     public void keyPressed(KeyEvent e) {
         int n = e.getKeyCode();
+        int code = e.getKeyCode();
+        char keyChar = e.getKeyChar();
+
+        if (gp.smg.currentstate instanceof GameStates.SpotifyState) {
+            GameStates.SpotifyState spotify = (GameStates.SpotifyState) gp.smg.currentstate;
+            spotify.handleTyping(code, keyChar);
+            if(code != KeyEvent.VK_ESCAPE)
+            return;
+        }
         if (n == KeyEvent.VK_SPACE) jump = true;
         if (n == KeyEvent.VK_A) moveleft = true;
         if (n == KeyEvent.VK_D) moveright = true;
@@ -27,6 +44,8 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_J) atk = true;
         if (n == KeyEvent.VK_I) inventory = true;
         if (n == KeyEvent.VK_U) Skillno1 = true;
+        if (n == KeyEvent.VK_M) sportify = true;
+        if (n == KeyEvent.VK_ESCAPE) esc = true;
     }
 
     @Override
@@ -42,6 +61,8 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_J) atk = false;
         if (n == KeyEvent.VK_I) inventory = false;
         if (n == KeyEvent.VK_U) Skillno1 = false;
+        if (n == KeyEvent.VK_M) sportify = false;
+        if (n == KeyEvent.VK_ESCAPE) esc = false;
     }
 
     @Override

@@ -15,7 +15,7 @@ public class EntityStats {
     public int hitrange;
     public int invinciblecounter;
     public int flashcounter;
-    public int staminarecoverspeed; // higher means slower
+    public int staminarecoverspeed;
     public int hpRegenTick = 0; 
     // raw stats 
     public int rawBaseMaxHp = 100;
@@ -93,10 +93,8 @@ public class EntityStats {
             this.rawBaseDefense += 2;
 
             leveledUp = true;
-            System.out.println("LEVEL UP! Đạt cấp độ: " + this.level);
         }
 
-        // Nếu có lên cấp, tính toán lại tổng chỉ số và hồi đầy máu/khiên/thể lực hiện tại
         if (leveledUp && p != null) {
             updateEquipmentStats(p);
             this.hp = this.basemaxhp;

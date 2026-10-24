@@ -6,11 +6,15 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.awt.event.KeyEvent;
 import javax.imageio.ImageIO;
 
 import entities.DamageCal;
 import entities.Playertest;
+import entities.StatModifier;
 import items.Consumable;
 import items.Equipment;
 import items.Item;
@@ -33,6 +37,8 @@ public class InventoryState extends GameState {
     private int PANEL_WIDTH;
     private int PANEL_HEIGHT;
 
+    private int mx , my;
+
     private final int SLOT_SIZE = 54;
     private final int SLOT_GAP = 12;
 
@@ -44,11 +50,36 @@ public class InventoryState extends GameState {
     private int selectedGridIndex = -1;
     private int hoverGridIndex = -1;
     private Equipment.EquipType selectedEquipSlot = null;
+    private Equipment.EquipType HoveringEquipSlot = null;
     boolean antidoubleclick = false;
+    private Font gameFont1; 
+    private Font gameFont2;
+    private Font gameFont3; 
+    private BufferedImage tooltipBgImage; //
+    private BufferedImage namePanelImage; //
+    private BufferedImage dividerImage;   //
 
     public InventoryState(StateManager sm, gamepanel gp, Playertest player) {
         super(sm, gp);
         this.player = player;
+        if (gameFont1 == null || gameFont2 == null || gameFont3 == null) {
+            try {
+                InputStream is1 = getClass().getResourceAsStream("/font/EightBitDragon-anqx.ttf");
+                Font baseFont1 = Font.createFont(Font.TRUETYPE_FONT, is1);
+                gameFont1 = baseFont1.deriveFont(Font.PLAIN, 14f);
+
+                //InputStream is2 = getClass().getResourceAsStream("/font/FontThuHai.ttf");
+                //Font baseFont2 = Font.createFont(Font.TRUETYPE_FONT, is2);
+                //gameFont2 = baseFont2.deriveFont(Font.PLAIN, 16f);
+
+                InputStream is3 = getClass().getResourceAsStream("/font/AncientModernTales-a7Po.ttf");
+                Font baseFont3 = Font.createFont(Font.TRUETYPE_FONT, is3);
+                gameFont3 = baseFont3.deriveFont(Font.PLAIN, 22f); 
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
 
         this.PANEL_WIDTH = gp.width;
         this.PANEL_HEIGHT = gp.height;
@@ -77,30 +108,62 @@ public class InventoryState extends GameState {
             slotEpic = ImageIO.read(getClass().getResourceAsStream("/Inventory/EpicSlot.png"));
             slotLegendary = ImageIO.read(getClass().getResourceAsStream("/Inventory/LegendarySlot.png"));
             slotMythical = ImageIO.read(getClass().getResourceAsStream("/Inventory/MythicalSlot.png"));
+            tooltipBgImage = ImageIO.read(getClass().getResourceAsStream("/RPG Tooltip/TooltipBackground.png")); //[cite: 11]
+            namePanelImage = ImageIO.read(getClass().getResourceAsStream("/RPG Tooltip/NamePanel.png"));         //[cite: 10]
+            dividerImage = ImageIO.read(getClass().getResourceAsStream("/RPG Tooltip/Divider.png"));            
 
         } catch (Exception e) {
-            System.out.println("Lỗi load ảnh UI: " + e.getMessage());
             e.printStackTrace();
         }
     }
 
     @Override
     public void update() {
+
         if (gp.keyHandler.inventory == true) {
             gp.keyHandler.inventory = false;
-            smg.changeState(smg.previousstate);
+            smg.changeState(smg.playstate);
         }
-
+        mx = gp.mouseHandler.mouseX;
+        my = gp.mouseHandler.mouseY;
+        handleMouseHover();
         if (gp.mouseHandler.mouseClicked && gp.mouseHandler.mouseClicked != antidoubleclick) {
-            int mx = gp.mouseHandler.mouseX;
-            int my = gp.mouseHandler.mouseY;
-
             handleMouseClick(mx, my);
         }
         antidoubleclick = gp.mouseHandler.mouseClicked;
+        
 
     }
+    private void handleMouseHover(){
+        for (int i = 0; i < player.inventory.maxCapacity; i++) {
+            int col = i % COLS;
+            int row = i / COLS;
+            int x = GRID_START_X + col * (SLOT_SIZE + SLOT_GAP);
+            int y = GRID_START_Y + row * (SLOT_SIZE + SLOT_GAP);
 
+            if (mx >= x && mx <= x + SLOT_SIZE && my >= y && my <= y + SLOT_SIZE) {
+                hoverGridIndex = i;
+                break;
+            }
+            else hoverGridIndex = -1;
+            if (checkEquipSlotHover(mx, my, getWeaponRect(), player.inventory.currentWeapon, Equipment.EquipType.WEAPON)) return;
+        if (checkEquipSlotHover(mx, my, getArmorRect(), player.inventory.currentArmor, Equipment.EquipType.CHEST)) return;
+        if (checkEquipSlotHover(mx, my, getHelmetRect(), player.inventory.currentHelmet, Equipment.EquipType.HEAD)) return;
+        if (checkEquipSlotHover(mx, my, getShieldRect(), player.inventory.currentShield, Equipment.EquipType.SHIELD)) return;
+        if (checkEquipSlotHover(mx, my, getGlovesRect(), player.inventory.currentGloves, Equipment.EquipType.GAUNTLET)) return;
+        if (checkEquipSlotHover(mx, my, getBootsRect(), player.inventory.currentBoots, Equipment.EquipType.BOOTS)) return;
+        if (checkEquipSlotHover(mx, my, getRingRect(), player.inventory.currentRing, Equipment.EquipType.RING)) return;
+        if (checkEquipSlotHover(mx, my, getArtifactRect(), player.inventory.currentArtifact, Equipment.EquipType.ARTIFACT)) return;
+        }
+        
+    }
+    private boolean checkEquipSlotHover(int mx, int my, Rectangle rect, Equipment eq, Equipment.EquipType type) {
+        if (rect.contains(mx, my)) {
+            HoveringEquipSlot = type;
+            return true;
+        }
+        return false;
+    }
     private void handleMouseClick(int mx, int my) {
         for (int i = 0; i < player.inventory.maxCapacity; i++) {
             int col = i % COLS;
@@ -126,8 +189,10 @@ public class InventoryState extends GameState {
                 return;
              }
             }
+            else selectedGridIndex = -1;
         }
-
+        boolean check;
+        
         checkEquipSlotClick(mx, my, getWeaponRect(), player.inventory.currentWeapon, Equipment.EquipType.WEAPON);
         checkEquipSlotClick(mx, my, getArmorRect(), player.inventory.currentArmor, Equipment.EquipType.CHEST);
         checkEquipSlotClick(mx, my, getHelmetRect(), player.inventory.currentHelmet, Equipment.EquipType.HEAD);
@@ -138,14 +203,16 @@ public class InventoryState extends GameState {
         checkEquipSlotClick(mx, my, getArtifactRect(), player.inventory.currentArtifact, Equipment.EquipType.ARTIFACT);
     }
 
-    private void checkEquipSlotClick(int mx, int my, Rectangle rect, Equipment eq, Equipment.EquipType type) {
+    private boolean checkEquipSlotClick(int mx, int my, Rectangle rect, Equipment eq, Equipment.EquipType type) {
         if (rect.contains(mx, my)) {
             selectedEquipSlot = type;
             selectedGridIndex = -1;
             if (eq != null) {
                 unequipItem(eq, type);
             }
+            return true;
         }
+        return false;
     }
 
     private void equipItem(Equipment eq, int inventoryIndex) {
@@ -330,6 +397,7 @@ public class InventoryState extends GameState {
                 g2d.drawRect(x, y, SLOT_SIZE, SLOT_SIZE);
             }
         }
+        drawToolTip((Graphics2D) g);
     }
 
     public void drawSlotRarity(Graphics2D g, rarity r, int x, int y) {
@@ -360,5 +428,322 @@ public class InventoryState extends GameState {
     public void consume(Consumable item){
         item.consume(this.player);
         player.inventory.removeItem(item);
+    }
+
+    // =========================================================================
+    // HỆ THỐNG TOOLTIP PEAK ARPG (ĐÃ TÍCH HỢP FULL HIỆU ỨNG 3D & 9-SLICE)
+    // =========================================================================
+    public void drawToolTip(Graphics2D g2d) {
+        // 1. Xác định vật phẩm
+        Item hoveredItem = null;
+        boolean isEquippedItem = false;
+
+        if (hoverGridIndex >= 0 && hoverGridIndex < player.inventory.items.size()) {
+            hoveredItem = player.inventory.items.get(hoverGridIndex);
+        } else if (HoveringEquipSlot != null) {
+            hoveredItem = getEquippedByType(HoveringEquipSlot);
+            isEquippedItem = true;
+        }
+
+        if (hoveredItem == null) return;
+
+        // 2. Lấy dữ liệu Text và Màu sắc
+        List<String> lines = new ArrayList<>();
+        List<Color> colors = new ArrayList<>();
+        Color rarityColor = getRarityColor(hoveredItem.rarestatus != null ? hoveredItem.rarestatus.rare : rarity.COMMON);
+
+        if (hoveredItem instanceof Equipment) {
+            Equipment eq = (Equipment) hoveredItem;
+            Equipment equipped = getEquippedByType(eq.equipType);
+
+            // TẦNG 1: Tên
+            String upgStr = (eq.upgradelevel > 0) ? " +" + eq.upgradelevel : "";
+            lines.add(eq.name + upgStr);
+            colors.add(rarityColor);
+
+            // TẦNG 2: Loại & Level
+            lines.add("[" + eq.rarestatus.rare.name() + " " + eq.equipType.name() + "]  •  Lv. " + eq.level);
+            colors.add(new Color(180, 180, 190));
+
+            // TẦNG 3: Gear Score
+            String gsLine = "Gear Score: " + eq.gearScore;
+            Color gsColor = new Color(255, 215, 70);
+            if (!isEquippedItem) {
+                int equippedGS = (equipped != null) ? equipped.gearScore : 0;
+                int diff = eq.gearScore - equippedGS;
+                if (diff > 0) { gsLine += "  (+" + diff + ")"; gsColor = new Color(90, 240, 110); } 
+                else if (diff < 0) { gsLine += "  (" + diff + ")"; gsColor = new Color(255, 90, 90); }
+            }
+            lines.add(gsLine);
+            colors.add(gsColor);
+
+            lines.add("---SEPARATOR---");
+            colors.add(Color.GRAY);
+
+            // TẦNG 4: Chỉ số chính
+            if (eq.finalatkBonus > 0)          { lines.add("ATK: +" + eq.finalatkBonus); colors.add(Color.WHITE); }
+            if (eq.finaldefBonus > 0)          { lines.add("DEF: +" + eq.finaldefBonus); colors.add(Color.WHITE); }
+            if (eq.finalhpBonus > 0)           { lines.add("Max HP: +" + eq.finalhpBonus); colors.add(Color.WHITE); }
+            if (eq.finalEnergyShieldBonus > 0) { lines.add("Energy Shield: +" + eq.finalEnergyShieldBonus); colors.add(Color.WHITE); }
+            if (eq.finalManaBonus > 0)         { lines.add("Max Stamina: +" + eq.finalManaBonus); colors.add(Color.WHITE); }
+            if (eq.finalSoulEnergyBonus > 0)   { lines.add("Soul Energy: +" + eq.finalSoulEnergyBonus); colors.add(Color.WHITE); }
+
+            if (eq.finalHasteBonus > 0)         { lines.add(String.format("Haste: +%.1f%%", eq.finalHasteBonus * 100)); colors.add(Color.WHITE); }
+            if (eq.finalCritRateBonus > 0)      { lines.add(String.format("Crit Rate: +%.1f%%", eq.finalCritRateBonus * 100)); colors.add(Color.WHITE); }
+            if (eq.finalCritSeverityBonus > 0)  { lines.add(String.format("Crit DMG: +%.1f%%", eq.finalCritSeverityBonus * 100)); colors.add(Color.WHITE); }
+
+            if (eq.substats != null && !eq.substats.isEmpty()) {
+                lines.add("---SEPARATOR---");
+                colors.add(Color.GRAY);
+                for (StatModifier mod : eq.substats) {
+                    String subText = formatSubstatLine(mod);
+                    if (!subText.isEmpty()) {
+                        lines.add("• " + subText);
+                        colors.add(new Color(110, 210, 255)); 
+                    }
+                }
+            }
+
+            lines.add("---EMPTY---");
+            colors.add(Color.BLACK);
+
+        } else {
+            lines.add(hoveredItem.name);
+            colors.add(rarityColor);
+            lines.add("---SEPARATOR---");
+            colors.add(Color.GRAY);
+            if (hoveredItem.description != null && !hoveredItem.description.isEmpty()) {
+                lines.add(hoveredItem.description);
+                colors.add(Color.LIGHT_GRAY);
+            }
+            lines.add("---EMPTY---");
+            colors.add(Color.BLACK);
+        }
+
+        int paddingX = 16;
+        int paddingTop = 32;
+        int lineHeight = 22;
+        int boxWidth = 280;
+        int boxHeight = paddingTop + 10;
+
+
+        g2d.setFont(gameFont1.deriveFont(Font.PLAIN, 15f));
+        for (String line : lines) {
+            if (line.equals("---SEPARATOR---")) {
+                boxHeight += 12;
+            } else if (line.equals("---EMPTY---")) {
+                boxHeight += 20;
+            } else {
+                boxHeight += lineHeight;
+                int strW = g2d.getFontMetrics().stringWidth(line);
+                if (strW + paddingX * 2 > boxWidth) {
+                    boxWidth = strW + paddingX * 2;
+                }
+            }
+        }
+        
+        boxWidth += 35; 
+
+        int tipX = mx + 20;
+        int tipY = my + 20;
+        if (tipX + boxWidth > gp.width - 15) tipX = mx - boxWidth - 15;
+        if (tipY + boxHeight > gp.height - 15) tipY = gp.height - boxHeight - 15;
+
+
+        if (tooltipBgImage != null) {
+            draw9Slice(g2d, tooltipBgImage, tipX, tipY, boxWidth, boxHeight, 12);
+        } else {
+            g2d.setColor(new Color(15, 15, 20, 240));
+            g2d.fillRoundRect(tipX, tipY, boxWidth, boxHeight, 8, 8);
+            g2d.setColor(rarityColor);
+            g2d.drawRoundRect(tipX, tipY, boxWidth, boxHeight, 8, 8);
+        }
+
+        if (hoveredItem.image != null) {
+            int iconSize = 46;
+            int iconX = tipX + boxWidth - iconSize - paddingX + 5; 
+            int iconY = tipY + paddingX - 2;
+            
+            g2d.setColor(new Color(255, 255, 255, 25));
+            g2d.fillRoundRect(iconX, iconY, iconSize, iconSize, 6, 6);
+            g2d.drawImage(hoveredItem.image, iconX, iconY, iconSize, iconSize, null);
+            g2d.setColor(rarityColor);
+            g2d.drawRoundRect(iconX, iconY, iconSize, iconSize, 6, 6);
+        }
+
+
+        int currentY = tipY + paddingTop;
+        
+        for (int i = 0; i < lines.size(); i++) {
+            String text = lines.get(i);
+            
+            if (text.equals("---SEPARATOR---")) {
+                if (dividerImage != null) {
+                    g2d.drawImage(dividerImage, tipX + paddingX, currentY - 8, boxWidth - (paddingX * 2), 4, null);
+                } else {
+                    g2d.setColor(new Color(255, 255, 255, 60));
+                    g2d.drawLine(tipX + paddingX, currentY - 5, tipX + boxWidth - paddingX, currentY - 5);
+                }
+                currentY += 12;
+                continue;
+            }
+            if (text.equals("---EMPTY---")) {
+                currentY += 20;
+                continue;
+            }
+
+            if (i == 0) {
+                g2d.setFont(gameFont3.deriveFont(Font.BOLD, 22f)); 
+                
+                if (namePanelImage != null) {
+                    draw9Slice(g2d, namePanelImage, tipX + paddingX - 8, currentY - 21, boxWidth - (paddingX * 2) - 45, 28, 6);
+                }
+                
+                drawStylizedText(g2d, text, tipX + paddingX, currentY, colors.get(i), 4);
+                currentY += lineHeight + 4; 
+                continue;
+            } 
+            else if (text.startsWith("Gear Score")) {
+                g2d.setFont(gameFont1.deriveFont(Font.BOLD, 15f));
+            } 
+            else if (text.startsWith("[")) {
+                g2d.setFont(gameFont1.deriveFont(Font.ITALIC, 13f));
+            }
+            else {
+                g2d.setFont(gameFont1.deriveFont(Font.PLAIN, 15f));
+            }
+
+            drawStylizedText(g2d, text, tipX + paddingX, currentY, colors.get(i), 1);
+            currentY += lineHeight;
+        }
+
+        g2d.setFont(gameFont1.deriveFont(Font.PLAIN, 13f));
+
+        int sellPrice = hoveredItem.id * 15 + 10;
+        String sellText = "Sell Value: " + sellPrice;
+        g2d.setFont(gameFont1.deriveFont(Font.BOLD, 14f));
+        int sellW = g2d.getFontMetrics().stringWidth(sellText);
+        
+        int sellX = tipX + boxWidth - sellW - paddingX - 22; 
+        drawStylizedText(g2d, sellText, sellX, tipY + boxHeight - 12, Color.WHITE, 1);
+        
+
+        g2d.setColor(new Color(255, 215, 0)); 
+        g2d.fillOval(sellX + sellW + 6, tipY + boxHeight - 24, 14, 14);
+        g2d.setColor(new Color(180, 130, 0)); 
+        g2d.drawOval(sellX + sellW + 6, tipY + boxHeight - 24, 14, 14);
+    }
+    private void draw9Slice(Graphics2D g, BufferedImage img, int x, int y, int width, int height, int edgeSize) {
+        if (img == null) return;
+        
+        int w = img.getWidth();
+        int h = img.getHeight();
+
+        g.drawImage(img, x, y, x + edgeSize, y + edgeSize, 0, 0, edgeSize, edgeSize, null);
+        g.drawImage(img, x + width - edgeSize, y, x + width, y + edgeSize, w - edgeSize, 0, w, edgeSize, null);
+        g.drawImage(img, x, y + height - edgeSize, x + edgeSize, y + height, 0, h - edgeSize, edgeSize, h, null);
+        g.drawImage(img, x + width - edgeSize, y + height - edgeSize, x + width, y + height, w - edgeSize, h - edgeSize, w, h, null);
+        g.drawImage(img, x + edgeSize, y, x + width - edgeSize, y + edgeSize, edgeSize, 0, w - edgeSize, edgeSize, null);
+        g.drawImage(img, x + edgeSize, y + height - edgeSize, x + width - edgeSize, y + height, edgeSize, h - edgeSize, w - edgeSize, h, null);
+        g.drawImage(img, x, y + edgeSize, x + edgeSize, y + height - edgeSize, 0, edgeSize, edgeSize, h - edgeSize, null);
+        g.drawImage(img, x + width - edgeSize, y + edgeSize, x + width, y + height - edgeSize, w - edgeSize, edgeSize, w, h - edgeSize, null);
+        g.drawImage(img, x + edgeSize, y + edgeSize, x + width - edgeSize, y + height - edgeSize, edgeSize, edgeSize, w - edgeSize, h - edgeSize, null);
+    }
+
+    private Equipment getEquippedByType(Equipment.EquipType type) {
+        if (type == null) return null;
+        switch (type) {
+            case WEAPON:   return player.inventory.currentWeapon;
+            case CHEST:    return player.inventory.currentArmor;
+            case HEAD:     return player.inventory.currentHelmet;
+            case SHIELD:   return player.inventory.currentShield;
+            case GAUNTLET: return player.inventory.currentGloves;
+            case BOOTS:    return player.inventory.currentBoots;
+            case RING:     return player.inventory.currentRing;
+            case ARTIFACT: return player.inventory.currentArtifact;
+            default:       return null;
+        }
+    }
+
+    private Color getRarityColor(rarity r) {
+        if (r == null) return Color.WHITE;
+        switch (r) {
+            case COMMON:    return new Color(215, 215, 215); // Trắng xám
+            case UNCOMMON:  return new Color(85, 225, 105);  // Xanh lá
+            case RARE:      return new Color(75, 165, 255);  // Xanh dương
+            case EPIC:      return new Color(195, 95, 255);  // Tím
+            case LEGENDARY: return new Color(255, 180, 45);  // Vàng cam
+            case MYTHIC:    return new Color(255, 65, 95);   // Đỏ hồng
+            default:        return Color.WHITE;
+        }
+    }
+
+    private String formatSubstatLine(StatModifier mod) {
+        if (mod == null) return "";
+        if (mod.damage > 0)          return "ATK: +" + Math.round(mod.damage);
+        if (mod.defense > 0)         return "DEF: +" + Math.round(mod.defense);
+        if (mod.maxHp > 0)           return "HP: +" + Math.round(mod.maxHp);
+        if (mod.maxEnergyShield > 0) return "Shield: +" + Math.round(mod.maxEnergyShield);
+        if (mod.maxMana > 0)         return "Stamina: +" + Math.round(mod.maxMana);
+        if (mod.maxSoulEnergy > 0)   return "Soul: +" + Math.round(mod.maxSoulEnergy);
+        if (mod.hpRegen > 0)         return String.format("Sub HP Regen: +%.1f/s", mod.hpRegen);
+
+        if (mod.haste > 0)           return String.format("Haste: +%.1f%%", mod.haste * 100);
+        if (mod.armorPen > 0)        return String.format("Armor Pen: +%.1f%%", mod.armorPen * 100);
+        if (mod.critRate > 0)        return String.format("Crit Rate: +%.1f%%", mod.critRate * 100);
+        if (mod.critSeverity > 0)    return String.format("Crit DMG: +%.1f%%", mod.critSeverity * 100);
+        if (mod.skillRecovery > 0)   return String.format("Cooldown: +%.1f%%", mod.skillRecovery * 100);
+        if (mod.controlPower > 0)    return String.format("CC Power: +%.1f%%", mod.controlPower * 100);
+        if (mod.blockRate > 0)       return String.format("Block Rate: +%.1f%%", mod.blockRate * 100);
+        if (mod.blockSeverity > 0)   return String.format("Block Power: +%.1f%%", mod.blockSeverity * 100);
+        if (mod.controlResist > 0)   return String.format("CC Resist: +%.1f%%", mod.controlResist * 100);
+        if (mod.mobility > 0)        return String.format("Mobility: +%.1f%%", mod.mobility * 100);
+        if (mod.expGain > 0)         return String.format("EXP Gain: +%.1f%%", mod.expGain * 100);
+        return "";
+    }
+    
+    private void drawStylizedText(Graphics2D g2d, String text, int x, int y, Color textColor, int style) {
+        //shadow
+        if (style == 1) {
+            g2d.setColor(new Color(0, 0, 0, 220)); 
+            g2d.drawString(text, x + 2, y + 2);
+        } else if (style == 2) {
+            // viền đen 4 hướng
+            g2d.setColor(Color.BLACK);
+            g2d.drawString(text, x - 1, y);
+            g2d.drawString(text, x + 1, y);
+            g2d.drawString(text, x, y - 1);
+            g2d.drawString(text, x, y + 1);
+        } else if (style == 3) {
+            //dập khổi nổi 3d
+            g2d.setColor(new Color(0, 0, 0, 200));   
+            g2d.drawString(text, x + 1, y + 1);
+            g2d.setColor(new Color(255, 255, 255, 100)); 
+            g2d.drawString(text, x - 1, y - 1);
+        } else if (style == 4) {
+            // khổi nổi AAA
+            g2d.setColor(new Color(0, 0, 0, 240));
+            g2d.drawString(text, x - 1, y - 1);
+            g2d.drawString(text, x + 1, y - 1);
+            g2d.drawString(text, x - 1, y + 1);
+            g2d.drawString(text, x + 1, y + 1);
+            g2d.drawString(text, x - 1, y);
+            g2d.drawString(text, x + 1, y);
+            g2d.drawString(text, x, y - 1);
+            g2d.drawString(text, x, y + 1);
+            
+            g2d.drawString(text, x + 2, y + 2); 
+
+            g2d.setColor(textColor.darker());
+            g2d.drawString(text, x, y + 1);
+
+            g2d.setColor(textColor.brighter());
+            g2d.drawString(text, x, y);
+            
+            return; 
+        }
+        
+        g2d.setColor(textColor);
+        g2d.drawString(text, x, y);
     }
 }

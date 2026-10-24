@@ -100,7 +100,7 @@ public class Playertest extends Entity {
         atkstate.xOffset = -62;
         changeState(fallstate);
         showcollisionbox = false;
-        showhitbox = true;
+        showhitbox = false;
         this.stats.basemaxhp = 100;
         this.stats.hp = this.stats.basemaxhp/3;
         this.width = 100;
@@ -110,8 +110,8 @@ public class Playertest extends Entity {
         this.lightspeed = 0.2;
         this.stats.maxenergyshield = 100;
         this.stats.energyshield = 50;
-        this.stats.critRate = 0.5;
-        inventory.addItem(ItemRegistry.createItem(1 , 12));
+        this.stats.critRate = 0.05;
+        inventory.addItem(ItemRegistry.createItem(1 , 100));
         inventory.addItem(ItemRegistry.createItem(2 , 15));
     }
 

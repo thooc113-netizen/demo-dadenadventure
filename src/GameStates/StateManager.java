@@ -8,10 +8,14 @@ import entities.*;
 public class StateManager {
        public GameState currentstate;
        public GameState previousstate;
+       public GameState playstate;
+       public SpotifyState spotifyState;
        gamepanel gp;
        public StateManager(gamepanel gp){
               this.gp = gp;
-              changeState(new PlayState(gp , this , "map1"));
+              playstate = new PlayState(gp , this);
+              spotifyState = new SpotifyState(this , gp);
+              changeState(playstate);
        }
        public void changeState(GameState newstate){
               newstate.enter();
@@ -19,6 +23,18 @@ public class StateManager {
               currentstate = newstate;
        }
        public void update(){
+              if(currentstate instanceof SpotifyState){
+              if(gp.keyHandler.esc == true){
+              currentstate = playstate;
+              gp.keyHandler.esc = false;
+              }
+              }
+              else{
+              if(gp.keyHandler.sportify == true){
+              currentstate = spotifyState;
+              }
+              }
+       
               currentstate.update();
        }
        public void draw(Graphics g){

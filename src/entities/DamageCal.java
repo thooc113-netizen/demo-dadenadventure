@@ -26,14 +26,7 @@ public class DamageCal {
         double randomSpread = 0.95 + (Math.random() * 0.10);
 
         int attackerBaseDamage = attacker.stats.basedamage;
-        int equipmentBonus = 0;
-        if (attacker instanceof Playertest) {
-            Playertest p = (Playertest) attacker;
-            if (p.inventory != null && p.inventory.currentWeapon != null) {
-                equipmentBonus = p.inventory.currentWeapon.finalatkBonus;
-            }
-        }
-        double rawDamage = (attackerBaseDamage + equipmentBonus) * attacker.currentstate.dmgmulti;
+        double rawDamage = (attackerBaseDamage ) * attacker.currentstate.dmgmulti;
 
         int effectiveDefense = Math.max(0, enemy.stats.defense - attacker.stats.armorPen);
         

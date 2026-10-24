@@ -19,7 +19,7 @@ import java.util.ArrayList;
 public class gamepanel extends JPanel implements Runnable {
     public final int height = 720;
     public final int width = 1280;
-    public KeyHandler keyHandler = new KeyHandler();
+    public KeyHandler keyHandler = new KeyHandler(this);
     public MouseHandler mouseHandler = new MouseHandler();
     public StateManager smg;
     public int cameraX;
@@ -102,9 +102,9 @@ public class gamepanel extends JPanel implements Runnable {
     
     Clip clip = clipCache[i];
     if (clip.isRunning()) {
-        clip.stop(); // Dừng nếu âm thanh đó đang phát dở
+        clip.stop();
     }
-    clip.setFramePosition(0); // Tua lại về đầu file âm thanh
+    clip.setFramePosition(0);
     clip.start();
 }
 
