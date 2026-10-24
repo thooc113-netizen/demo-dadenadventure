@@ -89,6 +89,7 @@ public class Playertest extends Entity {
         hitstate = new HitState(this , imageLoader.loadPlayerNormalHit());
         deadstate = new DeadState(this , imageLoader.loadPlayerDead());
         necroblaster = new NecroBlaster(this , imageLoader.loadNecroSwing() , imageLoader.loadNecroBlaster());
+        lightblaster = new LightBlast(this , imageLoader.loadNecroSwing() , imageLoader.loadLightBlasterProjectile());
         hitstate.slowness = 2;
          
         inventory = new Inventory();
@@ -200,6 +201,9 @@ public class Playertest extends Entity {
     }
     public boolean wantToUseNo1Skill(){
         return gp.keyHandler.Skillno1;
+    }
+    public boolean wantToUseNo2Skill(){
+        return gp.keyHandler.Skillno2;
     }
     
 }

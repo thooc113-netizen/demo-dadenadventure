@@ -1,5 +1,6 @@
 package entities;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -12,17 +13,20 @@ public class VFXDraw {
     int currentframe = 0;
     public int drawx, drawy;
     int framecount = 0;
-    int offsetx = 0;
+    public int offsetx = 0;
     int offsety = 0;
-    Entity e;
+    public Entity e;
     public boolean loop ;
     public int speed = 3;
+    public boolean lit;
     public boolean isfinished = false;
     public boolean abletochangedirection = false;
     public boolean followentity = false;
     public boolean enterfacingleft = true;
     public int vfxscale =  1;
     public Rectangle hitbox;
+    public Color color ;
+    public int lightradius;
     
     gamepanel gp;
     public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e ,gamepanel gp) {

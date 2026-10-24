@@ -15,6 +15,7 @@ import entities.Currency.currencytype;
 import entities.Dummy;
 import entities.Particle;
 import entities.Rat;
+import entities.VFXDraw;
 import main.gamepanel;
 
 public class Map {
@@ -150,6 +151,13 @@ public void drawDynamicLight(Graphics g) {
                 punchLightHole(g2, px, py, pRadius);
             }
         }
+        for(VFXDraw v : playstate.vfxlist){
+            int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
+            int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
+            if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
+                punchLightHole(g2, px, py, pRadius);
+            }
+        }
         punchLightHoleAddition(g2 , Darkness);
 
         g2.setComposite(AlphaComposite.SrcOver);
@@ -161,6 +169,15 @@ public void drawDynamicLight(Graphics g) {
             if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
                 drawColorTint(g2, px, py, pRadius, p.color);
             }
+        }
+        for(VFXDraw v : playstate.vfxlist){
+            if(v.lit){
+            int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
+            int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
+            if (px >=  v.lightradius&& px <= lightMapW + v.lightradius && py >= -v.lightradius && py <= lightMapH + v.lightradius) {
+                drawColorTint(g2, px, py, v.lightradius, v.color);
+            }
+        }
         }
         drawColorTintAddition(g2);
 

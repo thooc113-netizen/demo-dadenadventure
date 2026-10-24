@@ -14,6 +14,7 @@ public class NecroBall extends Projectile {
         super(x, y, width, height, speed, facingleft, frames, owner, gp);
         this.dmgmulti = 120; 
         this.pierce = 3;    
+        this.color = Color.MAGENTA;
     }
 
     @Override

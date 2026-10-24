@@ -1,5 +1,6 @@
 package entities;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -13,10 +14,12 @@ public class Projectile {
     public boolean facingleft;
     public Entity owner;
     public gamepanel gp;
+    public boolean lit;
 
     public BufferedImage[] frames;
     public int frameIndex, frameTimer;
     public int frameDelay = 2;
+    public Color color;
 
     public int dmgmulti = 100;
     public int life = 120;
@@ -24,6 +27,7 @@ public class Projectile {
     public boolean active = true;
     public HashSet<Entity> hitlist = new HashSet<>();
     public Rectangle hitbox;
+    public GetImageClass imageLoader = new GetImageClass();
 
     public Projectile(int x, int y, int width, int height, double speed, boolean facingleft, BufferedImage[] frames, Entity owner, gamepanel gp) {
         this.x = x;

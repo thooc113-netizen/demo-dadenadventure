@@ -166,10 +166,10 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
             enemy.draw(g);
         }
         tmg.drawLayer(g , 2);
+        currentmap.drawDynamicLight(g);
         for (VFXDraw vfx : vfxlist) {
             vfx.draw(g);
         }
-        currentmap.drawDynamicLight(g);
         player.draw(g);
         for (Projectile p : projectiles) {
             p.draw(g);

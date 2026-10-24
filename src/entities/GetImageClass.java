@@ -51,6 +51,8 @@ public class GetImageClass {
     private static BufferedImage[] NecroHit;
     private static BufferedImage[] flameFx;
     private static BufferedImage[] playerDead;
+    private static BufferedImage[] lightBlasterProjectile;
+    private static BufferedImage[] lightBlasterHit;
     
     public BufferedImage[] loadPlayerIdle() {
         if (playerIdle != null) return playerIdle;
@@ -1106,6 +1108,94 @@ public class GetImageClass {
             e.printStackTrace();
         }
         playerDead = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadLightBlasterProjectile() {
+        if (lightBlasterProjectile != null) return lightBlasterProjectile;
+
+        BufferedImage[] frames = new BufferedImage[20];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/LightBlaster.png"));
+            
+            int width = image.getWidth();
+            int height = image.getHeight();
+            BufferedImage transparentImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+            // Xóa nền đen
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int pixel = image.getRGB(x, y);
+                    int r = (pixel >> 16) & 0xff;
+                    int g = (pixel >> 8) & 0xff;
+                    int b = pixel & 0xff;
+                    
+                    if (r < 15 && g < 15 && b < 15) {
+                        transparentImage.setRGB(x, y, 0x00000000); 
+                    } else {
+                        transparentImage.setRGB(x, y, pixel);
+                    }
+                }
+            }
+
+            int fw = width / 5;
+            int fh = height / 5;
+            int count = 0;
+
+            // Cắt 4 dòng đầu tiên (row 0 đến 3)
+            for (int row = 0; row < 4; row++) {
+                for (int col = 0; col < 5; col++) {
+                    frames[count++] = transparentImage.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        lightBlasterProjectile = frames;
+        return frames;
+    }
+
+    // Hàm 2: Lấy dòng cuối cùng (5 frames) làm hiệu ứng văng nổ (on-hit)
+    public BufferedImage[] loadLightBlasterHit() {
+        if (lightBlasterHit != null) return lightBlasterHit;
+
+        BufferedImage[] frames = new BufferedImage[5];
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/LightBlaster.png"));
+            
+            int width = image.getWidth();
+            int height = image.getHeight();
+            BufferedImage transparentImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+
+            // Xóa nền đen
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    int pixel = image.getRGB(x, y);
+                    int r = (pixel >> 16) & 0xff;
+                    int g = (pixel >> 8) & 0xff;
+                    int b = pixel & 0xff;
+                    
+                    if (r < 15 && g < 15 && b < 15) {
+                        transparentImage.setRGB(x, y, 0x00000000); 
+                    } else {
+                        transparentImage.setRGB(x, y, pixel);
+                    }
+                }
+            }
+
+            int fw = width / 5;
+            int fh = height / 5;
+            int count = 0;
+            int row = 4; // Chỉ lấy dòng thứ 5 (index 4)
+
+            // Cắt 5 frame của dòng cuối
+            for (int col = 0; col < 5; col++) {
+                frames[count++] = transparentImage.getSubimage(col * fw, row * fh, fw, fh);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        lightBlasterHit = frames;
         return frames;
     }
  

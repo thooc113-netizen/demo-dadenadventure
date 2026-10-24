@@ -14,6 +14,10 @@ public abstract class GroundedState extends State {
             e.changeState(e.necroblaster);
             return;
         }
+        if(e.wantToUseNo2Skill()){
+            e.changeState(e.lightblaster);
+            return;
+        }
         if(e.wantToAtk() == true){
             e.changeState(e.atkno1state);
             return;

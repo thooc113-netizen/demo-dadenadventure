@@ -15,7 +15,7 @@ public class ItemRegistry {
 
     public static void loadData() {
         // weapon
-        Equipment woodensword = new Equipment(1, "AAAASWORDUSER", EquipType.WEAPON, rarity.COMMON);
+        Equipment woodensword = new Equipment(1, "WoodenSword", EquipType.WEAPON, rarity.COMMON);
         woodensword.baseatkBonus = 5;
         woodensword.baseCritRateBonus = 0.1;
         

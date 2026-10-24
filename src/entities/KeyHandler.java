@@ -16,6 +16,7 @@ public class KeyHandler implements KeyListener {
     protected boolean atk;
     public boolean inventory;
     public boolean Skillno1;
+    public boolean Skillno2;
     public gamepanel gp;
     public boolean sportify;
     public boolean esc;
@@ -42,10 +43,11 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_CONTROL) dash = true;
         if (n == KeyEvent.VK_Q) backdodge = true;
         if (n == KeyEvent.VK_J) atk = true;
-        if (n == KeyEvent.VK_I) inventory = true;
+        if (n == KeyEvent.VK_B) inventory = true;
         if (n == KeyEvent.VK_U) Skillno1 = true;
         if (n == KeyEvent.VK_M) sportify = true;
         if (n == KeyEvent.VK_ESCAPE) esc = true;
+        if (n == KeyEvent.VK_I) Skillno2 = true;
     }
 
     @Override
@@ -59,10 +61,11 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_CONTROL) dash = false;
         if (n == KeyEvent.VK_Q) backdodge  = false;
         if (n == KeyEvent.VK_J) atk = false;
-        if (n == KeyEvent.VK_I) inventory = false;
+        if (n == KeyEvent.VK_B) inventory = false;
         if (n == KeyEvent.VK_U) Skillno1 = false;
         if (n == KeyEvent.VK_M) sportify = false;
         if (n == KeyEvent.VK_ESCAPE) esc = false;
+        if (n == KeyEvent.VK_I) Skillno2 = false;
     }
 
     @Override

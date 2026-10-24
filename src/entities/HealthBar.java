@@ -108,7 +108,7 @@ public class HealthBar {
         BufferedImage currenthealthbar = uiaui[5].getSubimage(0 , 0 , (int)(62*healthpercentage) , 10); 
         g.drawImage(currenthealthbar , (27-1)*3 , (7-1)*3 , currenthealthbar.getWidth()*3 , currenthealthbar.getHeight()*3 , null);
         }
-        if((int)(74*staminapercentage) > 0){
+        if((int)(62*staminapercentage) > 0){
         BufferedImage currentstaminabar =uiaui[6].getSubimage(0 , 0 , (int)(62*staminapercentage) , 10); 
         g.drawImage(currentstaminabar , (27-1)*3 , (17-1)*3 , currentstaminabar.getWidth()*3 ,currentstaminabar.getHeight()*3 , null);
         }

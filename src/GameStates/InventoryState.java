@@ -64,7 +64,7 @@ public class InventoryState extends GameState {
         this.player = player;
         if (gameFont1 == null || gameFont2 == null || gameFont3 == null) {
             try {
-                InputStream is1 = getClass().getResourceAsStream("/font/EightBitDragon-anqx.ttf");
+                InputStream is1 = getClass().getResourceAsStream("/font/BreatheFire-65pg.ttf");
                 Font baseFont1 = Font.createFont(Font.TRUETYPE_FONT, is1);
                 gameFont1 = baseFont1.deriveFont(Font.PLAIN, 14f);
 
@@ -430,9 +430,6 @@ public class InventoryState extends GameState {
         player.inventory.removeItem(item);
     }
 
-    // =========================================================================
-    // HỆ THỐNG TOOLTIP PEAK ARPG (ĐÃ TÍCH HỢP FULL HIỆU ỨNG 3D & 9-SLICE)
-    // =========================================================================
     public void drawToolTip(Graphics2D g2d) {
         // 1. Xác định vật phẩm
         Item hoveredItem = null;
@@ -520,11 +517,11 @@ public class InventoryState extends GameState {
             colors.add(Color.BLACK);
         }
 
-        int paddingX = 16;
-        int paddingTop = 32;
+        int paddingX = 30;
+        int paddingTop = 50;
         int lineHeight = 22;
         int boxWidth = 280;
-        int boxHeight = paddingTop + 10;
+        int boxHeight = paddingTop + 20;
 
 
         g2d.setFont(gameFont1.deriveFont(Font.PLAIN, 15f));
@@ -625,13 +622,13 @@ public class InventoryState extends GameState {
         int sellW = g2d.getFontMetrics().stringWidth(sellText);
         
         int sellX = tipX + boxWidth - sellW - paddingX - 22; 
-        drawStylizedText(g2d, sellText, sellX, tipY + boxHeight - 12, Color.WHITE, 1);
+        drawStylizedText(g2d, sellText, sellX, tipY + boxHeight - 24, Color.WHITE, 1);
         
 
         g2d.setColor(new Color(255, 215, 0)); 
-        g2d.fillOval(sellX + sellW + 6, tipY + boxHeight - 24, 14, 14);
+        g2d.fillOval(sellX + sellW + 6, tipY + boxHeight - 24-12, 14, 14);
         g2d.setColor(new Color(180, 130, 0)); 
-        g2d.drawOval(sellX + sellW + 6, tipY + boxHeight - 24, 14, 14);
+        g2d.drawOval(sellX + sellW + 6, tipY + boxHeight - 24-12, 14, 14);
     }
     private void draw9Slice(Graphics2D g, BufferedImage img, int x, int y, int width, int height, int edgeSize) {
         if (img == null) return;
