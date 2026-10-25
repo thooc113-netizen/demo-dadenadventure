@@ -1,5 +1,6 @@
 package entities;
 
+import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import GameStates.PlayState;
 import items.Item;
@@ -11,9 +12,11 @@ public class ItemDrop extends DropItem {
     public int pickupDelay = 25; 
 
     public ItemDrop(gamepanel gp, int x, int y, Item item) {
-        super(gp, x, y, 24, 24);
+        super(gp, x, y, 48, 48);
         this.itemData = item;
-        this.startchasingdistant = 220; 
+        this.startchasingdistant = 220;
+        this.width = 48;
+        this.height = 48; 
 
         BufferedImage[] frames = new BufferedImage[]{
             (item != null && item.image != null) ? item.image : new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB)
@@ -33,7 +36,7 @@ public class ItemDrop extends DropItem {
             pickupDelay--;
             return;
         }
-        if (gp.smg.currentstate instanceof PlayState ps) {
+        if (gp.smg.currentstate instanceof PlayState ps && pickupDelay <= 0) {
             Playertest p = ps.player;
 
             if (p.inventory.shouldAutoCollect(itemData)) {
@@ -57,5 +60,11 @@ public class ItemDrop extends DropItem {
         if (gp.smg.currentstate instanceof PlayState ps) {
             ps.enemyList.remove(this);
         }
+    }
+
+    @Override 
+    public void draw(Graphics g){
+        g.drawImage(this.currentstate.getCurrentFrame() , this.x - gp.cameraX , this.y - gp.cameraY - this.collisionbox.height , 48 , 48 , null);
+        drawCollisionBox(g);    
     }
 }

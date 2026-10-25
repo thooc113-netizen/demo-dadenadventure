@@ -59,7 +59,7 @@ public class TrainingGroundMap extends Map {
     @Override
     public void spawnMob(){
         playstate.enemyList.add(new Dummy(gp, 3000, 500, 200, 200));
-        playstate.enemyList.add(new Rat(gp, 3000, 500, 200, 200, 100));
+        playstate.enemyList.add(new Rat(gp, 3000, 500, 200, 200, 10));
         playstate.enemyList.add(new Bat(gp , 2500 , 500 , 0 , 0 , 10 ));
     }
 

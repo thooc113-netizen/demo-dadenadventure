@@ -35,7 +35,7 @@ public class Rat extends Enemy {
         this.stats.hitrange = 15;
         this.flip = true;
         fleshnotsolid = true;
-        this.stats.initMonsterStats(level, 120, 10, 5, 0.);
+        this.stats.initMonsterStats(level, 10, 10, 1, 0.);
     }
 
     @Override

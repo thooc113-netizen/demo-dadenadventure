@@ -27,13 +27,8 @@ public class Bat extends FlyingEnemy {
         this.fleshnotsolid = true;
         this.showcollisionbox = false;
         this.showhitbox = false;
-
-        this.stats.basemaxhp = 800;
         this.stats.hp = this.stats.basemaxhp;
-        this.stats.basedamage = 12;
-        this.stats.hitrange = 30;
-        this.stats.level = level;
-        this.stats.defmod = 0.7;
+        this.stats.initMonsterStats(level, 10, 10, 1, 0.);
 
         this.idlestate = new FlyIdleState(this, flyFrames);
         this.flyState = this.idlestate;

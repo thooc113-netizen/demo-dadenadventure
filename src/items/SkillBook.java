@@ -15,6 +15,15 @@ public class SkillBook extends Consumable {
         this.bookType = t;
         this.consumabletype = Consumabletype.SKILLBOOK;
     }
+
+    // Thêm hàm khởi tạo sao chép này vào trong class SkillBook (src/items/SkillBook.java):
+    public SkillBook(SkillBook other) {
+        super(other.id, other.name, other.rarestatus.rare);
+        this.image = other.image;
+        this.description = other.description;
+        this.bookType = other.bookType;
+        this.consumabletype = other.consumabletype;
+    }
     @Override 
     public void consume(Playertest p) {
         int pointsToGive = 1;
