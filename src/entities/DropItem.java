@@ -59,6 +59,7 @@ public class DropItem extends Entity {
                 frictionCounter = 0;
             }
         }
+        
     }
 
     @Override

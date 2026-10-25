@@ -9,7 +9,7 @@ import java.awt.image.BufferedImage;
 public class AtkNo1State extends GroundedState {
     BufferedImage[] currentframes;
     int currentframe = 0;
-    int framecount = 0;
+    double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
@@ -43,7 +43,7 @@ public class AtkNo1State extends GroundedState {
     public void update() {
         e.gp.shakehorizontally = true;
         e.facingleft = currentfacing;
-        framecount++;
+        framecount += e.stats.haste;
         if (currentframe >= 3 && currentframe <= 12) {
             int frameheight = e.collisionbox.height ;
             int framewidth = e.collisionbox.width*2 ;
@@ -62,7 +62,7 @@ public class AtkNo1State extends GroundedState {
                 return;
             }
             currentframe++;
-            framecount = 0;
+            framecount -= slowness;
         }
     }
 

@@ -14,12 +14,13 @@ public class Projectile {
     public boolean facingleft;
     public Entity owner;
     public gamepanel gp;
-    public boolean lit;
+    public boolean lit = true;
+    public int lightradius = 120;
 
     public BufferedImage[] frames;
     public int frameIndex, frameTimer;
     public int frameDelay = 2;
-    public Color color;
+    public Color color = Color.WHITE;
 
     public int dmgmulti = 100;
     public int life = 120;
@@ -57,7 +58,7 @@ public class Projectile {
         if (--life <= 0)
             active = false;
 
-        if (frames != null && ++frameTimer >= frameDelay) {
+        if (frames != null && frames.length > 0 && ++frameTimer >= frameDelay) {
             frameTimer = 0;
             frameIndex = (frameIndex + 1) % frames.length;
         }
@@ -80,9 +81,11 @@ public class Projectile {
     }
 
     public void draw(Graphics g) {
-        if (frames == null || !active)
+        if (frames == null || frames.length == 0 || !active)
             return;
         BufferedImage img = frames[frameIndex];
+        if (img == null)
+            return;
         int screenX = (int) x - gp.cameraX;
         int screenY = (int) y - gp.cameraY;
 

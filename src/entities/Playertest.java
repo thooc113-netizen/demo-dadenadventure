@@ -90,6 +90,7 @@ public class Playertest extends Entity {
         deadstate = new DeadState(this , imageLoader.loadPlayerDead());
         necroblaster = new NecroBlaster(this , imageLoader.loadNecroSwing() , imageLoader.loadNecroBlaster());
         lightblaster = new LightBlast(this , imageLoader.loadNecroSwing() , imageLoader.loadLightBlasterProjectile());
+        darkblist = new DarkBlist(this , imageLoader.loadNecroSwing() , imageLoader.loadDarkBlisterProjectile());
         hitstate.slowness = 2;
          
         inventory = new Inventory();
@@ -114,6 +115,8 @@ public class Playertest extends Entity {
         this.stats.critRate = 0.05;
         inventory.addItem(ItemRegistry.createItem(1 , 100));
         inventory.addItem(ItemRegistry.createItem(2 , 15));
+        stats.updatePlayerStats(this);
+        this.stats.haste = 2 ;
     }
 
     public void ableToMove() {
@@ -126,6 +129,39 @@ public class Playertest extends Entity {
         }
         this.x = checkHorizontalPrediction(targetX);
     }
+    @Override
+    public void takeDamage(int dmg, Entity attacker) {
+    super.takeDamage(dmg, attacker);
+
+    items.Equipment[] equippedItems = {
+        inventory.currentWeapon,
+        inventory.currentArmor,
+        inventory.currentHelmet,
+        inventory.currentShield,
+        inventory.currentGloves,
+        inventory.currentBoots,
+        inventory.currentRing,
+        inventory.currentArtifact
+    };
+
+    boolean needPlayerStatUpdate = false;
+
+    for (items.Equipment eq : equippedItems) {
+        if (eq != null && eq.Durability > 0) {
+            eq.Durability--;
+            
+            if (eq.Durability == 0) {
+                eq.calculateStats();
+                needPlayerStatUpdate = true; 
+            }
+        }
+    }
+
+    // Nếu có món đồ vừa hỏng (các chỉ số Bonus tụt về 0), ta cần update lại tổng chỉ số của nhân vật ngay lập tức
+    if (needPlayerStatUpdate) {
+        this.stats.updateStats(this);
+    }
+}
 
 
     @Override
@@ -204,6 +240,9 @@ public class Playertest extends Entity {
     }
     public boolean wantToUseNo2Skill(){
         return gp.keyHandler.Skillno2;
+    }
+    public boolean wantToUseNo3Skill(){
+        return gp.keyHandler.Skillno3;
     }
     
 }

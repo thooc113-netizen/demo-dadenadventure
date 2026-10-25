@@ -1,6 +1,7 @@
 package entities;
 
 import GameStates.PlayState;
+import states.DarkBlist;
 import main.gamepanel;
 
 public class Enemy extends Entity {
@@ -14,6 +15,8 @@ public class Enemy extends Entity {
     public Enemy(gamepanel gp, int x, int y, int width, int height) {
         super(gp, x, y, width, height);
         this.abletotransition = false;
+        GetImageClass imageLoader = new GetImageClass();
+        this.darkblist = new DarkBlist(this, imageLoader.loadNecroSwing(), imageLoader.loadDarkBlisterProjectile());
     }
 
     @Override

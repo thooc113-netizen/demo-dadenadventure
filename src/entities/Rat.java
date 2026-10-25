@@ -27,18 +27,15 @@ public class Rat extends Enemy {
         changeState(idlestate);
         this.width = 110;
         this.height = 60;
-        stats.basemaxhp = 200;
-        stats.hp = stats.basemaxhp;
         this.showcollisionbox = false;
         this.showhitbox = false;
         this.spriteOffsetX = -50;
         this.spriteOffsetY = 75;
-        this.stats.defmod = 0.5;
         this.stats.level = level;
         this.stats.hitrange = 15;
-        this.stats.basedamage = 10;
         this.flip = true;
         fleshnotsolid = true;
+        this.stats.initMonsterStats(level, 120, 10, 5, 0.);
     }
 
     @Override

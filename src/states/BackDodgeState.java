@@ -26,7 +26,6 @@ public class BackDodgeState extends GroundedState {
         if(e.facingleft)this.xOffset = -100;
         else this.xOffset = 0;
         e.gp.playSound(13);
-
     }
 
     @Override

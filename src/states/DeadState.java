@@ -2,6 +2,7 @@ package states;
 
 import entities.*;
 import states.*;
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 
 import GameStates.PlayState;
@@ -18,7 +19,6 @@ public class DeadState extends GroundedState {
         super(e);
         currentframes = frames;
         facing = e.facingleft;
-        
     }
 
     @Override
@@ -33,10 +33,26 @@ public class DeadState extends GroundedState {
         e.verticalvelocity = 0;
         framecount++;
         if (framecount >= 4) {
-            if (currentframe == currentframes.length-1) {
+            if (currentframe == currentframes.length - 1) {
                 e.active = false;
-                if(!(this.e instanceof Playertest)){
-                DropItemGenerate.dropLoot(e.stats.level , e.centerX , e.centerY , (PlayState)e.gp.smg.currentstate);
+                if (!(this.e instanceof Playertest) && e.gp.smg.currentstate instanceof PlayState) {
+                    PlayState ps = (PlayState) e.gp.smg.currentstate;
+                    DropItemGenerate.dropLoot(e.stats.level, e.centerX, e.centerY, ps);
+
+                    GetImageClass imageLoader = new GetImageClass();
+                    BufferedImage[] deathVfxFrames = imageLoader.loadDarkVFX2();
+                    if (deathVfxFrames != null && deathVfxFrames.length > 0 && deathVfxFrames[0] != null) {
+                        int vfxW = deathVfxFrames[0].getWidth() * e.scale;
+                        int vfxH = deathVfxFrames[0].getHeight() * e.scale;
+                        int drawX = e.centerX - vfxW / 2;
+                        int drawY = e.y - vfxH;
+                        VFXDraw deathVfx = new VFXDraw(0, 0, drawX, drawY, deathVfxFrames, e, e.gp);
+                        deathVfx.speed = 3;
+                        deathVfx.lit = true;
+                        deathVfx.lightradius = 80;
+                        deathVfx.color = new Color(160, 32, 240);
+                        ps.vfxlist.add(deathVfx);
+                    }
                 }
                 return;
             }

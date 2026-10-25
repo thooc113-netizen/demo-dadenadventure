@@ -51,13 +51,13 @@ public class AtkState extends GroundedState {
         if(currentframe == 12){
             e.y = e.closestGrounded();
         }
-        if (framecount >= 2) {
+        if (framecount >= slowness) {
             if (currentframe == currentframes.length-1) {
                 e.changeState(e.idlestate);
                 return;
             }
             currentframe++;
-            framecount = 0;
+            framecount -= slowness;
         }
     }
 

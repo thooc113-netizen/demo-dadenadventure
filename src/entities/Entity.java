@@ -76,6 +76,7 @@ public abstract class Entity {
     public DeadState deadstate;
     public NecroBlaster necroblaster;
     public LightBlast lightblaster;
+    public DarkBlist darkblist;
     public int LastAtkTime;
     
 
@@ -486,6 +487,9 @@ public abstract class Entity {
         return false;
     }
     public boolean wantToUseNo2Skill(){
+        return false;
+    }
+    public boolean wantToUseNo3Skill(){
         return false;
     }
 }

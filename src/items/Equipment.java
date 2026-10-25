@@ -55,12 +55,22 @@ public class Equipment extends Item {
 
     public int gearScore;
 
+    public int Durability;
+    public int MaxDurability;
+
     public List<StatModifier> substats = new ArrayList<>();
 
     public Equipment(int id, String name, EquipType equipType, rarity r) {
         super(id, name, r);
         this.equipType = equipType;
         this.type = ItemType.EQUIP;
+        if(this.rarestatus.rare  == rarity.COMMON) this.MaxDurability = 50;
+        else if((this.rarestatus.rare  == rarity.UNCOMMON)) this.MaxDurability = 100;
+        else if((this.rarestatus.rare  == rarity.RARE)) this.MaxDurability = 200;
+        else if((this.rarestatus.rare  == rarity.EPIC)) this.MaxDurability = 500;
+        else if((this.rarestatus.rare  == rarity.LEGENDARY)) this.MaxDurability = 1000;
+        else if((this.rarestatus.rare  == rarity.MYTHIC)) this.MaxDurability = 2500;
+        this.Durability = MaxDurability/2;
     }
 
     public Equipment(Equipment item) {
@@ -77,7 +87,8 @@ public class Equipment extends Item {
         this.baseMobilityBonus = item.baseMobilityBonus;
         this.baseCritRateBonus = item.baseCritRateBonus;
         this.baseBlockRateBonus = item.baseBlockRateBonus;
-
+        this.MaxDurability = item.MaxDurability;
+        this.Durability = item.Durability;
         rollSubstats();
     }
 
@@ -223,6 +234,27 @@ public class Equipment extends Item {
 
         double rarityBonus = rarityMult * 10.0;
         this.gearScore = (int) Math.round(flatWeight + percentWeight + rarityBonus + (safeLevel * 2));
+        if (this.MaxDurability > 0 && this.Durability <= 0) {
+            this.finalatkBonus = 0;
+            this.finaldefBonus = 0;
+            this.finalhpBonus = 0;
+            this.finalEnergyShieldBonus = 0;
+            this.finalManaBonus = 0;
+            this.finalSoulEnergyBonus = 0;
+
+            this.finalHasteBonus = 0.0;
+            this.finalMobilityBonus = 0.0;
+            this.finalCritRateBonus = 0.0;
+            this.finalCritSeverityBonus = 0.0;
+            this.finalArmorPenBonus = 0.0;
+            this.finalSkillRecoveryBonus = 0.0;
+            this.finalControlPowerBonus = 0.0;
+            this.finalHpRegenBonus = 0.0;
+            this.finalBlockRateBonus = 0.0;
+            this.finalBlockSeverityBonus = 0.0;
+            this.finalControlResistBonus = 0.0;
+            this.finalExpGainBonus = 0.0;
+        }
     }
 
     private double round3(double val) {

@@ -10,27 +10,31 @@ public abstract class GroundedState extends State {
 
     @Override
     public void update() {
-        if(e.wantToUseNo1Skill()){
+        if (e.wantToUseNo1Skill()) {
             e.changeState(e.necroblaster);
             return;
         }
-        if(e.wantToUseNo2Skill()){
+        if (e.wantToUseNo2Skill()) {
             e.changeState(e.lightblaster);
             return;
         }
-        if(e.wantToAtk() == true){
+        if (e.wantToUseNo3Skill()) {
+            e.changeState(e.darkblist);
+            return;
+        }
+        if (e.wantToAtk() == true) {
             e.changeState(e.atkno1state);
             return;
         }
-        if(e.wantToAirSlam() == true){
+        if (e.wantToAirSlam() == true) {
             e.changeState(e.atkstate);
             return;
         }
-        if(e.wantToDash() == true){
+        if (e.wantToDash() == true) {
             e.changeState(e.slidestate);
             return;
         }
-        if(e.wantToBackDodge() == true){
+        if (e.wantToBackDodge() == true) {
             e.changeState(e.backdodgestate);
             return;
         }
@@ -45,10 +49,10 @@ public abstract class GroundedState extends State {
             return;
         }
         if (e.currentstate == e.runstate)
-                e.speed = e.runspeed;
-            else
-                e.speed = e.walkspeed;
-        if(!e.isGrounded() && e.currentstate != e.hitstate){
+            e.speed = e.runspeed;
+        else
+            e.speed = e.walkspeed;
+        if (!e.isGrounded() && e.currentstate != e.hitstate) {
             e.changeState(e.fallstate);
         }
         // else if(e.ableToDash == true && e.wantToDash ==

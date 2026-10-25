@@ -14,6 +14,7 @@ import entities.Currency;
 import entities.Currency.currencytype;
 import entities.Dummy;
 import entities.Particle;
+import entities.Projectile;
 import entities.Rat;
 import entities.VFXDraw;
 import main.gamepanel;
@@ -43,8 +44,8 @@ public class Map {
     private static final Color MOON_COLOR = new Color(100, 100, 250);
     private static final Color PLAYER_LIGHT_COLOR = new Color(255, 50, 50);
 
-    public Map(PlayState playstate , gamepanel gp){
-        this.playstate =playstate;
+    public Map(PlayState playstate, gamepanel gp) {
+        this.playstate = playstate;
         this.gp = gp;
         lightMapW = gp.width / LIGHT_SCALE;
         lightMapH = gp.height / LIGHT_SCALE;
@@ -53,7 +54,7 @@ public class Map {
         initLights();
     }
 
-    public void loadBackGround(){};
+    public void loadBackGround() {}
 
     public void initLights() {
         int baseRadius = 64;
@@ -79,7 +80,7 @@ public class Map {
 
         int moonX = (gp.width / 3) / LIGHT_SCALE;
         int moonY = 150 / LIGHT_SCALE;
-        int moonRadius = 900     / LIGHT_SCALE;
+        int moonRadius = 900 / LIGHT_SCALE;
 
         gBase.setComposite(AlphaComposite.DstOut);
         punchLightHole(gBase, moonX, moonY, moonRadius);
@@ -89,47 +90,47 @@ public class Map {
         gBase.dispose();
     }
 
-public BufferedImage getLightTint(int r, int g, int b) {
-    int rgbKey = ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+    public BufferedImage getLightTint(int r, int g, int b) {
+        int rgbKey = ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
 
-    if (lightTintCache.containsKey(rgbKey)) {
-        return lightTintCache.get(rgbKey);
+        if (lightTintCache.containsKey(rgbKey)) {
+            return lightTintCache.get(rgbKey);
+        }
+
+        int baseRadius = 64;
+        int size = baseRadius * 2;
+        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        float[] dist = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
+        Color[] colors = {
+            new Color(r, g, b, 50),
+            new Color(r, g, b, 30),
+            new Color(r, g, b, 15),
+            new Color(r, g, b, 5),
+            new Color(r, g, b, 0)
+        };
+        g2.setPaint(new java.awt.RadialGradientPaint(baseRadius, baseRadius, baseRadius, dist, colors));
+        g2.fillOval(0, 0, size, size);
+        g2.dispose();
+
+        lightTintCache.put(rgbKey, img);
+        return img;
     }
 
-    int baseRadius = 64;
-    int size = baseRadius * 2;
-    BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-    Graphics2D g2 = img.createGraphics();
-    float[] dist = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
-    Color[] colors = {
-        new Color(r, g, b, 50),
-        new Color(r, g, b, 30),
-        new Color(r, g, b, 15),
-        new Color(r, g, b, 5),
-        new Color(r, g, b, 0)
-    };
-    g2.setPaint(new java.awt.RadialGradientPaint(baseRadius, baseRadius, baseRadius, dist, colors));
-    g2.fillOval(0, 0, size, size);
-    g2.dispose();
+    public BufferedImage getLightTint(Color c) {
+        return getLightTint(c.getRed(), c.getGreen(), c.getBlue());
+    }
 
-    lightTintCache.put(rgbKey, img);
-    return img;
-}
+    public void punchLightHole(Graphics2D g2, int x, int y, int radius) {
+        g2.drawImage(lightMask, x - radius, y - radius, radius * 2, radius * 2, null);
+    }
 
-public BufferedImage getLightTint(Color c) {
-    return getLightTint(c.getRed(), c.getGreen(), c.getBlue());
-}
-
-public void punchLightHole(Graphics2D g2, int x, int y, int radius) {
-    g2.drawImage(lightMask, x - radius, y - radius, radius * 2, radius * 2, null);
-}
-
-public void drawColorTint(Graphics2D g2, int x, int y, int radius, Color color) {
+    public void drawColorTint(Graphics2D g2, int x, int y, int radius, Color color) {
         BufferedImage tintImg = getLightTint(color);
         g2.drawImage(tintImg, x - radius, y - radius, radius * 2, radius * 2, null);
     }
 
-public void drawDynamicLight(Graphics g) {
+    public void drawDynamicLight(Graphics g) {
         Graphics2D g2 = Darkness.createGraphics();
 
         g2.setComposite(AlphaComposite.Src);
@@ -137,12 +138,12 @@ public void drawDynamicLight(Graphics g) {
 
         int playerX = (playstate.player.centerX - gp.cameraX) / LIGHT_SCALE;
         int playerY = (playstate.player.centerY - gp.cameraY) / LIGHT_SCALE;
-        int rawRadius = 250 + (int)(25 * Math.sin(playstate.player.lightTick * playstate.player.lightspeed));
+        int rawRadius = 250 + (int) (25 * Math.sin(playstate.player.lightTick * playstate.player.lightspeed));
         int playerRadius = rawRadius / LIGHT_SCALE;
 
         g2.setComposite(AlphaComposite.DstOut);
         punchLightHole(g2, playerX, playerY, playerRadius);
-        
+
         int pRadius = Math.max(1, 2 / LIGHT_SCALE);
         for (Particle p : playstate.particlelist) {
             int px = ((int) p.x - gp.cameraX) / LIGHT_SCALE;
@@ -151,48 +152,67 @@ public void drawDynamicLight(Graphics g) {
                 punchLightHole(g2, px, py, pRadius);
             }
         }
-        for(VFXDraw v : playstate.vfxlist){
+        for (VFXDraw v : playstate.vfxlist) {
+            int vRadius = v.lit && v.lightradius > 0 ? Math.max(1, v.lightradius / LIGHT_SCALE) : pRadius;
             int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
             int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
-            if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
-                punchLightHole(g2, px, py, pRadius);
+            if (px >= -vRadius && px <= lightMapW + vRadius && py >= -vRadius && py <= lightMapH + vRadius) {
+                punchLightHole(g2, px, py, vRadius);
             }
         }
-        punchLightHoleAddition(g2 , Darkness);
+        // Vòng lặp đục lỗ sáng cho Projectile
+        for (Projectile proj : playstate.projectiles) {
+            if (!proj.active) continue;
+            int projX = ((int) (proj.x + proj.width / 2) - gp.cameraX) / LIGHT_SCALE;
+            int projY = ((int) (proj.y + proj.height / 2) - gp.cameraY) / LIGHT_SCALE;
+            int projRadius = Math.max(1, proj.lightradius / LIGHT_SCALE);
+            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius && projY <= lightMapH + projRadius) {
+                punchLightHole(g2, projX, projY, projRadius);
+            }
+        }
+        punchLightHoleAddition(g2, Darkness);
 
         g2.setComposite(AlphaComposite.SrcOver);
         drawColorTint(g2, playerX, playerY, playerRadius, PLAYER_LIGHT_COLOR);
 
         for (Particle p : playstate.particlelist) {
+            if (p.color == null) continue;
             int px = ((int) p.x - gp.cameraX) / LIGHT_SCALE;
             int py = ((int) p.y - gp.cameraY) / LIGHT_SCALE;
             if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
                 drawColorTint(g2, px, py, pRadius, p.color);
             }
         }
-        for(VFXDraw v : playstate.vfxlist){
-            if(v.lit){
-            int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
-            int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
-            if (px >=  v.lightradius&& px <= lightMapW + v.lightradius && py >= -v.lightradius && py <= lightMapH + v.lightradius) {
-                drawColorTint(g2, px, py, v.lightradius, v.color);
+        for (VFXDraw v : playstate.vfxlist) {
+            if (v.lit && v.color != null) {
+                int vRadius = Math.max(1, v.lightradius / LIGHT_SCALE);
+                int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
+                int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
+                if (px >= -vRadius && px <= lightMapW + vRadius && py >= -vRadius && py <= lightMapH + vRadius) {
+                    drawColorTint(g2, px, py, vRadius, v.color);
+                }
             }
         }
+        // Vòng lặp tô màu ánh sáng dựa theo biến color cho Projectile
+        for (Projectile proj : playstate.projectiles) {
+            if (!proj.active || proj.color == null) continue;
+            int projX = ((int) (proj.x + proj.width / 2) - gp.cameraX) / LIGHT_SCALE;
+            int projY = ((int) (proj.y + proj.height / 2) - gp.cameraY) / LIGHT_SCALE;
+            int projRadius = Math.max(1, proj.lightradius / LIGHT_SCALE);
+            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius && projY <= lightMapH + projRadius) {
+                drawColorTint(g2, projX, projY, projRadius, proj.color);
+            }
         }
         drawColorTintAddition(g2);
 
         g2.dispose();
-        
+
         g.drawImage(Darkness, 0, 0, gp.width, gp.height, null);
     }
-    public void punchLightHoleAddition(Graphics2D g  , BufferedImage Darkness){
 
-    }
-    public void drawColorTintAddition(Graphics2D g){
+    public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {}
 
-    }
-
-
+    public void drawColorTintAddition(Graphics2D g) {}
 
     public void drawParralax(Graphics g) {
         int screenWidth = gp.getWidth();
@@ -216,10 +236,8 @@ public void drawDynamicLight(Graphics g) {
             }
         }
     }
-    public void spawnMob(){
-    }
-    public void update(){
 
-    }
-    
+    public void spawnMob() {}
+
+    public void update() {}
 }

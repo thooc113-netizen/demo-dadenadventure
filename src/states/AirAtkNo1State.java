@@ -38,7 +38,7 @@ public class AirAtkNo1State extends AirBorneState {
 
     @Override
     public void update() {
-        framecount++;
+        framecount += e.stats.haste;
         e.facingleft = currentfacing;
         if (currentframe >= 2 && currentframe <= 3) {
             int frameheight = e.collisionbox.height ;

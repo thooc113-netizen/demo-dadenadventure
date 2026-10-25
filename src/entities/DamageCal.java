@@ -12,7 +12,6 @@ import main.*;
 import states.*;
 import tiles.TileManager;
 
-
 public class DamageCal {
     public static boolean lastHitCrit = false;
     public static boolean lastHitBlocked = false;
@@ -21,25 +20,25 @@ public class DamageCal {
         lastHitCrit = false;
         lastHitBlocked = false;
 
-        if (attacker == null || enemy == null) return 0;
+        if (attacker == null || enemy == null)
+            return 0;
 
         double randomSpread = 0.95 + (Math.random() * 0.10);
 
         int attackerBaseDamage = attacker.stats.basedamage;
-        double rawDamage = (attackerBaseDamage ) * attacker.currentstate.dmgmulti;
+        double rawDamage = (attackerBaseDamage) * attacker.currentstate.dmgmulti;
 
-        int effectiveDefense = Math.max(0, enemy.stats.defense - attacker.stats.armorPen);
-        
+        int reducedByPercent = (int) Math.round(enemy.stats.defense * (1.0 - attacker.stats.armorPenPercent));
+        int effectiveDefense = Math.max(0, reducedByPercent - attacker.stats.armorPen);
+
         double armorMultiplier = (100.0 / (100.0 + effectiveDefense)) * enemy.stats.defmod;
         double mitigatedDamage = rawDamage * armorMultiplier;
 
-        
         if (Math.random() < attacker.stats.critRate) {
             lastHitCrit = true;
             mitigatedDamage *= attacker.stats.critSeverity;
         }
 
-        
         if (Math.random() < enemy.stats.blockRate) {
             lastHitBlocked = true;
             double blockReduction = Math.min(0.85, Math.max(0.0, enemy.stats.blockSeverity));

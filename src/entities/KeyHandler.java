@@ -17,12 +17,15 @@ public class KeyHandler implements KeyListener {
     public boolean inventory;
     public boolean Skillno1;
     public boolean Skillno2;
+    public boolean Skillno3;
     public gamepanel gp;
     public boolean sportify;
     public boolean esc;
-    public KeyHandler(gamepanel gp){
-    this.gp = gp;
+
+    public KeyHandler(gamepanel gp) {
+        this.gp = gp;
     }
+
     @Override
     public void keyPressed(KeyEvent e) {
         int n = e.getKeyCode();
@@ -32,14 +35,14 @@ public class KeyHandler implements KeyListener {
         if (gp.smg.currentstate instanceof GameStates.SpotifyState) {
             GameStates.SpotifyState spotify = (GameStates.SpotifyState) gp.smg.currentstate;
             spotify.handleTyping(code, keyChar);
-            if(code != KeyEvent.VK_ESCAPE)
-            return;
+            if (code != KeyEvent.VK_ESCAPE)
+                return;
         }
         if (n == KeyEvent.VK_SPACE) jump = true;
         if (n == KeyEvent.VK_A) moveleft = true;
         if (n == KeyEvent.VK_D) moveright = true;
         if (n == KeyEvent.VK_SHIFT) run = true;
-        if (n == KeyEvent.VK_N )  airslam = true;
+        if (n == KeyEvent.VK_N) airslam = true;
         if (n == KeyEvent.VK_CONTROL) dash = true;
         if (n == KeyEvent.VK_Q) backdodge = true;
         if (n == KeyEvent.VK_J) atk = true;
@@ -48,6 +51,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_M) sportify = true;
         if (n == KeyEvent.VK_ESCAPE) esc = true;
         if (n == KeyEvent.VK_I) Skillno2 = true;
+        if (n == KeyEvent.VK_O) Skillno3 = true;
     }
 
     @Override
@@ -57,15 +61,16 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_A) moveleft = false;
         if (n == KeyEvent.VK_D) moveright = false;
         if (n == KeyEvent.VK_SHIFT) run = false;
-        if (n == KeyEvent.VK_N)  airslam = false;
+        if (n == KeyEvent.VK_N) airslam = false;
         if (n == KeyEvent.VK_CONTROL) dash = false;
-        if (n == KeyEvent.VK_Q) backdodge  = false;
+        if (n == KeyEvent.VK_Q) backdodge = false;
         if (n == KeyEvent.VK_J) atk = false;
         if (n == KeyEvent.VK_B) inventory = false;
         if (n == KeyEvent.VK_U) Skillno1 = false;
         if (n == KeyEvent.VK_M) sportify = false;
         if (n == KeyEvent.VK_ESCAPE) esc = false;
         if (n == KeyEvent.VK_I) Skillno2 = false;
+        if (n == KeyEvent.VK_O) Skillno3 = false;
     }
 
     @Override

@@ -15,13 +15,15 @@ public abstract class State {
     public int knockbackintensity;
     public int knockbackintensitybutvertical;
     public int shaketime = 4;
-    public int  slowness = 2;
+    public double  slowness = 2;
     public boolean abletoshakehorizontally;
     public boolean abletoshakevertically;
     public BufferedImage[] hitvfx;
 
     public State(Entity e) {
         this.e = e;
+        if(e instanceof Playertest )
+            this.slowness = 3;
     }
     public void createSymmetricHitbox(int rangeReach, int extraHeight) {
     int h = e.collisionbox.height + extraHeight;

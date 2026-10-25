@@ -9,7 +9,7 @@ import java.awt.image.BufferedImage;
 public class AtkNo12State extends GroundedState {
     BufferedImage[] currentframes;
     int currentframe = 0;
-    int framecount = 0;
+    double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
@@ -43,7 +43,7 @@ public class AtkNo12State extends GroundedState {
     @Override
     public void update() {
         e.gp.shakehorizontally = true;
-        framecount++;
+        framecount += e.stats.haste;
         if (currentframe >= 2 && currentframe <= 12) {
             int frameheight = e.collisionbox.height  + 30 ;
             int framewidth = e.collisionbox.width*2 ;
@@ -59,7 +59,7 @@ public class AtkNo12State extends GroundedState {
         }
         if(currentframe >= 1 && e.wantToAtk() == true) nextatk = true;
         e.facingleft = currentfacing;
-        if (framecount >= 2) {
+        if (framecount >= slowness) {
             if (currentframe == currentframes.length-1) {
                 if(nextatk == true) {
                     e.changeState(e.atkno22state);
@@ -70,7 +70,7 @@ public class AtkNo12State extends GroundedState {
                 return;
             }
             currentframe++;
-            framecount = 0;
+            framecount -= slowness;
         }
     }
 

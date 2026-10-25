@@ -66,7 +66,7 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
 
         if (gp.keyHandler.inventory) {
             gp.keyHandler.inventory = false;
-            smg.changeState(new InventoryState(smg, gp, player));
+            smg.changeState(smg.inventoryState);
             return;
         }
         Rectangle playerhitbox = player.currentstate.hitbox;

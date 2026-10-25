@@ -53,6 +53,8 @@ public class GetImageClass {
     private static BufferedImage[] playerDead;
     private static BufferedImage[] lightBlasterProjectile;
     private static BufferedImage[] lightBlasterHit;
+    private static BufferedImage[] darkBlisterProjectile;
+    private static BufferedImage[] darkVfx2;
     
     public BufferedImage[] loadPlayerIdle() {
         if (playerIdle != null) return playerIdle;
@@ -1122,21 +1124,7 @@ public class GetImageClass {
             int height = image.getHeight();
             BufferedImage transparentImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 
-            // Xóa nền đen
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int pixel = image.getRGB(x, y);
-                    int r = (pixel >> 16) & 0xff;
-                    int g = (pixel >> 8) & 0xff;
-                    int b = pixel & 0xff;
-                    
-                    if (r < 15 && g < 15 && b < 15) {
-                        transparentImage.setRGB(x, y, 0x00000000); 
-                    } else {
-                        transparentImage.setRGB(x, y, pixel);
-                    }
-                }
-            }
+            // Xóa nền đe
 
             int fw = width / 5;
             int fh = height / 5;
@@ -1168,20 +1156,6 @@ public class GetImageClass {
             BufferedImage transparentImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
 
             // Xóa nền đen
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    int pixel = image.getRGB(x, y);
-                    int r = (pixel >> 16) & 0xff;
-                    int g = (pixel >> 8) & 0xff;
-                    int b = pixel & 0xff;
-                    
-                    if (r < 15 && g < 15 && b < 15) {
-                        transparentImage.setRGB(x, y, 0x00000000); 
-                    } else {
-                        transparentImage.setRGB(x, y, pixel);
-                    }
-                }
-            }
 
             int fw = width / 5;
             int fh = height / 5;
@@ -1200,4 +1174,67 @@ public class GetImageClass {
     }
  
 
+
+    public BufferedImage[] loadDarkBlisterProjectile() {
+        if (darkBlisterProjectile != null) return darkBlisterProjectile;
+
+        String path = "/VFX/Dark VFX 1/Dark VFX 1 (40x32).png"; // <-- Tự chèn đường dẫn ảnh của bạn vào đây
+        int totalRows = 2;                    // Số hàng của sprite sheet
+        int totalCols = 10;                    // Số cột của sprite sheet
+        int totalFrames = 16;                  // Tổng số frame thực tế cần cắt
+
+        BufferedImage[] frames = new BufferedImage[totalFrames];
+        try {
+            java.io.InputStream is = getClass().getResourceAsStream(path);
+            if (is == null) {
+                System.err.println("Chưa có hoặc không tìm thấy file DarkBlister tại: " + path);
+                return frames;
+            }
+            BufferedImage image = ImageIO.read(is);
+            int width = image.getWidth();
+            int height = image.getHeight();
+
+
+            int fw = width / totalCols;
+            int fh = height / totalRows;
+            int count = 0;
+            for (int row = 0; row < totalRows; row++) {
+                for (int col = 0; col < totalCols; col++) {
+                    if (count < totalFrames) {
+                        frames[count++] = image.getSubimage(col * fw, row * fh, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        darkBlisterProjectile = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadDarkVFX2() {
+        if (darkVfx2 != null) return darkVfx2;
+
+        String path = "/VFX/Dark VFX 2/Dark VFX 2 (48x64).png";
+        int totalFrames = 16;
+        BufferedImage[] frames = new BufferedImage[totalFrames];
+        try {
+            java.io.InputStream is = getClass().getResourceAsStream(path);
+            if (is == null) {
+                System.err.println("Không tìm thấy file: " + path);
+                return frames;
+            }
+            BufferedImage image = ImageIO.read(is);
+            int fw = image.getWidth() / totalFrames; // 768 / 16 = 48
+            int fh = image.getHeight();              // 64
+
+            for (int col = 0; col < totalFrames; col++) {
+                frames[col] = image.getSubimage(col * fw, 0, fw, fh);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        darkVfx2 = frames;
+        return frames;
+    }
 }

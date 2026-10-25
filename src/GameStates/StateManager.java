@@ -9,12 +9,14 @@ public class StateManager {
        public GameState currentstate;
        public GameState previousstate;
        public GameState playstate;
+       public InventoryState inventoryState;
        public SpotifyState spotifyState;
        gamepanel gp;
        public StateManager(gamepanel gp){
               this.gp = gp;
               playstate = new PlayState(gp , this);
               spotifyState = new SpotifyState(this , gp);
+              inventoryState = new InventoryState(this , gp , ((PlayState)playstate).player);
               changeState(playstate);
        }
        public void changeState(GameState newstate){
