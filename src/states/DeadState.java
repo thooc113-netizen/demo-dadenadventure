@@ -38,6 +38,9 @@ public class DeadState extends GroundedState {
                 if (!(this.e instanceof Playertest) && e.gp.smg.currentstate instanceof PlayState) {
                     PlayState ps = (PlayState) e.gp.smg.currentstate;
                     DropItemGenerate.dropLoot(e.stats.level, e.centerX, e.centerY, ps);
+                    if (ps.player != null && ps.player.soul != null) {
+                        ps.player.soul.spawnSoulFragments(e.centerX, e.centerY, e.stats.level, ps);
+                    }
 
                     GetImageClass imageLoader = new GetImageClass();
                     BufferedImage[] deathVfxFrames = imageLoader.loadDarkVFX2();

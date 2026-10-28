@@ -14,6 +14,8 @@ import entities.GetImageClass;
 import entities.Particle;
 import entities.Rat;
 import entities.VFXDraw;
+import entities.Particle.ThermalType;
+import entities.Particle.particletype;
 import main.gamepanel;
 
 public class TrainingGroundMap extends Map {
@@ -31,6 +33,8 @@ public class TrainingGroundMap extends Map {
         flame = new VFXDraw(0, 0, 1560, 1180, img.loadFlameFx(), playstate.player, gp);
         flame.loop = true;
         playstate.vfxlist.add(flame);
+        this.firefly = true;
+        this.fireflytick = 10;
         loadBackGround();
     }
 
@@ -38,9 +42,10 @@ public class TrainingGroundMap extends Map {
     public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {
         punchLightHole(g, (1560 - gp.cameraX) / LIGHT_SCALE, (1180 - gp.cameraY) / LIGHT_SCALE, 100);
     }
+
     @Override
-    public void drawColorTintAddition(Graphics2D g){
-        drawColorTint(g , (1580 - gp.cameraX) / LIGHT_SCALE , (1200 - gp.cameraY) / LIGHT_SCALE , 100 , Color.ORANGE  );
+    public void drawColorTintAddition(Graphics2D g) {
+        drawColorTint(g, (1580 - gp.cameraX) / LIGHT_SCALE, (1200 - gp.cameraY) / LIGHT_SCALE, 100, Color.ORANGE);
     }
 
     @Override
@@ -56,23 +61,30 @@ public class TrainingGroundMap extends Map {
             e.printStackTrace();
         }
     }
+
     @Override
-    public void spawnMob(){
-        playstate.enemyList.add(new Dummy(gp, 3000, 500, 200, 200));
-        playstate.enemyList.add(new Rat(gp, 3000, 500, 200, 200, 10));
-        playstate.enemyList.add(new Bat(gp , 2500 , 500 , 0 , 0 , 10 ));
+    public void spawnMob() {
+        playstate.enemyList.add(new Dummy(gp, 2000, 800, 200, 200));
+        playstate.enemyList.add(new Dummy(gp, 2200, 800, 200, 200));
+        playstate.enemyList.add(new Dummy(gp, 2500, 800, 200, 200));
     }
 
     @Override
     public void update() {
+        super.update();
         count++;
         if (count == 10) {
             int ammount = (int) (Math.random() * 8);
             for (int i = 0; i < ammount; i++) {
                 Particle p = new Particle(1590 + (int) (Math.random() * 60 - 30),
                         1210 + (int) (Math.random() * 28 - 14), (int) (Math.random() * 8 - 4),
-                        -(int) (Math.random() * 5) - 5, 30, Color.ORANGE, gp);
+                        -(int) (Math.random() * 3) - 3, 60 + (int)((Math.random()*30)), Color.ORANGE, gp);
                 p.gravity = false;
+                p.lit = true;
+                p.type = particletype.SPARK;
+                p.particlesize = 12;
+                p.thermalType = ThermalType.FIRE_SPARK;
+                p.lightradius = 3+(int)(Math.random()*3);
                 playstate.particlelist.add(p);
             }
             count = 0;

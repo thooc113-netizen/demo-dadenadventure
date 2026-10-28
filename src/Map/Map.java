@@ -12,12 +12,15 @@ import javax.imageio.ImageIO;
 import GameStates.PlayState;
 import entities.Currency;
 import entities.Currency.currencytype;
+import entities.Particle.ThermalType;
+import entities.Particle.particletype;
 import entities.Dummy;
 import entities.Particle;
 import entities.Projectile;
 import entities.Rat;
 import entities.VFXDraw;
 import main.gamepanel;
+import java.awt.RenderingHints;
 
 public class Map {
     BufferedImage[] background;
@@ -28,6 +31,9 @@ public class Map {
     public String layer1maptileset;
     public String layer2maptileset;
     public String layer0maptileset;
+    public boolean firefly;
+    public int currentfireflytick;
+    public int fireflytick;
     protected PlayState playstate;
     protected gamepanel gp;
     double[] parallaxFactors = { 0.0, 0.02, 0.05, 0.10, 0.18, 0.30 };
@@ -54,7 +60,8 @@ public class Map {
         initLights();
     }
 
-    public void loadBackGround() {}
+    public void loadBackGround() {
+    }
 
     public void initLights() {
         int baseRadius = 64;
@@ -63,11 +70,11 @@ public class Map {
         Graphics2D g2 = lightMask.createGraphics();
         float[] dist = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
         Color[] colors = {
-            new Color(0, 0, 0, 160),
-            new Color(0, 0, 0, 100),
-            new Color(0, 0, 0, 70),
-            new Color(0, 0, 0, 40),
-            new Color(0, 0, 0, 0)
+                new Color(0, 0, 0, 160),
+                new Color(0, 0, 0, 100),
+                new Color(0, 0, 0, 70),
+                new Color(0, 0, 0, 40),
+                new Color(0, 0, 0, 0)
         };
         g2.setPaint(new java.awt.RadialGradientPaint(baseRadius, baseRadius, baseRadius, dist, colors));
         g2.fillOval(0, 0, size, size);
@@ -103,11 +110,11 @@ public class Map {
         Graphics2D g2 = img.createGraphics();
         float[] dist = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
         Color[] colors = {
-            new Color(r, g, b, 50),
-            new Color(r, g, b, 30),
-            new Color(r, g, b, 15),
-            new Color(r, g, b, 5),
-            new Color(r, g, b, 0)
+                new Color(r, g, b, 50),
+                new Color(r, g, b, 30),
+                new Color(r, g, b, 15),
+                new Color(r, g, b, 5),
+                new Color(r, g, b, 0)
         };
         g2.setPaint(new java.awt.RadialGradientPaint(baseRadius, baseRadius, baseRadius, dist, colors));
         g2.fillOval(0, 0, size, size);
@@ -136,16 +143,21 @@ public class Map {
         g2.setComposite(AlphaComposite.Src);
         g2.drawImage(baseDarkness, 0, 0, null);
 
-        int playerX = (playstate.player.centerX - gp.cameraX) / LIGHT_SCALE;
-        int playerY = (playstate.player.centerY - gp.cameraY) / LIGHT_SCALE;
-        int rawRadius = 250 + (int) (25 * Math.sin(playstate.player.lightTick * playstate.player.lightspeed));
-        int playerRadius = rawRadius / LIGHT_SCALE;
+        entities.Soul soul = playstate.player.soul;
+        int lightCenterX = ((soul != null ? (int) soul.x : playstate.player.centerX) - gp.cameraX) / LIGHT_SCALE;
+        int lightCenterY = ((soul != null ? (int) soul.y : playstate.player.centerY) - gp.cameraY) / LIGHT_SCALE;
+        int rawRadius = (soul != null)
+                ? soul.getCurrentRawLightRadius()
+                : (250 + (int) (25 * Math.sin(playstate.player.lightTick * playstate.player.lightspeed)));
+        int playerRadius = Math.max(2, rawRadius / LIGHT_SCALE);
+        Color activeSoulColor = (soul != null && soul.color != null) ? soul.color : PLAYER_LIGHT_COLOR;
 
         g2.setComposite(AlphaComposite.DstOut);
-        punchLightHole(g2, playerX, playerY, playerRadius);
+        punchLightHole(g2, lightCenterX, lightCenterY, playerRadius);
 
-        int pRadius = Math.max(1, 2 / LIGHT_SCALE);
+        int defaultPRadius = Math.max(1, 2 / LIGHT_SCALE);
         for (Particle p : playstate.particlelist) {
+            int pRadius = (p.lit && p.lightradius > 0) ? p.lightradius : defaultPRadius;
             int px = ((int) p.x - gp.cameraX) / LIGHT_SCALE;
             int py = ((int) p.y - gp.cameraY) / LIGHT_SCALE;
             if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
@@ -153,34 +165,36 @@ public class Map {
             }
         }
         for (VFXDraw v : playstate.vfxlist) {
-            int vRadius = v.lit && v.lightradius > 0 ? Math.max(1, v.lightradius / LIGHT_SCALE) : pRadius;
+            int vRadius = v.lit && v.lightradius > 0 ? Math.max(1, v.lightradius / LIGHT_SCALE) : defaultPRadius;
             int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
             int py = ((int) v.drawy - gp.cameraY) / LIGHT_SCALE;
             if (px >= -vRadius && px <= lightMapW + vRadius && py >= -vRadius && py <= lightMapH + vRadius) {
                 punchLightHole(g2, px, py, vRadius);
             }
         }
-        // Vòng lặp đục lỗ sáng cho Projectile
         for (Projectile proj : playstate.projectiles) {
-            if (!proj.active) continue;
+            if (!proj.active)
+                continue;
             int projX = ((int) (proj.x + proj.width / 2) - gp.cameraX) / LIGHT_SCALE;
             int projY = ((int) (proj.y + proj.height / 2) - gp.cameraY) / LIGHT_SCALE;
             int projRadius = Math.max(1, proj.lightradius / LIGHT_SCALE);
-            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius && projY <= lightMapH + projRadius) {
+            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius
+                    && projY <= lightMapH + projRadius) {
                 punchLightHole(g2, projX, projY, projRadius);
             }
         }
         punchLightHoleAddition(g2, Darkness);
 
         g2.setComposite(AlphaComposite.SrcOver);
-        drawColorTint(g2, playerX, playerY, playerRadius, PLAYER_LIGHT_COLOR);
+        drawColorTint(g2, lightCenterX, lightCenterY, playerRadius, activeSoulColor);
 
         for (Particle p : playstate.particlelist) {
-            if (p.color == null) continue;
+            if (p.color == null || !p.lit)
+                continue;
             int px = ((int) p.x - gp.cameraX) / LIGHT_SCALE;
             int py = ((int) p.y - gp.cameraY) / LIGHT_SCALE;
-            if (px >= -pRadius && px <= lightMapW + pRadius && py >= -pRadius && py <= lightMapH + pRadius) {
-                drawColorTint(g2, px, py, pRadius, p.color);
+            if (px >= -p.lightradius && px <= lightMapW + p.lightradius && py >= -p.lightradius && py <= lightMapH + p.lightradius) {
+                drawColorTint(g2, px + 1, py + 1, p.lightradius + (int) (Math.random() * 4), p.color);
             }
         }
         for (VFXDraw v : playstate.vfxlist) {
@@ -193,13 +207,14 @@ public class Map {
                 }
             }
         }
-        // Vòng lặp tô màu ánh sáng dựa theo biến color cho Projectile
         for (Projectile proj : playstate.projectiles) {
-            if (!proj.active || proj.color == null) continue;
+            if (!proj.active || proj.color == null)
+                continue;
             int projX = ((int) (proj.x + proj.width / 2) - gp.cameraX) / LIGHT_SCALE;
             int projY = ((int) (proj.y + proj.height / 2) - gp.cameraY) / LIGHT_SCALE;
             int projRadius = Math.max(1, proj.lightradius / LIGHT_SCALE);
-            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius && projY <= lightMapH + projRadius) {
+            if (projX >= -projRadius && projX <= lightMapW + projRadius && projY >= -projRadius
+                    && projY <= lightMapH + projRadius) {
                 drawColorTint(g2, projX, projY, projRadius, proj.color);
             }
         }
@@ -207,12 +222,17 @@ public class Map {
 
         g2.dispose();
 
-        g.drawImage(Darkness, 0, 0, gp.width, gp.height, null);
+        Graphics2D gScreen = (Graphics2D) g;
+        gScreen.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        gScreen.drawImage(Darkness, 0, 0, gp.width, gp.height, null);
+        gScreen.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
     }
 
-    public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {}
+    public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {
+    }
 
-    public void drawColorTintAddition(Graphics2D g) {}
+    public void drawColorTintAddition(Graphics2D g) {
+    }
 
     public void drawParralax(Graphics g) {
         int screenWidth = gp.getWidth();
@@ -237,7 +257,23 @@ public class Map {
         }
     }
 
-    public void spawnMob() {}
+    public void spawnMob() {
+    }
 
-    public void update() {}
+    public void update() {
+        currentfireflytick++;
+        if (this.firefly == true && currentfireflytick >= fireflytick) {
+            double spawnx = gp.cameraX + (int) (Math.random() * (gp.width + 400)) - 200;
+            double spawny = gp.cameraY + (int) (Math.random() * (gp.height + 400)) - 200;
+            Particle p = new Particle(spawnx, spawny, 0, -Math.random() * 5, (int) Math.random() * 100 + 150,
+                    Color.YELLOW, gp);
+            p.gravity = false;
+            p.lightradius = 3 + (int)(Math.random()*5);
+            p.lit = true;
+            p.type = particletype.SPARK;
+            p.thermalType = ThermalType.FIREFLY;
+            playstate.particlelist.add(p);
+            currentfireflytick = 0;
+        }
+    }
 }

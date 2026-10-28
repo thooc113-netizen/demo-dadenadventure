@@ -40,7 +40,7 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
     BufferedImage baseDarkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
     BufferedImage lightMask;
     HashMap<Integer, BufferedImage> lightTintCache = new HashMap<>();
-    Map currentmap;
+    public Map currentmap;
 
     private static final Color AMBIENT_DARK = new Color(5, 8, 22, 160);
     private static final Color MOON_COLOR = new Color(245, 190, 130);
@@ -181,5 +181,6 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
             text.draw(g);
         }
     }
+    
 
 }

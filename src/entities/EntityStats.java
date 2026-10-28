@@ -73,6 +73,11 @@ public class EntityStats {
     // Utility Stats
     public double mobility = 1.0;
     public double expGain = 1.0;
+    public double unitBaseSoulEnergy = 100.0;
+    public double rawMaxSoulEnergy = 100.0;
+    public double soulEnergy = 100.0;
+    public double maxsoulEnergy = 100.0;
+    public double soulDecayRate = 0.015;
 
     public void recalculatePlayerRawStats() {
         int lv = Math.max(1, this.level) - 1;
@@ -82,6 +87,7 @@ public class EntityStats {
         this.rawBaseStamina     = this.unitBaseStamina + (lv * 4);
         this.rawBaseDamage      = this.unitBaseDamage + (lv * 3) + (int) Math.round(0.6 * Math.pow(lv, 1.15));
         this.rawBaseDefense     = this.unitBaseDefense + (lv * 2) + (int) Math.round(0.4 * Math.pow(lv, 1.12));
+        this.rawMaxSoulEnergy   = this.unitBaseSoulEnergy + (lv * 5);
     }
 
     public void updatePlayerStats(Playertest p) {
@@ -111,6 +117,7 @@ public class EntityStats {
 
         this.mobility        = this.rawMobility;
         this.expGain         = this.rawExpGain;
+        this.maxsoulEnergy   = this.rawMaxSoulEnergy;
 
         // Bước 3: Cộng toàn bộ chỉ số từ 8 ô Trang bị (nếu có)
         if (p != null && p.inventory != null) {
@@ -127,6 +134,7 @@ public class EntityStats {
 
             for (items.Equipment eq : equippedItems) {
                 if (eq != null) {
+                    eq.calculateStats();
                     // Chỉ số phẳng (Flat bonuses)
                     this.basedamage      += eq.finalatkBonus;
                     this.defense         += eq.finaldefBonus;
@@ -147,6 +155,7 @@ public class EntityStats {
                     this.blockSeverity   += eq.finalBlockSeverityBonus;
                     this.controlResist   += eq.finalControlResistBonus;
                     this.expGain         += eq.finalExpGainBonus;
+                    this.maxsoulEnergy   += eq.finalSoulEnergyBonus;
                 }
             }
         }
@@ -164,6 +173,7 @@ public class EntityStats {
         if (this.hp > this.basemaxhp) this.hp = this.basemaxhp;
         if (this.energyshield > this.maxenergyshield) this.energyshield = this.maxenergyshield;
         if (this.stamina > this.basestamina) this.stamina = this.basestamina;
+        if (this.soulEnergy > this.maxsoulEnergy) this.soulEnergy = this.maxsoulEnergy;
     }
 
     public void updateEquipmentStats(Playertest p) {

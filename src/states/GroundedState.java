@@ -10,6 +10,10 @@ public abstract class GroundedState extends State {
 
     @Override
     public void update() {
+        if(e.wantToRealeaseSoul() && ((Playertest)e).SoulReleased == false){
+            e.changeState(e.soulrelease);
+            return;
+        }
         if (e.wantToUseNo1Skill()) {
             e.changeState(e.necroblaster);
             return;

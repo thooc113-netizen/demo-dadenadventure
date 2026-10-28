@@ -5,6 +5,7 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -64,7 +65,7 @@ public class InventoryState extends GameState {
         this.player = player;
         if (gameFont1 == null || gameFont2 == null || gameFont3 == null) {
             try {
-                InputStream is1 = getClass().getResourceAsStream("/font/BreatheFire-65pg.ttf");
+                InputStream is1 = getClass().getResourceAsStream("/font/SVN-Determination-Sans.otf");
                 Font baseFont1 = Font.createFont(Font.TRUETYPE_FONT, is1);
                 gameFont1 = baseFont1.deriveFont(Font.PLAIN, 14f);
 
@@ -368,6 +369,8 @@ public class InventoryState extends GameState {
     @Override
     public void draw(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
         g2d.setColor(new Color(0, 0, 0, 18));
         g2d.fillRect(0, 0, gp.width, gp.height);

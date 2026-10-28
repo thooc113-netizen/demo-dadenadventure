@@ -8,6 +8,7 @@ import java.lang.foreign.PaddingLayout;
 import java.util.HashSet;
 
 import GameStates.PlayState;
+import entities.Particle.particletype;
 import main.*;
 import states.*;
 import tiles.TileManager;
@@ -77,7 +78,9 @@ public abstract class Entity {
     public NecroBlaster necroblaster;
     public LightBlast lightblaster;
     public DarkBlist darkblist;
+    public SoulRelease soulrelease;
     public int LastAtkTime;
+
     
 
     public boolean abletojump = true;
@@ -163,7 +166,7 @@ public abstract class Entity {
                     hit.vfxscale = 2;
                     ((PlayState) gp.smg.currentstate).vfxlist.add(hit);
 
-                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 15, this.fleshnotsolid);
+                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 45, this.fleshnotsolid);
                     hit.speed = 2;
                 }
             }
@@ -191,12 +194,12 @@ public abstract class Entity {
         for (int i = 0; i < ammount; i++) {
             double vx = (Math.random() - 0.5) * 6;
             if (isfacingleft) {
-                vx -= 4;
+                vx -= 1 + Math.random()*3;
             } else {
-                vx += 4;
+                vx += 1 + Math.random()*3;
             }
 
-            double vy = -((Math.random() * 12) - 2);
+            double vy = ((Math.random() * 8) - 4);
             int reallife = life + (int) (Math.random() * life);
             if (!fleshnotsolid) {
                 if (i % 4 == 0)
@@ -204,13 +207,16 @@ public abstract class Entity {
                 else if (i % 4 == 1)
                     color = java.awt.Color.YELLOW;
                 else if (i % 4 == 2)
-                    color = java.awt.Color.RED;
+                    color = java.awt.Color.ORANGE;
                 else if (i % 4 == 3)
                     color = java.awt.Color.white;
             } else {
                 color = java.awt.Color.RED;
             }
             Particle p = new Particle(x, y, vx, vy, reallife, color, gp);
+            p.collision = true;
+            p.gravity = false;
+            p.type = particletype.SPARK;
             ((PlayState) gp.smg.currentstate).particlelist.add(p);
         }
     }
@@ -464,6 +470,9 @@ public abstract class Entity {
     }
 
     public void isFacingLeft() {
+    }
+    public boolean wantToRealeaseSoul(){
+        return false;
     }
 
     public boolean isGrounded() {

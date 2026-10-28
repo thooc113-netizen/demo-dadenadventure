@@ -6,6 +6,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import GameStates.PlayState;
+import entities.Particle.ThermalType;
+import entities.Particle.particletype;
 import main.gamepanel;
 
 public class DarkBlister extends Projectile {
@@ -32,15 +34,20 @@ public class DarkBlister extends Projectile {
 
         if (active && gp.smg.currentstate instanceof PlayState) {
             PlayState ps = (PlayState) gp.smg.currentstate;
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < 3; i++) {
                 double px = this.x + this.width / 2 + (Math.random() * 30 - 15);
+                if(this.facingleft) px += 20;
+                else px -= 20;
                 double py = this.y + this.height / 2 + (Math.random() * 40 - 20);
                 double pvx = (facingleft ? 2 : -2) + (Math.random() * 2 - 1);
-                double pvy = (Math.random() * 4 - 2);
+                double pvy = (Math.random() * 8 - 4);
 
                 Color c = (i % 2 == 0) ? new Color(138, 43, 226) : new Color(45, 0, 80);
-                Particle p = new Particle(px, py, pvx, pvy, 30, c, gp);
+                Particle p = new Particle(px, py, pvx, pvy, 60+(int)(Math.random()*30), c, gp);
                 p.gravity = false;
+                p.collision = true;
+                p.type = particletype.SPARK;
+                p.thermalType = ThermalType.DARK_NECRO;
                 ps.particlelist.add(p);
             }
         }

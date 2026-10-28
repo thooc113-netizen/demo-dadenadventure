@@ -64,7 +64,6 @@ public class ItemDrop extends DropItem {
 
     @Override 
     public void draw(Graphics g){
-        g.drawImage(this.currentstate.getCurrentFrame() , this.x - gp.cameraX , this.y - gp.cameraY - this.collisionbox.height , 48 , 48 , null);
-        drawCollisionBox(g);    
+        g.drawImage(this.currentstate.getCurrentFrame() , this.x - gp.cameraX , this.y - gp.cameraY - this.collisionbox.height , 48 , 48 , null);    
     }
 }

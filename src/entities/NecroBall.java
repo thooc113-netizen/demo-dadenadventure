@@ -30,12 +30,13 @@ public class NecroBall extends Projectile {
                 double px = this.x + this.width / 2 + (Math.random() * 30 - 15);
                 double py = this.y + this.height / 2 + (Math.random() * 40 - 20);
                 double pvx = (facingleft ? 2 : -2) + (Math.random() * 2 - 1);
-                double pvy = (Math.random() * 4 - 2);
+                double pvy = (Math.random() * 4 - 1);
                 
                 
                 Color c = (i % 2 == 0) ? new Color(160, 32, 240) : Color.DARK_GRAY;
-                Particle p = new Particle(px, py, pvx, pvy, 30, c, gp);
+                Particle p = new Particle(px, py, pvx, pvy, 60, c, gp);
                 p.gravity = false;
+                p.collision = true;
                 ps.particlelist.add(p);
             }
         }

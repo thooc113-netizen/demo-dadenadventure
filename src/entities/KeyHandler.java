@@ -21,6 +21,7 @@ public class KeyHandler implements KeyListener {
     public gamepanel gp;
     public boolean sportify;
     public boolean esc;
+    public boolean wannaturnsoulon;
 
     public KeyHandler(gamepanel gp) {
         this.gp = gp;
@@ -35,9 +36,11 @@ public class KeyHandler implements KeyListener {
         if (gp.smg.currentstate instanceof GameStates.SpotifyState) {
             GameStates.SpotifyState spotify = (GameStates.SpotifyState) gp.smg.currentstate;
             spotify.handleTyping(code, keyChar);
+            if(code == KeyEvent.VK_SPACE) spotify.mp3Player.stop();
             if (code != KeyEvent.VK_ESCAPE)
                 return;
         }
+        
         if (n == KeyEvent.VK_SPACE) jump = true;
         if (n == KeyEvent.VK_A) moveleft = true;
         if (n == KeyEvent.VK_D) moveright = true;
@@ -52,6 +55,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_ESCAPE) esc = true;
         if (n == KeyEvent.VK_I) Skillno2 = true;
         if (n == KeyEvent.VK_O) Skillno3 = true;
+        if (n == KeyEvent.VK_R) wannaturnsoulon = true;
     }
 
     @Override
@@ -71,6 +75,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_ESCAPE) esc = false;
         if (n == KeyEvent.VK_I) Skillno2 = false;
         if (n == KeyEvent.VK_O) Skillno3 = false;
+        if (n == KeyEvent.VK_R) wannaturnsoulon = false;
     }
 
     @Override

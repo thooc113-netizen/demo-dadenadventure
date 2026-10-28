@@ -31,6 +31,16 @@ public class SoundURL {
           soundURL[17] = getClass().getResource("/sfx/fleshhit.wav");
           soundURL[18] = getClass().getResource("/sfx/coincollect.wav");
           soundURL[19] = getClass().getResource("/sfx/Necroball.wav");
+          soundURL[21] = getClass().getResource("/sfx/whoose.wav");
+          soundURL[20] = getClass().getResource("/sfx/soulcharge.wav");
+          soundURL[22] = getClass().getResource("/sfx/picksoulup.wav");
+          soundURL[23] = getClass().getResource("/sfx/energyinsert.wav");
+          soundURL[24] = getClass().getResource("/sfx/soulreturn.wav");
+          soundURL[25] = getClass().getResource("/sfx/energybell.wav");
+          soundURL[26] = getClass().getResource("/sfx/energycollect.wav");
+          soundURL[27] = getClass().getResource("/sfx/energycollapse.wav");
+
+
 
      }
 }

@@ -55,6 +55,7 @@ public class GetImageClass {
     private static BufferedImage[] lightBlasterHit;
     private static BufferedImage[] darkBlisterProjectile;
     private static BufferedImage[] darkVfx2;
+    private static BufferedImage[] playerHealing;
     
     public BufferedImage[] loadPlayerIdle() {
         if (playerIdle != null) return playerIdle;
@@ -1040,29 +1041,44 @@ public class GetImageClass {
                     int g = (pixel >> 8) & 0xff;
                     int b = pixel & 0xff;
 
+                    // Bí quyết: Trọng số màu (weight) phải nhân với Alpha (a).
+                    // Viền mờ sẽ nguội thành Đỏ/Cam, lõi đặc sẽ nóng thành Vàng/Trắng
                     int brightness = (r + g + b) / 3;
+                    int weight = (brightness * a) / 255;
 
-                    if (a == 0 || brightness < 15) {
+                    // Lọc bỏ các pixel quá mờ hoặc đen thui
+                    if (a == 0 || weight < 10) {
                         coloredImage.setRGB(x, y, 0x00000000); 
                         continue;
                     }
-                    int newR = 255; 
-                    int newG = 0;
-                    int newB = 0;
                     
-                    int newA = Math.min(255, brightness * 2);
+                    int newR = 0, newG = 0, newB = 0;
 
-                    if (brightness > 200) {
+                    // Phân tầng nhiệt độ dựa trên weight
+                    if (weight > 200) {
+                        // Lõi ngọn lửa (Trắng/Vàng chói)
+                        newR = 255;
                         newG = 255;
-                        newB = brightness;
-                    } else if (brightness > 100) {
-
-                        newG = (int) (120 + (brightness - 100) * 1.35); 
+                        newB = 150 + (weight - 200) * 2;
+                    } else if (weight > 130) {
+                        // Vàng cam
+                        newR = 255;
+                        newG = 140 + (int)((weight - 130) * 1.6);
+                        newB = 0;
+                    } else if (weight > 60) {
+                        // Cam đỏ
+                        newR = 200 + (int)((weight - 60) * 0.7);
+                        newG = 50 + (int)((weight - 60) * 1.2);
+                        newB = 0;
                     } else {
-
-                        newR = (int) (150 + brightness); 
-                        newG = (int) (brightness * 1.2); 
+                        // Đỏ tối ở viền ngoài cùng
+                        newR = 100 + (int)(weight * 1.6);
+                        newG = 10 + (int)(weight * 0.6);
+                        newB = 10;
                     }
+
+                    // Tăng cường Alpha một chút để lửa trông cháy rực rỡ hơn
+                    int newA = Math.min(255, (int)(a * 1.2));
 
                     newR = Math.min(255, Math.max(0, newR));
                     newG = Math.min(255, Math.max(0, newG));
@@ -1235,6 +1251,32 @@ public class GetImageClass {
             e.printStackTrace();
         }
         darkVfx2 = frames;
+        return frames;
+    }
+    public BufferedImage[] loadPlayerHealing() {
+        if (playerHealing != null) return playerHealing;
+
+        BufferedImage[] frames = new BufferedImage[18]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/platformer character pack_v1/healing/sprite sheets/healing_merged.png"));
+            
+            int framewidth = image.getWidth() / 3;
+            int frameheight = image.getHeight() / 6;
+            
+            int count = 0;
+            for (int i = 0; i < 6; i++) {
+                for (int j = 0; j < 3; j++) {   
+                    if (count < 18) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Lỗi khi load sprite sheet healing_merged.png!");
+            e.printStackTrace();
+        }
+        
+        playerHealing = frames;
         return frames;
     }
 }

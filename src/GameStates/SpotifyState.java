@@ -10,7 +10,7 @@ import java.awt.event.KeyEvent;
 import java.io.InputStream;
 import java.awt.Font;
 public class SpotifyState extends GameState {
-    private MP3Player mp3Player;
+    public MP3Player mp3Player;
     private MusicManager musicManager;
     private String searchInput = "";
     private int selectedIndex = 0;
