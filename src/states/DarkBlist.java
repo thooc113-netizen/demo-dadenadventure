@@ -25,7 +25,7 @@ public class DarkBlist extends State {
 
     @Override
     public void enter() {
-        e.staminaFunction(10);
+        this.staminaConsume = 10;
         if (e instanceof Playertest p && p.soul != null) {
             abletouse = p.soul.consumeAndLunge(12.0, 28, new java.awt.Color(165, 55, 255));
         }

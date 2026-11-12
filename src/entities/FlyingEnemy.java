@@ -100,9 +100,9 @@ public abstract class FlyingEnemy extends Entity {
     }
 
     @Override
-    public void takeDamage(int damage, Entity attacker) {
+    public void takeDamage(int damage, Entity attacker , boolean spark , boolean needvfx) {
         if (!active || stats.hp <= 0 || attacker == null || isDying()) return;
-        super.takeDamage(damage, attacker);
+        super.takeDamage(damage, attacker, spark, needvfx);
 
         if (stats.hp <= 0) {
             transitionState(FlyingState.FLY_TO_FALL);
@@ -224,7 +224,7 @@ public abstract class FlyingEnemy extends Entity {
         Playertest player = getPlayer();
         if (player == null || !player.active || player.collisionbox == null) return false;
         if (!attackHitbox.intersects(player.collisionbox)) return false;
-        player.takeDamage(DamageCal.dmgCalFunc(this, player), this);
+        player.takeDamage(DamageCal.dmgCalFunc(this, player), this , true , true);
         return true;
     }
 

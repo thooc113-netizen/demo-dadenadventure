@@ -18,6 +18,8 @@ public abstract class State {
     public double  slowness = 2;
     public boolean abletoshakehorizontally;
     public boolean abletoshakevertically;
+    public int staminaConsume = 0;
+    public GetImageClass imageloader = new GetImageClass();
     public BufferedImage[] hitvfx;
 
     public State(Entity e) {

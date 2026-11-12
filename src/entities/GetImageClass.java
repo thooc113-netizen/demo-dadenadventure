@@ -56,6 +56,12 @@ public class GetImageClass {
     private static BufferedImage[] darkBlisterProjectile;
     private static BufferedImage[] darkVfx2;
     private static BufferedImage[] playerHealing;
+    private static BufferedImage[] bloodfrenzytrigger;
+    private static BufferedImage[] shieldtrigger;
+    private static BufferedImage[] darkSpell02;
+    private static BufferedImage[] blacksmith;
+    private static BufferedImage[] chronusCycle;
+
     
     public BufferedImage[] loadPlayerIdle() {
         if (playerIdle != null) return playerIdle;
@@ -1256,17 +1262,17 @@ public class GetImageClass {
     public BufferedImage[] loadPlayerHealing() {
         if (playerHealing != null) return playerHealing;
 
-        BufferedImage[] frames = new BufferedImage[18]; 
+        BufferedImage[] frames = new BufferedImage[32]; 
         try {
             BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/platformer character pack_v1/healing/sprite sheets/healing_merged.png"));
             
-            int framewidth = image.getWidth() / 3;
-            int frameheight = image.getHeight() / 6;
+            int framewidth = image.getWidth() / 5;
+            int frameheight = image.getHeight() / 7;
             
             int count = 0;
-            for (int i = 0; i < 6; i++) {
-                for (int j = 0; j < 3; j++) {   
-                    if (count < 18) {
+            for (int i = 0; i < 7; i++) {
+                for (int j = 0; j < 5; j++) {   
+                    if (count < 32) {
                         frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
                     }
                 }
@@ -1279,4 +1285,159 @@ public class GetImageClass {
         playerHealing = frames;
         return frames;
     }
+
+
+    public BufferedImage[] loadBloodFrenzy() {
+        if (bloodfrenzytrigger != null) return bloodfrenzytrigger;
+
+        String path = "/VFX/KeyStoneTrigger/BloodFrenzyTrigger.png";
+        int totalFrames = 12;
+        BufferedImage[] frames = new BufferedImage[totalFrames];
+        try {
+            java.io.InputStream is = getClass().getResourceAsStream(path);
+            if (is == null) {
+                System.err.println("Không tìm thấy file: " + path);
+                return frames;
+            }
+            BufferedImage image = ImageIO.read(is);
+            int fw = image.getWidth() / totalFrames; // 768 / 16 = 48
+            int fh = image.getHeight();              // 64
+
+            for (int col = 0; col < totalFrames; col++) {
+                frames[col] = image.getSubimage(col * fw, 0, fw, fh);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        bloodfrenzytrigger = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadShieldTrigger() {
+        if (shieldtrigger != null) return shieldtrigger;   
+
+        BufferedImage[] frames = new BufferedImage[20]; 
+        try {
+            BufferedImage image = ImageIO.read(getClass().getResourceAsStream("/VFX/KeyStoneTrigger/ShieldTrigger.png"));
+            
+            int framewidth = image.getWidth() / 5;
+            int frameheight = image.getHeight() / 4;
+            
+            int count = 0;
+            for (int i = 0; i < 4; i++) {
+                for (int j = 0; j < 5; j++) {   
+                    if (count < 20) {
+                        frames[count++] = image.getSubimage(j * framewidth, i * frameheight, framewidth, frameheight);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("ngu");
+            e.printStackTrace();
+        }
+        
+        shieldtrigger = frames;
+        return frames;
+    }
+
+    public BufferedImage[] loadDarkSpell02() {
+    if (darkSpell02 != null) return darkSpell02;
+
+    String path = "/VFX/DarkBoost.png"; // <-- Thay đổi đường dẫn tài nguyên nếu cần
+    int totalFrames = 8;
+    BufferedImage[] frames = new BufferedImage[totalFrames];
+
+    try {
+        java.io.InputStream is = getClass().getResourceAsStream(path);
+        if (is == null) {
+            System.err.println("Không tìm thấy file: " + path);
+            return frames;
+        }
+
+        BufferedImage sheet = ImageIO.read(is);
+        int fw = sheet.getWidth() / totalFrames;
+        int fh = sheet.getHeight();
+
+        for (int i = 0; i < totalFrames; i++) {
+            frames[i] = sheet.getSubimage(i * fw, 0, fw, fh);
+        }
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+
+    darkSpell02 = frames;
+    return frames;
+}
+     
+    public BufferedImage[] loadBlacksmith() {
+    if (blacksmith != null) return blacksmith;
+
+    String path = "/NPC/blacksmith.png"; // Giữ nguyên đường dẫn của bạn
+    int totalCols = 4;
+    int totalRows = 5;
+    int totalFrames = 18;
+
+    BufferedImage[] frames = new BufferedImage[totalFrames];
+
+    try {
+        java.io.InputStream is = getClass().getResourceAsStream(path);
+        if (is == null) {
+            System.err.println("Không tìm thấy file: " + path);
+            return frames;
+        }
+
+        BufferedImage sheet = ImageIO.read(is);
+        int fw = sheet.getWidth() / totalCols;
+        int fh = sheet.getHeight() / totalRows;
+
+        int count = 0;
+        for (int row = 0; row < totalRows; row++) {
+            for (int col = 0; col < totalCols; col++) {
+                if (count < totalFrames) {
+                    frames[count++] = sheet.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        }
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+
+    blacksmith = frames;
+    return frames;
+}
+    public BufferedImage[] loadChronusCycle() {
+    if (chronusCycle != null) return chronusCycle;
+
+    String path = "/VFX/ChronusCycle.png"; // <-- Thay đổi đường dẫn và định dạng file cho đúng với project của bạn
+    int totalCols = 6;
+    int totalRows = 6;
+    int totalFrames = 34; // 5 hàng full (30) + 3 frame ở hàng cuối
+
+    BufferedImage[] frames = new BufferedImage[totalFrames];
+    try {
+        java.io.InputStream is = getClass().getResourceAsStream(path);
+        if (is == null) {
+            System.err.println("Không tìm thấy file: " + path);
+            return frames;
+        }
+
+        BufferedImage sheet = ImageIO.read(is);
+        int fw = sheet.getWidth() / totalCols;
+        int fh = sheet.getHeight() / totalRows;
+
+        int count = 0;
+        for (int row = 0; row < totalRows; row++) {
+            for (int col = 0; col < totalCols; col++) {
+                if (count < totalFrames) {
+                    frames[count++] = sheet.getSubimage(col * fw, row * fh, fw, fh);
+                }
+            }
+        }
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+
+    chronusCycle = frames;
+    return frames;
+}
 }

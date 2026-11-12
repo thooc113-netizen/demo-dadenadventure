@@ -1,6 +1,7 @@
 package main;
 
 import entities.*;
+import font.Fonts;
 import items.ItemRegistry;
 
 import javax.imageio.ImageIO;
@@ -35,6 +36,8 @@ public class gamepanel extends JPanel implements Runnable {
 
     public gamepanel() {
         preloadSounds();
+        Fonts f = new Fonts();
+        f.loadFonts();
         ItemRegistry.loadData();
         Currency.preloadImages();
         smg = new StateManager(this);
@@ -45,11 +48,11 @@ public class gamepanel extends JPanel implements Runnable {
         setFocusable(true);
         this.addMouseListener(mouseHandler);
         this.addMouseMotionListener(mouseHandler);
-        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 100;
-        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 100;
+        cameraX = ((PlayState) smg.playstate).player.x - (width / 2) + 100;
+        cameraY = ((PlayState) smg.playstate).player.y - (height / 5) * 3 - 100;
     }
 
-    public void paintComponent(Graphics g) {
+    public synchronized void paintComponent(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         super.paintComponent(g2d);
@@ -58,7 +61,7 @@ public class gamepanel extends JPanel implements Runnable {
 
     boolean isrunning = false;
 
-    public void update() {
+    public synchronized void update() {
         smg.update();
         if (smg.currentstate instanceof PlayState) {
             cameraShakeIntensity = ((PlayState) smg.currentstate).player.currentstate.shakeintensity;
@@ -113,14 +116,31 @@ public class gamepanel extends JPanel implements Runnable {
         double timePerFrame = 1000000000.0 / 60.0; // 60 FPS
         long lastTime = System.nanoTime();
         long currentTime;
+        int frames = 0;
+        long lastFPSCheck = System.nanoTime();
 
         while (true) {
             currentTime = System.nanoTime();
 
             if (currentTime - lastTime >= timePerFrame) {
+                
+                
                 update();
                 repaint();
                 lastTime = currentTime;
+                frames++;
+                long timePassedNanos = System.nanoTime() - lastFPSCheck;
+                
+                if (timePassedNanos >= 1000000000L) {
+                    
+                    double timePassedSeconds = timePassedNanos / 1000000000.0;
+                    double actualFPS = frames / timePassedSeconds;
+                    
+                    //System.out.printf("FPS: %.2f\n", actualFPS); 
+                    
+                    frames = 0;
+                    lastFPSCheck = System.nanoTime();
+                }
             } else {
                 long timeToSleep = (long) ((timePerFrame - (currentTime - lastTime)) / 1000000);
                 if (timeToSleep > 0) {

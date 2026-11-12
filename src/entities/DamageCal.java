@@ -46,6 +46,7 @@ public class DamageCal {
         }
 
         int finalDamage = (int) Math.round(mitigatedDamage * randomSpread);
+        
         return Math.max(1, finalDamage);
     }
 }

@@ -23,12 +23,12 @@ public class VFXDraw {
     public boolean abletochangedirection = false;
     public boolean followentity = false;
     public boolean enterfacingleft = true;
-    public int vfxscale =  1;
+    public double vfxscale =  1;
     public Rectangle hitbox;
     public Color color ;
     public int lightradius;
     
-    gamepanel gp;
+    protected gamepanel gp;
     public VFXDraw(int offsetx , int offsety ,int drawx, int drawy, BufferedImage[] vfxeffect ,Entity e ,gamepanel gp) {
         this.vfxeffect = vfxeffect;
         this.drawx = drawx;
@@ -63,25 +63,21 @@ public class VFXDraw {
     }
 
     public void draw(Graphics g) {
-        if (abletochangedirection == true) {
-            if (e.facingleft)
-                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX - offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
-                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
-                        null);
-            else
-                g.drawImage(vfxeffect[currentframe], drawx- gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale/vfxscale , drawy-gp.cameraY + offsety * e.scale,
-                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
-                        null);
-        } else {
-            if (enterfacingleft)
-                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX- offsetx * e.scale, drawy-gp.cameraY + offsety * e.scale,
-                        vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
-                        null);
-            else
-                g.drawImage(vfxeffect[currentframe], drawx - gp.cameraX + offsetx * e.scale + vfxeffect[currentframe].getWidth() * e.scale/vfxscale , drawy-gp.cameraY + offsety * e.scale/vfxscale,
-                        -vfxeffect[currentframe].getWidth() * e.scale/vfxscale, vfxeffect[currentframe].getHeight() * e.scale/vfxscale,
-                        null);
-        }
+    int width = (int) (vfxeffect[currentframe].getWidth() * e.scale / vfxscale);
+    int height = (int) (vfxeffect[currentframe].getHeight() * e.scale / vfxscale);
+    
+    int ox = (int) (offsetx * e.scale);
+    int oy = (int) (offsety * e.scale);
+    int y = drawy - gp.cameraY + oy;
 
+    boolean isFacingLeft = abletochangedirection ? e.facingleft : enterfacingleft;
+
+    if (isFacingLeft) {
+        int x = drawx - gp.cameraX - ox;
+        g.drawImage(vfxeffect[currentframe], x, y, width, height, null);
+    } else {
+        int x = drawx - gp.cameraX + ox + width;
+        g.drawImage(vfxeffect[currentframe], x, y, -width, height, null);
     }
+}
 }

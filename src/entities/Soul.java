@@ -46,12 +46,12 @@ public class Soul extends Particle {
     public int maxCoreSize = 24; // Kích thước lõi khi đầy 100% Soul Energy
     public int minCoreSize = 8; // Kích thước lõi khi cạn Soul Energy
     public float outerAuraScale = 2.6f; // Tỷ lệ bán kính lớp hào quang mờ ngoài cùng
-    public float midRingScale = 0.1f; // Tỷ lệ bán kính lớp năng lượng trung gian
+    public float midRingScale = 1.0f; // Tỷ lệ bán kính lớp năng lượng trung gian
     public float innerCoreScale = 0.90f; // Tỷ lệ bán kính nhân trắng đặc ở tâm
 
     public int trailLength = 15; // Độ dài vệt đuôi sao băng khi di chuyển nhanh
-    private final double[] trailX;
-    private final double[] trailY;
+    public final double[] trailX;
+    public final double[] trailY;
 
     public int maxLightRadius = 320; // Bán kính đục lỗ sáng tối đa trên Lightmap
     public int minLightRadius = 75; // Bán kính đục lỗ sáng tối thiểu khi cạn kiệt
@@ -63,7 +63,12 @@ public class Soul extends Particle {
     private int castTimer = 0;
     private Color castOverrideColor = null;
     private BufferedImage trailBuffer;
-
+    SoulAtk soulatk;
+    
+    public enum State{
+        NORMAL, LIGHTBARRET
+    }
+    State state;
     public Soul(Playertest owner, gamepanel gp) {
         super(owner.centerX, owner.centerY - 50, 0, 0, Integer.MAX_VALUE, new Color(100, 235, 255), gp);
         this.owner = owner;
@@ -71,6 +76,9 @@ public class Soul extends Particle {
         this.collision = false;
         this.lit = true;
         this.type = particletype.OVAL;
+        this.state = State.NORMAL;
+        this.absorbRadius = 30;
+        soulatk = new SoulAtk(this , owner);
 
         this.trailX = new double[trailLength];
         this.trailY = new double[trailLength];
@@ -99,6 +107,11 @@ public class Soul extends Particle {
     public void update() {
         if (owner == null)
             return;
+        updateCheckUsingSkill();
+        if(this.state == State.LIGHTBARRET){
+            soulatk.LightBarretUpdate();
+            return;
+        }
         if(owner.SoulReleased && owner.gp.keyHandler.wannaturnsoulon && owner.stats.soulEnergy > 0){
             owner.SoulReleased = false;
             owner.gp.keyHandler.wannaturnsoulon = false;
@@ -181,6 +194,7 @@ public class Soul extends Particle {
                     55 + (int) (Math.random() * 15), this.color, gp);
             ember.gravity = false;
             ember.lit = true;
+            ember.exception = true;
             ember.particlesize = 4;
             ember.type = particletype.SPARK;
             ps.particlelist.add(ember);
@@ -194,23 +208,30 @@ public class Soul extends Particle {
     }
      
     public void soulCollapse(){
-        int fragmentCount = Math.max(60 + (int)(Math.random()*12),  60);
+        int fragmentCount = Math.max(100 + (int)(Math.random()*12),  60);
         gp.playSound(27);
 
         for (int i = 0; i < fragmentCount; i++) {
             double angle = (Math.PI * 2 * i / fragmentCount) + (Math.random() - 0.5) * 0.4;
-            double burstSpeed = 12.0 + Math.random() * 17.5;
+            double burstSpeed = 5.0 + Math.random() * 25.5;
             double vx = Math.cos(angle) * burstSpeed;
-            double vy = Math.sin(angle) * burstSpeed - 1.5;
+            double vy = -Math.abs(Math.sin(angle) * burstSpeed - 1.5) - 5;
 
-            Particle frag = new Particle(this.x, this.y, vx, vy, 180, Color.WHITE, gp);
-            frag.gravity = true;
+            Particle frag = new Particle(this.x, this.y, vx, vy, 180+40, Color.WHITE, gp);
+            frag.gravity = false;
             frag.collision = true;
             frag.lit = true;
+            frag.collapse = true;
             frag.lightradius = 4 + (int) (Math.random() * 4);
             frag.particlesize = 2;
             frag.type = particletype.SPARK;
             ((PlayState)gp.smg.currentstate).particlelist.add(frag);
+        }
+    }
+    public void updateCheckUsingSkill(){
+        if(owner.gp.keyHandler.soulbarret){
+           state = State.LIGHTBARRET;
+           owner.gp.keyHandler.soulbarret = false;
         }
     }
 
@@ -269,15 +290,15 @@ public class Soul extends Particle {
         return true;
     }
     public void spawnSoulFragments(double spawnX, double spawnY,PlayState ps , double ammount){
-        int fragmentCount = Math.max(100 + (int)(Math.random()*12),  100);
+        int fragmentCount = Math.max(200 + (int)(Math.random()*12),  100);
         double totalEnergyToRestore = ammount;
         double energyPerFragment = totalEnergyToRestore / fragmentCount;
 
         for (int i = 0; i < fragmentCount; i++) {
             double angle = (Math.PI * 2 * i / fragmentCount) + (Math.random() - 0.5) * 0.4;
-            double burstSpeed = 12.0 + Math.random() * 27.5;
+            double burstSpeed = 13 + Math.random() * 37.5;
             double vx = Math.cos(angle) * burstSpeed;
-            double vy = Math.sin(angle) * burstSpeed - 1.5;
+            double vy = Math.sin(angle) * burstSpeed;
 
             Particle frag = new Particle(spawnX, spawnY, vx, vy, 1800, Color.WHITE, gp);
             frag.gravity = false;
@@ -292,7 +313,6 @@ public class Soul extends Particle {
             frag.homingStrength = 0.85 + Math.random() * 0.35;
             frag.vortexTangentFactor = (i % 2 == 0 ? 1 : -1) * (0.05 + Math.random() * 0.15);
             frag.soulValue = energyPerFragment;
-
             ps.particlelist.add(frag);
         }
     }
@@ -317,7 +337,7 @@ public class Soul extends Particle {
             frag.type = particletype.SPARK;
 
             frag.targetSoul = this;
-            frag.trailLength = 1;
+            frag.trailLength = 4;
             frag.burstPhaseTicks = 128 + (int) (Math.random() * 8);
             frag.homingStrength = 0.85 + Math.random() * 0.35;
             frag.vortexTangentFactor = (i % 2 == 0 ? 1 : -1) * (0.05 + Math.random() * 0.15);

@@ -37,7 +37,7 @@ public class DropItem extends Entity {
     }
 
     @Override
-    public void takeDamage(int dmg, Entity attacker) {}
+    public void takeDamage(int dmg, Entity attacker, boolean spark , boolean needvfx) {}
 
     @Override
     public void update() {

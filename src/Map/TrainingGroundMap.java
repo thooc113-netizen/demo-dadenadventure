@@ -8,6 +8,8 @@ import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 
 import GameStates.PlayState;
+import NPC.BlackSmith;
+import NPC.Npc;
 import entities.Bat;
 import entities.Dummy;
 import entities.GetImageClass;
@@ -27,25 +29,28 @@ public class TrainingGroundMap extends Map {
         super(playstate, gp);
         this.layer2mapcsv = "/Map/TrainingGround/Mid.csv";
         this.layer2maptileset = "/Map/TrainingGround/TX Tileset Ground.png";
+        this.layer1mapcsv = "/Map/TrainingGround/Props.csv";
         this.layer0mapcsv = "/Map/TrainingGround/Props.csv";
         this.layer0maptileset = "/Map/TrainingGround/TX Village Props.png";
         this.background = new BufferedImage[6];
-        flame = new VFXDraw(0, 0, 1560, 1180, img.loadFlameFx(), playstate.player, gp);
+        flame = new VFXDraw(0, 0, 2010, 1180, img.loadFlameFx(), playstate.player, gp);
         flame.loop = true;
         playstate.vfxlist.add(flame);
         this.firefly = true;
-        this.fireflytick = 10;
+        this.fireflytick = 20;
+        BlackSmith blacksmith = new BlackSmith(0 , 0 ,2319 , 1100+59 , playstate.player, gp );
+        playstate.vfxlist.add(blacksmith);
         loadBackGround();
     }
 
     @Override
     public void punchLightHoleAddition(Graphics2D g, BufferedImage Darkness) {
-        punchLightHole(g, (1560 - gp.cameraX) / LIGHT_SCALE, (1180 - gp.cameraY) / LIGHT_SCALE, 100);
+        punchLightHole(g, (2050 - gp.cameraX) / LIGHT_SCALE, (1180 - gp.cameraY) / LIGHT_SCALE, 100);
     }
 
     @Override
     public void drawColorTintAddition(Graphics2D g) {
-        drawColorTint(g, (1580 - gp.cameraX) / LIGHT_SCALE, (1200 - gp.cameraY) / LIGHT_SCALE, 100, Color.ORANGE);
+        drawColorTint(g, (2050 - gp.cameraX) / LIGHT_SCALE, (1200 - gp.cameraY) / LIGHT_SCALE, 100, Color.ORANGE);
     }
 
     @Override
@@ -67,6 +72,8 @@ public class TrainingGroundMap extends Map {
         playstate.enemyList.add(new Dummy(gp, 2000, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2200, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2500, 800, 200, 200));
+        playstate.enemyList.add(new Bat(gp ,2000, 800, 200, 200, 20 ));
+        //playstate.enemyList.add(new Rat(gp ,2000, 800, 200, 200, 20 ));
     }
 
     @Override
@@ -76,13 +83,13 @@ public class TrainingGroundMap extends Map {
         if (count == 10) {
             int ammount = (int) (Math.random() * 8);
             for (int i = 0; i < ammount; i++) {
-                Particle p = new Particle(1590 + (int) (Math.random() * 60 - 30),
+                Particle p = new Particle(2050 + (int) (Math.random() * 60 - 30),
                         1210 + (int) (Math.random() * 28 - 14), (int) (Math.random() * 8 - 4),
                         -(int) (Math.random() * 3) - 3, 60 + (int)((Math.random()*30)), Color.ORANGE, gp);
                 p.gravity = false;
                 p.lit = true;
                 p.type = particletype.SPARK;
-                p.particlesize = 12;
+                p.particlesize = 4;
                 p.thermalType = ThermalType.FIRE_SPARK;
                 p.lightradius = 3+(int)(Math.random()*3);
                 playstate.particlelist.add(p);

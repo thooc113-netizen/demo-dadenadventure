@@ -43,6 +43,11 @@ public class DodgeAtkNo1State extends GroundedState {
         e.gp.shakehorizontally = true;
         e.gp.shakevertically = true;
         e.gp.playSound(10);
+        VFXDraw darkboost = new VFXDraw(+40 , -85  , e.centerX , e.centerY ,imageloader.loadDarkSpell02() , e , e.gp );
+        darkboost.enterfacingleft = !e.facingleft;
+        if(e.facingleft) darkboost.offsetx = -200;
+        darkboost.speed = 5;
+        ((PlayState) e.gp.smg.currentstate).vfxlist.add(darkboost);
     }
 
     @Override

@@ -13,7 +13,7 @@ import main.*;
 import states.*;
 
 public class StatModifier {
-    StatType type;
+    public StatType type;
     Playertest p;
     Equipment e;
     public float baseRollValue;

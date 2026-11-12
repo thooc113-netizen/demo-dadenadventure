@@ -23,18 +23,20 @@ import entities.Currency.currencytype;
 import main.gamepanel;
 
 public class PlayState extends GameState {
-public CopyOnWriteArrayList<Entity> enemyList = new CopyOnWriteArrayList<>();
-public CopyOnWriteArrayList<DamageText> dmgtext = new CopyOnWriteArrayList<>();
-public CopyOnWriteArrayList<Particle> particlelist = new CopyOnWriteArrayList<>();
-public CopyOnWriteArrayList<Projectile> projectiles = new CopyOnWriteArrayList<>();
-public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
+    public ArrayList<Entity> enemyList = new ArrayList<>();
+    public ArrayList<DamageText> dmgtext = new ArrayList<>();
+    public ArrayList<Particle> particlelist = new ArrayList<>();
+    public ArrayList<Projectile> projectiles = new ArrayList<>();
+    public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
+    public ArrayList<VFXDraw> forevfx = new ArrayList<>();
     public int hitstopcounter;
     public DamageCal dmgcal;
     public TileManager tmg = new TileManager(this.gp);
-    public Playertest player = new Playertest(this.gp, 400, 500, 200, 200);
+    public Playertest player = new Playertest(this.gp, 400, 1120, 200, 200);
     private static final int LIGHT_SCALE = 4; // Giảm độ phân giải lightmap đi 4 lần (nhẹ hơn 16 lần)
     private final int lightMapW = gp.width / LIGHT_SCALE;
     private final int lightMapH = gp.height / LIGHT_SCALE;
+    public boolean timestop;
 
     BufferedImage Darkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
     BufferedImage baseDarkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
@@ -48,20 +50,35 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
 
     PlayState(gamepanel gp, StateManager smg) {
         super(smg, gp);
-        currentmap = new TrainingGroundMap(this , gp);
-        int nextindex = tmg.loadTilesetImage(currentmap.layer2maptileset , 0 , true );
-        nextindex = tmg.loadTilesetImage(currentmap.layer0maptileset , 256 , false);
-        tmg.loadLayerCSV(currentmap.layer0mapcsv , 0  ,256);
-        tmg.loadLayerCSV(currentmap.layer2mapcsv , 2 , 0);
+        currentmap = new TrainingGroundMap(this, gp);
+        int nextIndex = 0;
+        nextIndex = tmg.loadTilesetImage("/Map/TrainingGround/TX Tileset Ground.png", nextIndex, true);
+        nextIndex = tmg.loadTilesetImage("/Map/TrainingGround/TX Village Props.png", nextIndex, false);
+        nextIndex = tmg.loadTilesetImage("/Map/TrainingGround/fore.png", nextIndex, false);
+        // 2. NẠP 4 LAYER TỪ FILE .TMX (Gõ tên khớp 100% với bảng Layers trong Tiled)
+        String tmxPath = "/Map/TrainingGround/GAY.tmx"; // Đổi theo đường dẫn bạn lưu file .tmx
+        tmg.loadLayerFromTMX(tmxPath, "Tile Layer 1", 2); // Giả sử Layer 1 là mặt đất chính -> bắt buộc để vào số 2
+        tmg.loadLayerFromTMX(tmxPath, "Tile Layer 2", 3); // Đồ trang trí lớp sau -> để vào số 0
+        tmg.loadLayerFromTMX(tmxPath, "Tile Layer 3", 1); // Đồ trang trí lớp giữa -> để vào số 1
+        tmg.loadLayerFromTMX(tmxPath, "Tile Layer 4", 0); // Đồ trang trí lớp trước -> để vào số 3
 
         currentmap.spawnMob();
-
     }
 
-
-
     public void update() {
-        System.out.println(player.x + " "+  player.y);
+        if (timestop) {
+            player.update();
+            for (int i = 0; i < particlelist.size(); i++) {
+                Particle p = particlelist.get(i);
+                p.update();
+            }
+
+            return;
+        }
+        if (gp.mouseHandler.mouseClicked) {
+            System.out.println((gp.mouseHandler.mouseX + gp.cameraX) + " " + (gp.mouseHandler.mouseY + gp.cameraY));
+            gp.mouseHandler.mouseClicked = false;
+        }
         currentmap.update();
 
         if (gp.keyHandler.inventory) {
@@ -75,8 +92,6 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
 
         dmgtext.removeIf(text -> !text.active);
 
-        particlelist.removeIf(p -> p.life <= 0);
-
         for (int i = enemyList.size() - 1; i >= 0; i--) {
             Entity enemy = enemyList.get(i);
             enemy.update();
@@ -85,9 +100,13 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
                     int totaldmg = DamageCal.dmgCalFunc(player, enemy);
                     if (enemy.currentstate != enemy.deadstate && !player.hitlist.contains(enemy)
                             && !(enemy instanceof DropItem)) {
+
+                        player.psmng.notifyOnHitEnemy(enemy, Math.max(1, totaldmg), DamageCal.lastHitCrit);
+
                         player.hitlist.add(enemy);
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg,DamageCal.lastHitCrit , DamageCal.lastHitBlocked,  gp));
-                        enemy.takeDamage(totaldmg, player);
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
+                                DamageCal.lastHitBlocked, gp));
+                        enemy.takeDamage(totaldmg, player, true, true);
                         hitstopcounter = 0;
                     }
                 }
@@ -98,8 +117,9 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
                     if (player.currentstate != player.deadstate && !enemy.hitlist.contains(player)
                             && !(enemy instanceof DropItem)) {
                         enemy.hitlist.add(player);
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg,DamageCal.lastHitCrit , DamageCal.lastHitBlocked ,gp));
-                        player.takeDamage(totaldmg, enemy);
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
+                                DamageCal.lastHitBlocked, gp));
+                        player.takeDamage(totaldmg, enemy, true, true);
                         hitstopcounter = 0;
                     }
                 }
@@ -116,8 +136,9 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
                         continue;
                     if (p.hitbox.intersects(enemy.collisionbox)) {
                         int dmg = DamageCal.dmgCalFunc(player, enemy) * p.dmgmulti;
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg,DamageCal.lastHitCrit , DamageCal.lastHitBlocked, gp));
-                        enemy.takeDamage(dmg, player);
+                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, DamageCal.lastHitCrit,
+                                DamageCal.lastHitBlocked, gp));
+                        enemy.takeDamage(dmg, player, true, true);
                         p.onHit(enemy);
                         if (!p.active)
                             break;
@@ -126,8 +147,9 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
             } else if (p.canHit(player)) {
                 if (p.hitbox.intersects(player.collisionbox)) {
                     int dmg = DamageCal.dmgCalFunc(p.owner, player) * p.dmgmulti / 100;
-                    dmgtext.add(new DamageText(player.x, player.y - 100, dmg,DamageCal.lastHitCrit , DamageCal.lastHitBlocked, gp));
-                    player.takeDamage(dmg, p.owner);
+                    dmgtext.add(new DamageText(player.x, player.y - 100, dmg, DamageCal.lastHitCrit,
+                            DamageCal.lastHitBlocked, gp));
+                    player.takeDamage(dmg, p.owner, true, true);
                     p.onHit(player);
                 }
             }
@@ -142,15 +164,26 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
             } else {
                 vfxlist.get(i).update();
             }
+            if (smg.currentstate != this)
+                return;
+        }
+        for (int i = forevfx.size() - 1; i >= 0; i--) {
+            if (forevfx.get(i).isfinished == true) {
+                forevfx.remove(i);
+            } else {
+                forevfx.get(i).update();
+            }
         }
         // update text dmg
         for (DamageText text : dmgtext) {
             text.update();
         }
 
-        for (Particle p : particlelist) {
+        for (int i = 0; i < particlelist.size(); i++) {
+            Particle p = particlelist.get(i);
             p.update();
         }
+        particlelist.removeIf(p -> p.life <= 0);
         if (hitstopcounter == 0)
             player.update();
         else if (hitstopcounter > 0) {
@@ -161,26 +194,39 @@ public CopyOnWriteArrayList<VFXDraw> vfxlist = new CopyOnWriteArrayList<>();
 
     public void draw(Graphics g) {
         currentmap.drawParralax(g);
-        tmg.drawLayer(g , 0);
+
+        tmg.drawLayer(g, 0);
+        tmg.drawLayer(g, 1);
+
         for (Entity enemy : enemyList) {
             enemy.draw(g);
         }
-        tmg.drawLayer(g , 2);
+
+        // Vẽ lớp mặt đất chính
+        tmg.drawLayer(g, 2);
+
+        // Vẽ lớp trang trí phụ thêm
+        tmg.drawLayer(g, 3);
         currentmap.drawDynamicLight(g);
         for (VFXDraw vfx : vfxlist) {
             vfx.draw(g);
         }
         player.draw(g);
+        for (VFXDraw vfx : forevfx) {
+            vfx.draw(g);
+        }
+
         for (Projectile p : projectiles) {
             p.draw(g);
         }
-        for (Particle p : particlelist) {
+        for (int i = 0; i < particlelist.size(); i++) {
+            Particle p = particlelist.get(i);
             p.draw(g);
         }
-        for (DamageText text : dmgtext) {
+        for (int i = 0; i < dmgtext.size(); i++) {
+            DamageText text = dmgtext.get(i);
             text.draw(g);
         }
     }
-    
 
 }

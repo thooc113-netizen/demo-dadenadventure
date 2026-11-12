@@ -2,7 +2,6 @@ package entities;
 
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-
 import main.gamepanel;
 
 public class KeyHandler implements KeyListener {
@@ -14,14 +13,19 @@ public class KeyHandler implements KeyListener {
     protected boolean dash;
     protected boolean backdodge;
     protected boolean atk;
+    
     public boolean inventory;
     public boolean Skillno1;
     public boolean Skillno2;
     public boolean Skillno3;
-    public gamepanel gp;
     public boolean sportify;
     public boolean esc;
     public boolean wannaturnsoulon;
+    public boolean soulbarret;
+    public boolean interact;
+    public boolean menustate;   
+    
+    public gamepanel gp;
 
     public KeyHandler(gamepanel gp) {
         this.gp = gp;
@@ -32,6 +36,11 @@ public class KeyHandler implements KeyListener {
         int n = e.getKeyCode();
         int code = e.getKeyCode();
         char keyChar = e.getKeyChar();
+        
+        if (gp.smg.currentstate instanceof GameStates.MenuState) {
+            ((GameStates.MenuState) gp.smg.currentstate).handleKey(code);
+            return;
+        }
 
         if (gp.smg.currentstate instanceof GameStates.SpotifyState) {
             GameStates.SpotifyState spotify = (GameStates.SpotifyState) gp.smg.currentstate;
@@ -42,6 +51,7 @@ public class KeyHandler implements KeyListener {
         }
         
         if (n == KeyEvent.VK_SPACE) jump = true;
+        if (n == KeyEvent.VK_S) menustate = true;
         if (n == KeyEvent.VK_A) moveleft = true;
         if (n == KeyEvent.VK_D) moveright = true;
         if (n == KeyEvent.VK_SHIFT) run = true;
@@ -56,12 +66,16 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_I) Skillno2 = true;
         if (n == KeyEvent.VK_O) Skillno3 = true;
         if (n == KeyEvent.VK_R) wannaturnsoulon = true;
+        if (n == KeyEvent.VK_1) soulbarret = true;
+        if (n == KeyEvent.VK_E) interact = true;
     }
 
     @Override
     public void keyReleased(KeyEvent e) {
         int n = e.getKeyCode();
+        
         if (n == KeyEvent.VK_SPACE) jump = false;
+        if (n == KeyEvent.VK_S) menustate = false; 
         if (n == KeyEvent.VK_A) moveleft = false;
         if (n == KeyEvent.VK_D) moveright = false;
         if (n == KeyEvent.VK_SHIFT) run = false;
@@ -76,6 +90,8 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_I) Skillno2 = false;
         if (n == KeyEvent.VK_O) Skillno3 = false;
         if (n == KeyEvent.VK_R) wannaturnsoulon = false;
+        if (n == KeyEvent.VK_1) soulbarret = false;
+        if (n == KeyEvent.VK_E) interact = false;
     }
 
     @Override

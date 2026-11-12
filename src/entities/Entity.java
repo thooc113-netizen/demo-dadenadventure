@@ -120,16 +120,18 @@ public abstract class Entity {
             healthbar = new HealthBar(this, gp);
     }
 
-    public void staminaFunction(int n) {
-        if (this instanceof Playertest) {
-            this.stats.stamina -= n;
-            if (this.stats.stamina < 0) {
-                this.stats.stamina = 0;
+    public boolean staminaFunction(State nextState) {
+        if (this instanceof Playertest && nextState != null ) {
+            if (this.stats.stamina < nextState.staminaConsume) {
+                return false; 
             }
+            this.stats.stamina -= nextState.staminaConsume;
+            return true;
         }
+        return true; 
     }
 
-    public void takeDamage(int dmg, Entity attacker) {
+    public void takeDamage(int dmg, Entity attacker , boolean spark , boolean needhitvfx) {
         this.LastAtkTime = 0;
         this.stats.flashcounter = 4;
         this.gp.shaketimer = attacker.currentstate.shaketime;
@@ -160,14 +162,15 @@ public abstract class Entity {
                             - (attacker.hit_vfxFrames1[0].getHeight() * scale) / 4;
                     int centerX = (2 * collisionbox.x + collisionbox.width) / 2;
                     int centerY = (2 * collisionbox.y + collisionbox.height) / 2;
-
+                    if(needhitvfx){
                     VFXDraw hit = new VFXDraw(-10, 0, drawx, drawy, attacker.hit_vfxFrames1, this, gp);
                     hit.enterfacingleft = attacker.facingleft;
                     hit.vfxscale = 2;
-                    ((PlayState) gp.smg.currentstate).vfxlist.add(hit);
-
-                    generateSparkPartical(60, centerX, centerY, attacker.facingleft, 45, this.fleshnotsolid);
                     hit.speed = 2;
+                    ((PlayState) gp.smg.currentstate).vfxlist.add(hit);
+                    }
+                    if(spark)
+                    generateSparkPartical(30, centerX, centerY, attacker.facingleft, 45, this.fleshnotsolid);
                 }
             }
         }
@@ -213,6 +216,25 @@ public abstract class Entity {
             } else {
                 color = java.awt.Color.RED;
             }
+            Particle p = new Particle(x, y, vx, vy, reallife, color, gp);
+            p.collision = true;
+            p.gravity = false;
+            p.type = particletype.SPARK;
+            ((PlayState) gp.smg.currentstate).particlelist.add(p);
+        }
+    }
+    public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life,
+            boolean fleshnotsolid , Color color) {
+        for (int i = 0; i < ammount; i++) {
+            double vx = (Math.random() - 0.5) * 6;
+            if (isfacingleft) {
+                vx -= 1 + Math.random()*3;
+            } else {
+                vx += 1 + Math.random()*3;
+            }
+
+            double vy = ((Math.random() * 8) - 4);
+            int reallife = life + (int) (Math.random() * life);
             Particle p = new Particle(x, y, vx, vy, reallife, color, gp);
             p.collision = true;
             p.gravity = false;
@@ -299,6 +321,7 @@ public abstract class Entity {
     }
 
     public int checkHorizontalPrediction(int targetX) {
+        if(gp.smg.currentstate instanceof PlayState){
         TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
         int realTileSize = tm.tilesize;
 
@@ -320,6 +343,7 @@ public abstract class Entity {
                 return rightCol * realTileSize - this.width;
             }
         }
+    }
         return targetX;
     }
 
@@ -352,22 +376,24 @@ public abstract class Entity {
     }
 
     public void changeState(State newState) {
-        if (NeedStaminaCharge(newState) && this instanceof Playertest) {
+        if (!staminaFunction(newState)) {
             if (newState instanceof GroundedState && currentstate != idlestate) {
-                currentstate = idlestate;
-                return;
+                newState = idlestate;
             } else if (newState instanceof AirBorneState && currentstate != newState && currentstate != fallstate) {
-                currentstate = fallstate;
+                newState = fallstate;
+            } else {
                 return;
             }
-            return;
         }
         hitlist.clear();
         if (currentstate == newState && currentstate != hitstate)
             return;
+            
         if (currentstate != null)
             currentstate.exit();
+            
         currentstate = newState;
+        
         if (currentstate != null)
             currentstate.enter();
     }

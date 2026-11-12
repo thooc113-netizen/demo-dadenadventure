@@ -5,5 +5,8 @@
     ],
     "java.project.referencedLibraries": [
         "lib/jlayer-1.0.1.jar"
-    ]
+    ],
+    "java.project.explorer.showNonJavaResources": true,
+    "java.dependency.packagePresentation": "flat",
+    "java.dependency.syncWithFolderExplorer": true
 }

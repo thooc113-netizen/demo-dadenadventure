@@ -23,7 +23,7 @@ public class LightBlast extends State {
 
     @Override
     public void enter() {
-        e.staminaFunction(10); 
+        this.staminaConsume = 10;
         
         e.gp.shakehorizontally = false;
         e.gp.shakevertically = false;

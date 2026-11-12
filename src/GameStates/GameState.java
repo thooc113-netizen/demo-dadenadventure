@@ -3,6 +3,7 @@ import main.*;
 import states.*;
 
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 
 import entities.*;
 public abstract class GameState {
@@ -14,5 +15,5 @@ public abstract class GameState {
     }
     public void enter(){};
     public void update(){};
-    public void draw(Graphics g){};
+    public void draw(Graphics g){}
 }

@@ -1,9 +1,17 @@
 package entities;
 
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
+import GameStates.PlayState;
+import Skill.ActiveSkillManager;
+import Skill.PassiveSkillManager;
 import items.Inventory;
 import items.ItemRegistry;
 import main.gamepanel;
@@ -21,10 +29,50 @@ public class Playertest extends Entity {
     public Soul soul;
     public boolean SoulReleased;
     public double Soulaccumulate;
+    public ActiveSkillManager smng;
+    public PassiveSkillManager psmng;
+    public Color darkexpandcolor = new Color(10, 10, 10, 155);
+    public int expandradius;
+    public int expandphase;
+    public int squeezephase;
+    public int expandage;
+    public int maxexpandradius;
+    private static BufferedImage zaWarudoSphereCache;
+    private static final Color FROZEN_SPACE_TINT = new Color(15, 5, 30, 55);
+    private static final java.awt.BasicStroke RING_OUTER_STROKE = new java.awt.BasicStroke(6f);
+    private static final java.awt.BasicStroke RING_INNER_STROKE = new java.awt.BasicStroke(2f);
+    private static final Color RING_GOLD = new Color(255, 220, 90, 210);
+    private static final Color RING_CYAN = new Color(80, 255, 230, 190);
+
+    private static void initZaWarudoCache() {
+        if (zaWarudoSphereCache != null)
+            return;
+        int size = 256;
+        int half = size / 2;
+        zaWarudoSphereCache = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = zaWarudoSphereCache.createGraphics();
+        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+
+        float[] dist = { 0.0f, 0.72f, 0.88f, 0.95f, 1.0f };
+        Color[] colors = {
+                new Color(15, 5, 30, 120),
+                new Color(45, 10, 85, 165),
+                new Color(0, 230, 210, 210),
+                new Color(255, 215, 70, 240),
+                new Color(0, 0, 0, 0)
+        };
+        g2.setPaint(new RadialGradientPaint(half, half, half, dist, colors));
+        g2.fillOval(0, 0, size, size);
+        g2.dispose();
+    }
 
     public Playertest(gamepanel gp, int x, int y, int w, int h) {
         super(gp, x, y, w, h);
         GetImageClass imageLoader = new GetImageClass();
+        initZaWarudoCache();
+        this.expandphase = 10;
+        this.maxexpandradius = 1500;
+        this.expandradius = 1;
 
         BufferedImage[] playerIdleFrames = imageLoader.loadPlayerIdle();
         BufferedImage[] playerWalkFrames = imageLoader.loadPlayerWalk();
@@ -93,10 +141,12 @@ public class Playertest extends Entity {
         necroblaster = new NecroBlaster(this, imageLoader.loadNecroSwing(), imageLoader.loadNecroBlaster());
         lightblaster = new LightBlast(this, imageLoader.loadNecroSwing(), imageLoader.loadLightBlasterProjectile());
         darkblist = new DarkBlist(this, imageLoader.loadNecroSwing(), imageLoader.loadDarkBlisterProjectile());
-        soulrelease = new SoulRelease(this , imageLoader.loadPlayerHealing() );
+        soulrelease = new SoulRelease(this, imageLoader.loadPlayerHealing());
         hitstate.slowness = 2;
 
         inventory = new Inventory();
+        smng = new ActiveSkillManager(this);
+        psmng = new PassiveSkillManager(this);
         this.stats.maxsoulEnergy = 100;
         this.stats.soulEnergy = 60;
         this.soul = new Soul(this, gp);
@@ -110,7 +160,7 @@ public class Playertest extends Entity {
         showcollisionbox = false;
         showhitbox = false;
         this.stats.basemaxhp = 100;
-        this.stats.hp = this.stats.basemaxhp / 3;
+        this.stats.hp = this.stats.basemaxhp / 5;
         this.width = 100;
         this.height = 120;
         this.stats.basestamina = 100;
@@ -121,6 +171,8 @@ public class Playertest extends Entity {
         this.stats.critRate = 0.05;
         inventory.addItem(ItemRegistry.createItem(1, 100));
         inventory.addItem(ItemRegistry.createItem(2, 15));
+        inventory.addItem(ItemRegistry.createItem(43, 1));
+        inventory.addItem(ItemRegistry.createItem(52, 1));
         stats.updatePlayerStats(this);
         this.stats.haste = 2;
     }
@@ -137,8 +189,9 @@ public class Playertest extends Entity {
     }
 
     @Override
-    public void takeDamage(int dmg, Entity attacker) {
-        super.takeDamage(dmg, attacker);
+    public void takeDamage(int dmg, Entity attacker, boolean spark, boolean needvfx) {
+        super.takeDamage(dmg, attacker, spark, needvfx);
+        psmng.handleIncomingDamage(attacker, dmg);
 
         items.Equipment[] equippedItems = {
                 inventory.currentWeapon,
@@ -192,7 +245,8 @@ public class Playertest extends Entity {
     public boolean wantToDash() {
         return gp.keyHandler.dash;
     }
-    public boolean wantToRealeaseSoul(){
+
+    public boolean wantToRealeaseSoul() {
         return gp.keyHandler.wannaturnsoulon;
     }
 
@@ -213,6 +267,28 @@ public class Playertest extends Entity {
     @Override
     public void update() {
         super.update();
+        if (gp.smg.currentstate instanceof PlayState ps && ps.timestop) {
+            expandage++;
+            if (expandage <= expandphase) {
+                double t = (double) expandage / expandphase;
+                double easeOut = 1.0 - (1.0 - t) * (1.0 - t);
+                expandradius = (int) (easeOut * maxexpandradius);
+            } else if (expandage <= squeezephase) {
+                expandradius = maxexpandradius;
+            } else if (expandage <= 75) {
+                double t = (double) (expandage - squeezephase) / (75 - squeezephase);
+                expandradius = (int) ((1.0 - t * t) * maxexpandradius);
+            } else {
+                expandradius = 1;
+            }
+        } else {
+            expandage = 0;
+            if (expandradius > 1) {
+                expandradius -= 80;
+            }
+        }
+        expandradius = Math.max(1, expandradius);
+
         regencount++;
         if (soul != null) {
             soul.update();
@@ -224,6 +300,8 @@ public class Playertest extends Entity {
                 regencount = 0;
             }
         }
+        smng.update();
+        psmng.update();
     }
 
     @Override
@@ -243,6 +321,34 @@ public class Playertest extends Entity {
 
     @Override
     public void draw(Graphics g) {
+        Graphics2D g2d = (Graphics2D) g;
+        int screenX = centerX - gp.cameraX;
+        int screenY = centerY - gp.cameraY;
+
+        // 1. Phủ màu không gian ngưng đọng sau khi quả cầu đã sập vào tâm
+        if (gp.smg.currentstate instanceof PlayState ps && ps.timestop && expandage > expandphase) {
+            g2d.setColor(FROZEN_SPACE_TINT);
+            g2d.fillRect(0, 0, gp.width, gp.height);
+        }
+
+        if (expandradius > 1 && zaWarudoSphereCache != null) {
+            int diameter = expandradius * 2;
+            g2d.drawImage(zaWarudoSphereCache, screenX - expandradius, screenY - expandradius, diameter, diameter,
+                    null);
+
+            java.awt.Stroke oldStroke = g2d.getStroke();
+            g2d.setStroke(RING_OUTER_STROKE);
+            g2d.setColor(RING_GOLD);
+            int rippleRadius = (int) (expandradius * 0.85);
+            g2d.drawOval(screenX - rippleRadius, screenY - rippleRadius, rippleRadius * 2, rippleRadius * 2);
+
+            g2d.setStroke(RING_INNER_STROKE);
+            g2d.setColor(RING_CYAN);
+            int innerRipple = (int) (expandradius * 0.65);
+            g2d.drawOval(screenX - innerRipple, screenY - innerRipple, innerRipple * 2, innerRipple * 2);
+            g2d.setStroke(oldStroke);
+        }
+
         super.draw(g);
         if (soul != null) {
             soul.draw(g);

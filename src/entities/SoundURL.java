@@ -38,7 +38,8 @@ public class SoundURL {
           soundURL[24] = getClass().getResource("/sfx/soulreturn.wav");
           soundURL[25] = getClass().getResource("/sfx/energybell.wav");
           soundURL[26] = getClass().getResource("/sfx/energycollect.wav");
-          soundURL[27] = getClass().getResource("/sfx/energycollapse.wav");
+          soundURL[27] = getClass().getResource("/sfx/soulcollapse.wav");
+          soundURL[28] = getClass().getResource("/sfx/LightShoot.wav");
 
 
 
