@@ -19,7 +19,6 @@ public class InventoryState extends GameState {
     private final Playertest player;
     private final UITheme theme;
 
-    // 3 thành phần con đã được đóng gói riêng biệt
     private final EquipmentPanel equipmentPanel;
     private final ActiveSkillPanel activeSkillPanel;
     private final PassiveSkillPanel passiveSkillPanel;
@@ -27,10 +26,9 @@ public class InventoryState extends GameState {
     private int mx, my;
     private boolean antidoubleclick = false;
 
-    // 3 nút chuyển Tab trên cùng (GIỮ NGUYÊN TỌA ĐỘ 100%)
-    private final Rectangle tabEquipRect   = new Rectangle(85, 78-50, 175+60, 36+20);
-    private final Rectangle tabActiveRect  = new Rectangle(275+100+60+40, 78-50, 175+60, 36+20);
-    private final Rectangle tabPassiveRect = new Rectangle(465+200+120+80, 78-50, 175+60, 36+20);
+    private final Rectangle tabEquipRect   = new Rectangle(130, 36, 235, 50);
+    private final Rectangle tabActiveRect  = new Rectangle(522, 36, 235, 50);
+    private final Rectangle tabPassiveRect = new Rectangle(915, 36, 235, 50);
 
     public InventoryState(StateManager sm, gamepanel gp, Playertest player) {
         super(sm, gp);
@@ -44,7 +42,6 @@ public class InventoryState extends GameState {
 
     @Override
     public void update() {
-        // 1. Phần chung: Thoát bằng phím B & cập nhật chuột
         if (gp.keyHandler.inventory) {
             gp.keyHandler.inventory = false;
             smg.changeState(smg.playstate);
@@ -53,7 +50,6 @@ public class InventoryState extends GameState {
         mx = gp.mouseHandler.mouseX;
         my = gp.mouseHandler.mouseY;
 
-        // 2. Phần riêng: Update theo từng Enum State
         if (state == InventoryTabState.EQUIPMENT) {
             equipmentPanel.update(mx, my);
         } else if (state == InventoryTabState.ACTIVE_SKILL) {
@@ -62,7 +58,6 @@ public class InventoryState extends GameState {
             passiveSkillPanel.update(mx, my);
         }
 
-        // 3. Trigger chuột chung
         if (gp.mouseHandler.mouseClicked && gp.mouseHandler.mouseClicked != antidoubleclick) {
             handleMouseClick(mx, my);
         }
@@ -70,7 +65,6 @@ public class InventoryState extends GameState {
     }
 
     private void handleMouseClick(int mx, int my) {
-        // Kiểm tra chuyển Tab trước
         if (tabEquipRect.contains(mx, my)) {
             state = InventoryTabState.EQUIPMENT;
             gp.playSound(18);
@@ -87,7 +81,6 @@ public class InventoryState extends GameState {
             return;
         }
 
-        // Chuyển tiếp sự kiện Click cho đúng Panel đang mở
         if (state == InventoryTabState.EQUIPMENT) {
             equipmentPanel.handleMouseClick(mx, my);
         } else if (state == InventoryTabState.ACTIVE_SKILL) {
@@ -103,16 +96,14 @@ public class InventoryState extends GameState {
         g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 1. Phần chung: Vẽ nền mờ, khung chính và thanh Tab
         g2d.setColor(new Color(0, 0, 0, 18));
         g2d.fillRect(0, 0, gp.width, gp.height);
         if (state != InventoryTabState.PASSIVE_SKILL && theme.panelBg != null) {
             g2d.drawImage(theme.panelBg, 0, 0, gp.width, gp.height, null);
         }
 
-        // Chèn ảnh button 9-slice vào 3 nút Tab (đang chọn dùng btnRedWide nổi bật, chưa chọn dùng btnDarkWide)
         BufferedImage activeBtnImg = (theme.btnRedWide != null) ? theme.btnRedWide : theme.button1;
-        BufferedImage idleBtnImg   = (theme.btnDarkWide != null) ? theme.btnDarkWide : theme.button1;
+        BufferedImage idleBtnImg   = (theme.button1 != null) ? theme.button1 : theme.btnDarkWide;
 
         drawTabButton(g2d, tabEquipRect, "EQUIPMENT", state == InventoryTabState.EQUIPMENT,
                 state == InventoryTabState.EQUIPMENT ? activeBtnImg : idleBtnImg);
@@ -121,7 +112,6 @@ public class InventoryState extends GameState {
         drawTabButton(g2d, tabPassiveRect, "PASSIVE SKILL", state == InventoryTabState.PASSIVE_SKILL,
                 state == InventoryTabState.PASSIVE_SKILL ? activeBtnImg : idleBtnImg);
 
-        // 2. Phần riêng: Draw theo từng Enum State
         if (state == InventoryTabState.EQUIPMENT) {
             equipmentPanel.draw(g2d, mx, my);
         } else if (state == InventoryTabState.ACTIVE_SKILL) {

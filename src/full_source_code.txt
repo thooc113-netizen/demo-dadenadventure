@@ -26,9 +26,9 @@ public class ActiveSkillPanel {
     private final int LIST_START_X;
     private final Rectangle upgradeBtnRect = new Rectangle(130, 580, 370, 44);
     private final Rectangle[] loadoutRects = {
-        new Rectangle(125, 215, 88, 88),
-        new Rectangle(250, 215, 88, 88),
-        new Rectangle(375, 215, 88, 88)
+            new Rectangle(125, 215, 88, 88),
+            new Rectangle(250, 215, 88, 88),
+            new Rectangle(375, 215, 88, 88)
     };
 
     public ActiveSkillPanel(Playertest player, gamepanel gp, UITheme theme) {
@@ -97,15 +97,15 @@ public class ActiveSkillPanel {
                 110, 160, new Color(100, 235, 255), 4);
 
         // Vẽ 3 ô phím tắt U, I, O bằng khung slot viền đồng
-        String[] keys = {"Slot 1 [U]", "Slot 2 [I]", "Slot 3 [O]"};
+        String[] keys = { "Slot 1 [U]", "Slot 2 [I]", "Slot 3 [O]" };
         for (int s = 0; s < 3; s++) {
             Rectangle r = loadoutRects[s];
             ActiveSkill eq = player.smng.equippedSlots[s];
             BufferedImage slotImg = (hoverEquippedSlot == s && theme.bsSlotSelected != null)
                     ? theme.bsSlotSelected
                     : (eq != null
-                        ? (theme.bsSlotGold != null ? theme.bsSlotGold : theme.slotEpic)
-                        : (theme.bsSlotNormal != null ? theme.bsSlotNormal : theme.slotBlank));
+                            ? (theme.bsSlotGold != null ? theme.bsSlotGold : theme.slotEpic)
+                            : (theme.bsSlotNormal != null ? theme.bsSlotNormal : theme.slotBlank));
 
             if (slotImg != null) {
                 g2d.drawImage(slotImg, r.x, r.y, r.width, r.height, null);
@@ -141,6 +141,13 @@ public class ActiveSkillPanel {
             theme.drawStylizedText(g2d, String.format("• Damage: %.0f%%  |  Stamina: %d  |  Soul: %d",
                     sel.getCurrentDmgMulti() * 100f, sel.getCurrentStaminaCost(), sel.soulCost),
                     129, 465, new Color(110, 240, 130), 1);
+            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+            theme.drawStylizedText(g2d, String.format("• DMG: %.0f%%  |  Pierce: %d  |  CD: %.1fs",
+                    sel.getCurrentDmgMulti() * 100f, sel.getCurrentPierce(), sel.getEffectiveCooldown(player) / 60f),
+                    129, 450, new Color(110, 240, 130), 1);
+            theme.drawStylizedText(g2d, String.format("• Cost: %d Stamina  |  %d Soul",
+                    sel.getCurrentStaminaCost(), sel.getCurrentSoulCost()),
+                    129, 480, new Color(135, 215, 255), 1);
 
             if (!isMax) {
                 theme.drawStylizedText(g2d, "Required Points: " + req + " SP", 129, 500,
@@ -151,7 +158,8 @@ public class ActiveSkillPanel {
             BufferedImage upgBtnImg = isMax
                     ? theme.btnDarkWide
                     : (canPay ? (sel.isUnlocked ? theme.btnAmber : theme.btnGreen) : theme.btnRedWide);
-            String btnTxt = isMax ? "MAX RANK" : (!sel.isUnlocked ? "UNLOCK (" + req + " SP)" : "UPGRADE (" + req + " SP)");
+            String btnTxt = isMax ? "MAX RANK"
+                    : (!sel.isUnlocked ? "UNLOCK (" + req + " SP)" : "UPGRADE (" + req + " SP)");
             theme.draw9SliceButton(g2d, upgradeBtnRect, btnTxt, upgBtnImg, btnHov, Color.WHITE, 14f, 2);
         }
 
@@ -185,10 +193,12 @@ public class ActiveSkillPanel {
             }
 
             g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 21f));
-            theme.drawStylizedText(g2d, sk.name, ix + 80, card.y + 36, sk.isUnlocked ? sk.themeColor : Color.LIGHT_GRAY, 4);
+            theme.drawStylizedText(g2d, sk.name, ix + 80, card.y + 36, sk.isUnlocked ? sk.themeColor : Color.LIGHT_GRAY,
+                    4);
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 14f));
-            String st = sk.isUnlocked ? ("Rank " + sk.rank + "/" + sk.maxRank) : ("Locked • Cost: " + sk.unlockCost + " SP");
+            String st = sk.isUnlocked ? ("Rank " + sk.rank + "/" + sk.maxRank)
+                    : ("Locked • Cost: " + sk.unlockCost + " SP");
             theme.drawStylizedText(g2d, st, ix + 80, card.y + 64,
                     sk.isUnlocked ? new Color(110, 240, 130) : new Color(255, 185, 100), 1);
         }
@@ -763,6 +773,453 @@ public abstract class GameState {
 
 
 ========================================
+FILE: GameStates/GemSocketPanel.java
+========================================
+package GameStates;
+
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+
+import entities.Playertest;
+import items.Equipment;
+import items.Equipment.GemSlot;
+import items.Gem;
+import items.Item;
+import main.gamepanel;
+
+public class GemSocketPanel {
+
+    private static final int LEFT_BOX_X = 85,   LEFT_BOX_Y = 90,  LEFT_BOX_W = 600, LEFT_BOX_H = 536;
+    private static final int RIGHT_BOX_X = 705, RIGHT_BOX_Y = 90, RIGHT_BOX_W = 490, RIGHT_BOX_H = 536;
+
+    private static final int EQUIP_START_X = 112, EQUIP_START_Y = 164, EQUIP_COLS = 8, EQUIP_SLOT_SZ = 56, EQUIP_GAP = 64;
+    private static final int GEM_START_X   = 112, GEM_START_Y   = 346, GEM_COLS   = 8, GEM_SLOT_SZ   = 56, GEM_GAP   = 64;
+
+    private final Playertest player;
+    private final gamepanel gp;
+    private final UITheme theme;
+    private final JeweryState parent;
+
+    private Equipment selectedEquip = null;
+    private Gem selectedGem = null;
+    private int selectedSlotIndex = 0;
+
+    private String statusMessage = "1. Pick Gear  ->  2. Pick Slot (#1-#5)  ->  3. Unlock / Socket";
+    private Color statusColor = new Color(215, 220, 235);
+
+    private final Rectangle[] socketSlotRects = new Rectangle[Equipment.MAX_GEM_SLOTS];
+    private final Rectangle btnUnlockSlot;
+    private final Rectangle btnSocketGem;
+    private final Rectangle btnUnsocketGem;
+    private final Rectangle btnInfuseBase;
+
+    public GemSocketPanel(Playertest player, gamepanel gp, UITheme theme, JeweryState parent) {
+        this.player = player;
+        this.gp = gp;
+        this.theme = theme;
+        this.parent = parent;
+
+        int rx = RIGHT_BOX_X + 25;
+        for (int i = 0; i < Equipment.MAX_GEM_SLOTS; i++) {
+            socketSlotRects[i] = new Rectangle(rx + i * 88, 242, 76, 76);
+        }
+
+        btnUnlockSlot  = new Rectangle(rx, 394, 212, 42);
+        btnSocketGem   = new Rectangle(rx + 224, 394, 212, 42);
+        btnUnsocketGem = new Rectangle(rx, 446, 212, 42);
+        btnInfuseBase  = new Rectangle(rx + 224, 446, 212, 42);
+    }
+
+    public void onEnter() {
+        if (selectedEquip == null) {
+            List<Equipment> eqs = getAllEquips();
+            if (!eqs.isEmpty()) selectedEquip = eqs.get(0);
+        }
+    }
+
+    public void update(int mx, int my) {
+    }
+
+    private List<Equipment> getAllEquips() {
+        List<Equipment> list = new ArrayList<>();
+        Equipment[] equipped = {
+            player.inventory.currentWeapon, player.inventory.currentArmor,
+            player.inventory.currentHelmet, player.inventory.currentShield,
+            player.inventory.currentGloves, player.inventory.currentBoots,
+            player.inventory.currentRing, player.inventory.currentArtifact
+        };
+        for (Equipment e : equipped) {
+            if (e != null) list.add(e);
+        }
+        for (Item it : player.inventory.items) {
+            if (it instanceof Equipment eq) list.add(eq);
+        }
+        return list;
+    }
+
+    private List<Gem> getBagGems() {
+        List<Gem> list = new ArrayList<>();
+        for (Item it : player.inventory.items) {
+            if (it instanceof Gem g && g.count > 0) list.add(g);
+        }
+        return list;
+    }
+
+    public void handleMouseClick(int mx, int my) {
+        // 1. Click Equipment Grid
+        List<Equipment> equips = getAllEquips();
+        for (int i = 0; i < equips.size() && i < 16; i++) {
+            int sx = EQUIP_START_X + (i % EQUIP_COLS) * EQUIP_GAP;
+            int sy = EQUIP_START_Y + (i / EQUIP_COLS) * (EQUIP_GAP + 10);
+            Rectangle r = new Rectangle(sx, sy, EQUIP_SLOT_SZ, EQUIP_SLOT_SZ);
+            if (r.contains(mx, my)) {
+                selectedEquip = equips.get(i);
+                selectedSlotIndex = 0;
+                statusMessage = "Selected " + selectedEquip.name + ". Choose a Gem Slot (#1-#5).";
+                statusColor = new Color(185, 225, 255);
+                gp.playSound(18);
+                return;
+            }
+        }
+
+        // 2. Click Gem Bag Grid
+        List<Gem> gems = getBagGems();
+        for (int i = 0; i < gems.size() && i < 32; i++) {
+            int sx = GEM_START_X + (i % GEM_COLS) * GEM_GAP;
+            int sy = GEM_START_Y + (i / GEM_COLS) * GEM_GAP;
+            Rectangle r = new Rectangle(sx, sy, GEM_SLOT_SZ, GEM_SLOT_SZ);
+            if (r.contains(mx, my)) {
+                selectedGem = gems.get(i);
+                statusMessage = "Gem Ready: " + selectedGem.name + " (" + selectedGem.getFormattedBonus() + ")";
+                statusColor = theme.getRarityColor(selectedGem.rarestatus.rare);
+                gp.playSound(18);
+                return;
+            }
+        }
+
+        if (selectedEquip == null) return;
+
+        // 3. Click one of the 5 Gem Slots
+        for (int i = 0; i < Equipment.MAX_GEM_SLOTS; i++) {
+            if (socketSlotRects[i].contains(mx, my)) {
+                selectedSlotIndex = i;
+                GemSlot slot = selectedEquip.gemSlots[i];
+                if (!slot.unlocked) {
+                    statusMessage = "Slot #" + (i + 1) + " is LOCKED. Click UNLOCK SLOT to open it.";
+                    statusColor = new Color(255, 210, 110);
+                } else if (slot.gem != null) {
+                    statusMessage = "Slot #" + (i + 1) + " holds " + slot.gem.name + " (" + slot.gem.getFormattedBonus() + ").";
+                    statusColor = new Color(140, 240, 175);
+                } else {
+                    statusMessage = "Slot #" + (i + 1) + " is EMPTY. Pick a Gem & click SOCKET GEM.";
+                    statusColor = new Color(185, 225, 255);
+                }
+                gp.playSound(18);
+                return;
+            }
+        }
+
+        // 4. Action Buttons
+        if (btnUnlockSlot.contains(mx, my)) {
+            if (selectedEquip.unlockGemSlot(selectedSlotIndex, player.inventory)) {
+                gp.playSound(25);
+                statusMessage = "Unlocked Slot #" + (selectedSlotIndex + 1) + " on " + selectedEquip.name + "!";
+                statusColor = new Color(110, 255, 140);
+            } else {
+                gp.playSound(16);
+                statusMessage = "Cannot unlock Slot #" + (selectedSlotIndex + 1) + " (check previous slot / cost).";
+                statusColor = new Color(255, 95, 95);
+            }
+            return;
+        }
+
+        if (btnSocketGem.contains(mx, my)) {
+            if (selectedGem == null) {
+                statusMessage = "Select a Gem from your Gem Bag first!";
+                statusColor = new Color(255, 215, 100);
+                gp.playSound(16);
+                return;
+            }
+            if (selectedEquip.socketGem(selectedSlotIndex, selectedGem, player.inventory)) {
+                player.stats.updatePlayerStats(player);
+                if (selectedGem.count <= 0) selectedGem = null;
+                gp.playSound(25);
+                statusMessage = "Socketed Gem into Slot #" + (selectedSlotIndex + 1) + "! Stats updated.";
+                statusColor = new Color(110, 255, 140);
+            } else {
+                gp.playSound(16);
+                statusMessage = "Slot #" + (selectedSlotIndex + 1) + " must be unlocked first!";
+                statusColor = new Color(255, 95, 95);
+            }
+            return;
+        }
+
+        if (btnUnsocketGem.contains(mx, my)) {
+            if (selectedEquip.unsocketGem(selectedSlotIndex, player.inventory)) {
+                player.stats.updatePlayerStats(player);
+                gp.playSound(18);
+                statusMessage = "Returned Gem from Slot #" + (selectedSlotIndex + 1) + " to your bag.";
+                statusColor = new Color(130, 225, 255);
+            } else {
+                gp.playSound(16);
+                statusMessage = "Slot #" + (selectedSlotIndex + 1) + " has no Gem to remove.";
+                statusColor = new Color(255, 215, 100);
+            }
+            return;
+        }
+
+        if (btnInfuseBase.contains(mx, my)) {
+            if (selectedGem == null) {
+                statusMessage = "Select a Gem to infuse directly into Base Stats!";
+                statusColor = new Color(255, 215, 100);
+                gp.playSound(16);
+                return;
+            }
+            String bonusTxt = selectedGem.getFormattedBonus();
+            selectedEquip.addGemToBaseStats(selectedGem);
+            selectedGem.count--;
+            if (selectedGem.count <= 0) {
+                player.inventory.removeItem(selectedGem);
+                selectedGem = null;
+            }
+            player.stats.updatePlayerStats(player);
+            gp.playSound(25);
+            statusMessage = "Infused " + bonusTxt + " permanently into " + selectedEquip.name + "!";
+            statusColor = new Color(220, 155, 255);
+        }
+    }
+
+    public void draw(Graphics2D g2d, int mx, int my) {
+        // =====================================================================
+        // LEFT PANEL: EQUIPMENT + GEM BAG
+        // =====================================================================
+        drawTitledSectionBox(g2d, LEFT_BOX_X, LEFT_BOX_Y, LEFT_BOX_W, LEFT_BOX_H, "1. CHOOSE EQUIPMENT & GEM");
+
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        theme.drawStylizedText(g2d, "Your Equipment (Dots = Unlocked / Socketed Slots):",
+                EQUIP_START_X, 154, new Color(255, 220, 115), 1);
+
+        List<Equipment> equips = getAllEquips();
+        for (int i = 0; i < 16; i++) {
+            int sx = EQUIP_START_X + (i % EQUIP_COLS) * EQUIP_GAP;
+            int sy = EQUIP_START_Y + (i / EQUIP_COLS) * (EQUIP_GAP + 10);
+            Rectangle r = new Rectangle(sx, sy, EQUIP_SLOT_SZ, EQUIP_SLOT_SZ);
+            Equipment eq = (i < equips.size()) ? equips.get(i) : null;
+            RepairSalvagePanel.drawEquipSlot(g2d, theme, r, eq, eq != null && eq == selectedEquip, r.contains(mx, my), false);
+
+            if (eq != null && eq.gemSlots != null) {
+                for (int s = 0; s < Equipment.MAX_GEM_SLOTS; s++) {
+                    int dx = sx + 7 + s * 9;
+                    int dy = sy + EQUIP_SLOT_SZ + 3;
+                    GemSlot gs = eq.gemSlots[s];
+                    if (gs != null && gs.gem != null) {
+                        g2d.setColor(new Color(185, 110, 255));
+                    } else if (gs != null && gs.unlocked) {
+                        g2d.setColor(new Color(120, 225, 255));
+                    } else {
+                        g2d.setColor(new Color(70, 74, 90));
+                    }
+                    g2d.fillOval(dx, dy, 6, 6);
+                }
+            }
+        }
+
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        theme.drawStylizedText(g2d, "Gem Bag (Click a Gem to Socket or Infuse):",
+                GEM_START_X, 334, new Color(205, 165, 255), 1);
+
+        List<Gem> gems = getBagGems();
+        for (int i = 0; i < 32; i++) {
+            int sx = GEM_START_X + (i % GEM_COLS) * GEM_GAP;
+            int sy = GEM_START_Y + (i / GEM_COLS) * GEM_GAP;
+            Rectangle r = new Rectangle(sx, sy, GEM_SLOT_SZ, GEM_SLOT_SZ);
+            Gem gItem = (i < gems.size()) ? gems.get(i) : null;
+
+            BufferedImage slotBg = (gItem != null && gItem == selectedGem && theme.bsSlotSelected != null)
+                    ? theme.bsSlotSelected
+                    : (r.contains(mx, my) && gItem != null && theme.bsSlotGold != null ? theme.bsSlotGold : theme.bsSlotNormal);
+            if (slotBg != null) {
+                g2d.drawImage(slotBg, r.x, r.y, r.width, r.height, null);
+            }
+            if (gItem != null) {
+                theme.drawItemInSlot(g2d, gItem, r.x + 2, r.y + 2, GEM_SLOT_SZ - 4);
+            }
+        }
+
+        // =====================================================================
+        // RIGHT PANEL: GEMCRAFTING WORKBENCH
+        // =====================================================================
+        drawTitledSectionBox(g2d, RIGHT_BOX_X, RIGHT_BOX_Y, RIGHT_BOX_W, RIGHT_BOX_H, "2. GEMCRAFTING WORKBENCH");
+        int rx = RIGHT_BOX_X + 25;
+
+        if (selectedEquip != null) {
+            BufferedImage ped = (parent.jewelerPedestal != null) ? parent.jewelerPedestal : theme.forgePedestal;
+            if (ped != null) g2d.drawImage(ped, rx, 142, 74, 74, null);
+            if (selectedEquip.image != null) g2d.drawImage(selectedEquip.image, rx + 17, 159, 40, 40, null);
+
+            int infoX = rx + 88;
+            g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 21f));
+            theme.drawStylizedText(g2d, selectedEquip.name, infoX, 168,
+                    theme.getRarityColor(selectedEquip.rarestatus.rare), 4);
+
+            g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
+            theme.drawStylizedText(g2d, String.format("Lv.%d  |  Gear Score: %d  |  Rarity: %s",
+                    selectedEquip.level, selectedEquip.gearScore, selectedEquip.rarestatus.rare.name()),
+                    infoX, 192, new Color(210, 215, 225), 1);
+
+            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
+            theme.drawStylizedText(g2d, "Select a Gem Socket (#1 - #5):", rx, 232, new Color(185, 220, 255), 1);
+
+            for (int i = 0; i < Equipment.MAX_GEM_SLOTS; i++) {
+                Rectangle sr = socketSlotRects[i];
+                GemSlot slot = selectedEquip.gemSlots[i];
+                boolean isSel = (i == selectedSlotIndex);
+                boolean isHov = sr.contains(mx, my);
+
+                BufferedImage frame = (parent.gemSocketSlotImg != null) ? parent.gemSocketSlotImg : theme.bsSlotNormal;
+                if (frame != null) g2d.drawImage(frame, sr.x, sr.y, sr.width, sr.height, null);
+
+                if (!slot.unlocked) {
+                    g2d.setColor(new Color(8, 10, 16, 170));
+                    g2d.fillRoundRect(sr.x + 6, sr.y + 6, sr.width - 12, sr.height - 12, 8, 8);
+                    g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 11f));
+                    FontMetrics fm = g2d.getFontMetrics();
+                    String lk = "LOCK";
+                    theme.drawStylizedText(g2d, lk, sr.x + (sr.width - fm.stringWidth(lk)) / 2,
+                            sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2 + 2,
+                            new Color(165, 170, 185), 1);
+                } else if (slot.gem != null && slot.gem.image != null) {
+                    g2d.drawImage(slot.gem.image, sr.x + 14, sr.y + 14, sr.width - 28, sr.height - 28, null);
+                } else {
+                    g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 20f));
+                    FontMetrics fm = g2d.getFontMetrics();
+                    theme.drawStylizedText(g2d, "+", sr.x + (sr.width - fm.stringWidth("+")) / 2,
+                            sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2,
+                            new Color(120, 225, 255, 190), 1);
+                }
+
+                if (isSel || isHov) {
+                    g2d.setColor(isSel ? new Color(255, 220, 90) : new Color(190, 160, 255, 180));
+                    g2d.setStroke(new BasicStroke(isSel ? 2.2f : 1.4f));
+                    g2d.drawRoundRect(sr.x + 1, sr.y + 1, sr.width - 2, sr.height - 2, 8, 8);
+                    g2d.setStroke(new BasicStroke(1f));
+                }
+
+                g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 11f));
+                theme.drawStylizedText(g2d, "#" + (i + 1), sr.x + 7, sr.y + 16, new Color(235, 235, 245), 2);
+            }
+
+            GemSlot activeSlot = selectedEquip.gemSlots[selectedSlotIndex];
+            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+            if (!activeSlot.unlocked) {
+                int coinCost = selectedEquip.getUnlockSlotCoinCost(selectedSlotIndex);
+                int matId = selectedEquip.getUnlockSlotMaterialId(selectedSlotIndex);
+                int matNeed = selectedEquip.getUnlockSlotMaterialCount(selectedSlotIndex);
+                String costLine = (matId == -1)
+                        ? String.format("Unlock Slot #%d Cost: %d Coin", selectedSlotIndex + 1, coinCost)
+                        : String.format("Unlock Slot #%d Cost: %d Coin + %dx %s",
+                                selectedSlotIndex + 1, coinCost, matNeed, getMaterialShortName(matId));
+                boolean canPay = selectedEquip.canUnlockGemSlot(selectedSlotIndex, player.inventory);
+                theme.drawStylizedText(g2d, costLine, rx, 346,
+                        canPay ? new Color(125, 245, 165) : new Color(255, 120, 110), 1);
+            } else if (activeSlot.gem != null) {
+                theme.drawStylizedText(g2d,
+                        "Socketed: " + activeSlot.gem.name + " (" + activeSlot.gem.getFormattedBonus() + ")",
+                        rx, 346, theme.getRarityColor(activeSlot.gem.rarestatus.rare), 1);
+            } else {
+                theme.drawStylizedText(g2d, "Slot #" + (selectedSlotIndex + 1) + " is ready for a Gem.",
+                        rx, 346, new Color(145, 235, 255), 1);
+            }
+
+            if (selectedGem != null) {
+                g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
+                theme.drawStylizedText(g2d,
+                        "Chosen Gem: " + selectedGem.name + " (" + selectedGem.getFormattedBonus() + ")",
+                        rx, 372, new Color(225, 180, 255), 1);
+            } else {
+                g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
+                theme.drawStylizedText(g2d, "Tip: Pick a Gem on the left to Socket or Infuse into Base Stats.",
+                        rx, 372, new Color(175, 180, 195), 1);
+            }
+        }
+
+        // 4 Action Buttons centered cleanly with fontTitle
+        drawTitleButton(g2d, btnUnlockSlot,  "UNLOCK SLOT", mx, my, theme.btnAmber, new Color(255, 245, 175));
+        drawTitleButton(g2d, btnSocketGem,   "SOCKET GEM",  mx, my, theme.btnGreen, Color.WHITE);
+        drawTitleButton(g2d, btnUnsocketGem, "UNSOCKET",    mx, my, theme.btnRed, Color.WHITE);
+        drawTitleButton(g2d, btnInfuseBase,  "INFUSE BASE", mx, my,
+                theme.btnRedWide != null ? theme.btnRedWide : theme.btnDarkWide, new Color(235, 190, 255));
+
+        // Status Banner with overflow protection + Jeweler Workbench Prop
+        if (theme.btnDarkWide != null) {
+            theme.draw9Slice(g2d, theme.btnDarkWide, rx, 502, 436, 34, 8);
+        }
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
+        String fittedStatus = fitText(g2d, statusMessage, 408);
+        int sw = g2d.getFontMetrics().stringWidth(fittedStatus);
+        theme.drawStylizedText(g2d, fittedStatus, rx + (436 - sw) / 2, 523, statusColor, 1);
+
+        BufferedImage bench = (parent.jewelerWorkbench != null) ? parent.jewelerWorkbench : theme.anvilImg;
+        if (bench != null) {
+            int bw = 104;
+            int bh = (int) Math.round(bw * (bench.getHeight() / (double) bench.getWidth()));
+            g2d.drawImage(bench, rx + (436 - bw) / 2, 540, bw, Math.min(76, bh), null);
+        }
+    }
+
+    private void drawTitledSectionBox(Graphics2D g2d, int x, int y, int w, int h, String title) {
+        if (theme.sectionBoxBg != null) {
+            theme.draw9Slice(g2d, theme.sectionBoxBg, x, y, w, h, 38);
+        }
+        int hx = x + 22, hy = y + 14, hw = w - 44, hh = 32;
+        if (theme.btnDarkWide != null) {
+            theme.draw9Slice(g2d, theme.btnDarkWide, hx, hy, hw, hh, 8);
+        }
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
+        FontMetrics fm = g2d.getFontMetrics();
+        int tw = fm.stringWidth(title);
+        int ty = hy + (hh + fm.getAscent() - fm.getDescent()) / 2 - 1;
+        theme.drawStylizedText(g2d, title, hx + (hw - tw) / 2, ty, new Color(235, 195, 255), 4);
+    }
+
+    private void drawTitleButton(Graphics2D g2d, Rectangle r, String text, int mx, int my,
+                                 BufferedImage btnImg, Color textColor) {
+        boolean hover = r.contains(mx, my);
+        theme.draw9SliceButton(g2d, r, "", btnImg, hover, textColor, 14f, 2);
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 16f));
+        FontMetrics fm = g2d.getFontMetrics();
+        int tw = fm.stringWidth(text);
+        int tx = r.x + (r.width - tw) / 2;
+        int ty = r.y + (r.height + fm.getAscent() - fm.getDescent()) / 2 - 1;
+        theme.drawStylizedText(g2d, text, tx, ty, textColor, 4);
+    }
+
+    private String fitText(Graphics2D g2d, String text, int maxWidth) {
+        if (text == null) return "";
+        FontMetrics fm = g2d.getFontMetrics();
+        if (fm.stringWidth(text) <= maxWidth) return text;
+        String ellipsis = "...";
+        int len = text.length();
+        while (len > 0 && fm.stringWidth(text.substring(0, len) + ellipsis) > maxWidth) {
+            len--;
+        }
+        return text.substring(0, Math.max(0, len)) + ellipsis;
+    }
+
+    private String getMaterialShortName(int matId) {
+        return switch (matId) {
+            case 53 -> "Iron Scrap";
+            case 54 -> "Enhance Stone";
+            case 55 -> "Magic Dust";
+            case 57 -> "Soul Core";
+            default -> "Material";
+        };
+    }
+}
+
+========================================
 FILE: GameStates/InventoryState.java
 ========================================
 package GameStates;
@@ -1140,6 +1597,392 @@ public class ItemTooltip {
         if (mod.mobility > 0)        return String.format("Mobility: +%.1f%%", mod.mobility * 100);
         if (mod.expGain > 0)         return String.format("EXP Gain: +%.1f%%", mod.expGain * 100);
         return "";
+    }
+}
+
+========================================
+FILE: GameStates/JeweryState.java
+========================================
+package GameStates;
+
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import javax.imageio.ImageIO;
+
+import entities.Playertest;
+import main.gamepanel;
+
+public class JeweryState extends GameState {
+
+    public enum JeweryTabState {
+        SOCKET_GEM
+    }
+
+    public JeweryTabState state = JeweryTabState.SOCKET_GEM;
+
+    private final Playertest player;
+    private final UITheme theme;
+    private final GemSocketPanel gemSocketPanel;
+
+    // 4 custom Jeweler UI assets (jewery_image_1..4.png)
+    public BufferedImage jewelerFrameBg;
+    public BufferedImage jewelerPedestal;
+    public BufferedImage jewelerWorkbench;
+    public BufferedImage gemSocketSlotImg;
+
+    private int mx, my;
+    private boolean antidoubleclick = false;
+
+    // Shifted inward to clear the ornate left corner crystal of jewelerFrameBg
+    private final Rectangle tabSocketRect = new Rectangle(124, 56, 236, 48);
+
+    public JeweryState(StateManager sm, gamepanel gp) {
+        this(sm, gp, ((PlayState) sm.playstate).player);
+    }
+
+    public JeweryState(StateManager sm, gamepanel gp, Playertest player) {
+        super(sm, gp);
+        this.player = player;
+        this.theme = new UITheme();
+        loadJewelerAssets();
+        this.gemSocketPanel = new GemSocketPanel(player, gp, theme, this);
+    }
+
+    private void loadJewelerAssets() {
+        jewelerFrameBg   = loadAsset("jewery_image_1.png");
+        jewelerPedestal  = loadAsset("jewery_image_2.png");
+        jewelerWorkbench = loadAsset("jewery_image_3.png");
+        gemSocketSlotImg = loadAsset("jewery_image_4.png");
+    }
+
+    private BufferedImage loadAsset(String fileName) {
+        String[] paths = {
+            "/jewery_image/" + fileName,
+            "/UI/jewery_image/" + fileName,
+            "/Inventory/" + fileName,
+            "/" + fileName
+        };
+        for (String p : paths) {
+            try (InputStream is = getClass().getResourceAsStream(p)) {
+                if (is != null) {
+                    return ImageIO.read(is);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void enter() {
+        gemSocketPanel.onEnter();
+    }
+
+    @Override
+    public void update() {
+        if (gp.keyHandler.esc || gp.keyHandler.inventory) {
+            gp.keyHandler.esc = false;
+            gp.keyHandler.inventory = false;
+            smg.changeState(smg.playstate);
+            return;
+        }
+
+        mx = gp.mouseHandler.mouseX;
+        my = gp.mouseHandler.mouseY;
+
+        if (state == JeweryTabState.SOCKET_GEM) {
+            gemSocketPanel.update(mx, my);
+        }
+
+        if (gp.mouseHandler.mouseClicked && gp.mouseHandler.mouseClicked != antidoubleclick) {
+            handleMouseClick(mx, my);
+        }
+        antidoubleclick = gp.mouseHandler.mouseClicked;
+    }
+
+    private void handleMouseClick(int mx, int my) {
+        if (tabSocketRect.contains(mx, my)) {
+            state = JeweryTabState.SOCKET_GEM;
+            gp.playSound(18);
+            return;
+        }
+
+        if (state == JeweryTabState.SOCKET_GEM) {
+            gemSocketPanel.handleMouseClick(mx, my);
+        }
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        if (smg.playstate != null) {
+            smg.playstate.draw(g);
+        }
+
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+        // 1. Dark backdrop + BlackSmith-style header strip
+        g2d.setColor(new Color(10, 12, 20, 242));
+        g2d.fillRect(0, 0, gp.width, gp.height);
+
+        if (theme.panelBg != null) {
+            Shape oldClip = g2d.getClip();
+            g2d.setClip(0, 0, gp.width, 86);
+            g2d.drawImage(theme.panelBg, 0, 0, gp.width, gp.height, null);
+            g2d.setClip(oldClip);
+        }
+
+        // 2. Custom Jeweler outer gothic frame (jewery_image_1.png)
+        if (jewelerFrameBg != null) {
+            g2d.drawImage(jewelerFrameBg, 0, 0, gp.width, gp.height, null);
+        }
+
+        // 3. Top Tab Bar (fontTitle centered cleanly inside tab button)
+        BufferedImage activeTabImg = (theme.btnRedWide != null) ? theme.btnRedWide : theme.button1;
+        drawTabButton(g2d, tabSocketRect, "GEM SOCKETING", state == JeweryTabState.SOCKET_GEM, activeTabImg);
+
+        // NPC Subtitle shifted inward so it never touches the right corner ornament
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 22f));
+        String npcTitle = "ELARA THE GEMCRAFTER";
+        int titleW = g2d.getFontMetrics().stringWidth(npcTitle);
+        theme.drawStylizedText(g2d, npcTitle, gp.width - titleW - 124-30, 77, new Color(205, 165, 255), 4);
+
+        // 4. Active Panel
+        if (state == JeweryTabState.SOCKET_GEM) {
+            gemSocketPanel.draw(g2d, mx, my);
+        }
+
+        // 5. Shared Resource Footer (lifted above bottom frame border)
+        drawResourceFooter(g2d);
+    }
+
+    private void drawTabButton(Graphics2D g2d, Rectangle rect, String text, boolean active, BufferedImage slot) {
+        boolean hovered = rect.contains(mx, my);
+        Color textColor = active ? new Color(255, 235, 130) : (hovered ? Color.WHITE : new Color(205, 210, 220));
+        if (slot != null) {
+            theme.draw9Slice(g2d, slot, rect.x, rect.y, rect.width, rect.height, 8);
+        }
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
+        FontMetrics fm = g2d.getFontMetrics();
+        int tw = fm.stringWidth(text);
+        int tx = rect.x + (rect.width - tw) / 2;
+        int ty = rect.y + (rect.height + fm.getAscent() - fm.getDescent()) / 2 - 1;
+        theme.drawStylizedText(g2d, text, tx, ty, textColor, 4);
+    }
+
+    private void drawResourceFooter(Graphics2D g2d) {
+        int barX = 115;
+        int barY = 636;
+        int barW = gp.width - 230;
+        int barH = 42;
+
+        if (theme.btnDarkWide != null) {
+            theme.draw9Slice(g2d, theme.btnDarkWide, barX, barY, barW, barH, 10);
+        } else {
+            g2d.setColor(new Color(18, 20, 30, 235));
+            g2d.fillRoundRect(barX, barY, barW, barH, 8, 8);
+        }
+
+        BufferedImage[] icons = {
+            theme.iconCoin,
+            theme.iconGem,
+            theme.iconIronScrap,
+            theme.iconEnhanceStone,
+            theme.iconMagicDust,
+            theme.iconLockCrystal,
+            theme.iconSoulCore
+        };
+        String[] labels = {
+            "COIN: " + player.inventory.coin,
+            "GEM: " + player.inventory.gem,
+            "SCRAP: " + player.inventory.getMaterialCount(53),
+            "STONE: " + player.inventory.getMaterialCount(54),
+            "DUST: " + player.inventory.getMaterialCount(55),
+            "CRYSTAL: " + player.inventory.getMaterialCount(56),
+            "CORE: " + player.inventory.getMaterialCount(57)
+        };
+        Color[] colors = {
+            new Color(255, 225, 95),
+            new Color(115, 200, 255),
+            new Color(215, 220, 230),
+            new Color(255, 195, 110),
+            new Color(220, 140, 255),
+            new Color(110, 240, 240),
+            new Color(255, 130, 105)
+        };
+
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
+        int step = (barW - 36) / labels.length;
+        int startX = barX + 20;
+        int textY = barY + 25;
+
+        for (int i = 0; i < labels.length; i++) {
+            int itemX = startX + i * step;
+            if (icons[i] != null) {
+                g2d.drawImage(icons[i], itemX, barY + 10, 22, 22, null);
+                theme.drawStylizedText(g2d, labels[i], itemX + 26, textY, colors[i], 1);
+            } else {
+                theme.drawStylizedText(g2d, labels[i], itemX, textY, colors[i], 1);
+            }
+        }
+    }
+}
+
+========================================
+FILE: GameStates/MenuState.java
+========================================
+package GameStates;
+
+import main.gamepanel;
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.event.KeyEvent;
+import java.io.InputStream;
+
+public class MenuState extends GameState {
+
+    private final String[] mainOptions = { "PLAY", "SETTINGS", "MUSIC", "QUIT" };
+    private int selected = 0;
+
+    private boolean inSettings = false;
+    private int settingsSelected = 0;
+    public int volume = 70;
+    public boolean showFPS = false;
+    public boolean screenShake = true;
+
+    private Font titleFont;
+    private Font itemFont;
+    private int tick = 0;
+
+    public MenuState(StateManager smg, gamepanel gp) {
+        super(smg, gp);
+        try {
+            InputStream is = getClass().getResourceAsStream("/font/upheavtt.ttf");
+            Font base = Font.createFont(Font.TRUETYPE_FONT, is);
+            titleFont = base.deriveFont(Font.PLAIN, 96f);
+            itemFont = base.deriveFont(Font.PLAIN, 40f);
+        } catch (Exception e) {
+            titleFont = new Font("Monospaced", Font.BOLD, 96);
+            itemFont = new Font("Monospaced", Font.BOLD, 40);
+        }
+    }
+
+    @Override
+    public void enter() {
+        inSettings = false;
+    }
+
+    @Override
+    public void update() {
+        tick++;
+    }
+
+    public void handleKey(int code) {
+        boolean up = code == KeyEvent.VK_W || code == KeyEvent.VK_UP;
+        boolean down = code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN;
+        boolean left = code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT;
+        boolean right = code == KeyEvent.VK_D || code == KeyEvent.VK_RIGHT;
+        boolean confirm = code == KeyEvent.VK_ENTER || code == KeyEvent.VK_SPACE;
+        boolean back = code == KeyEvent.VK_ESCAPE;
+
+        if (inSettings) {
+            String[] opts = settingsOptions();
+            if (up) settingsSelected = (settingsSelected - 1 + opts.length) % opts.length;
+            if (down) settingsSelected = (settingsSelected + 1) % opts.length;
+            switch (settingsSelected) {
+                case 0: // volume
+                    if (left) volume = Math.max(0, volume - 10);
+                    if (right) volume = Math.min(100, volume + 10);
+                    break;
+                case 1:
+                    if (confirm || left || right) showFPS = !showFPS;
+                    break;
+                case 2:
+                    if (confirm || left || right) screenShake = !screenShake;
+                    break;
+                case 3: // inventory
+                    if (confirm) smg.changeState(smg.inventoryState);
+                    break;
+                case 4:
+                    if (confirm) inSettings = false;
+                    break;
+            }
+            if (back) inSettings = false;
+            return;
+        }
+
+        if (up) selected = (selected - 1 + mainOptions.length) % mainOptions.length;
+        if (down) selected = (selected + 1) % mainOptions.length;
+        if (confirm) {
+            switch (selected) {
+                case 0: smg.changeState(smg.playstate); break;
+                case 1: inSettings = true; settingsSelected = 0; break;
+                case 2: smg.changeState(smg.spotifyState); break;
+                case 3: System.exit(0); break;
+            }
+        }
+    }
+
+    private String[] settingsOptions() {
+        return new String[] {
+            "VOLUME  < " + volume + " >",
+            "SHOW FPS  " + (showFPS ? "ON" : "OFF"),
+            "SCREEN SHAKE  " + (screenShake ? "ON" : "OFF"),
+            "INVENTORY",
+            "BACK"
+        };
+    }
+
+    @Override
+    public void draw(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        g2.setPaint(new GradientPaint(0, 0, new Color(15, 10, 30), 0, gp.height, new Color(50, 15, 40)));
+        g2.fillRect(0, 0, gp.width, gp.height);
+
+        String title = inSettings ? "SETTINGS" : "DA DEN ADVENTURE";
+        g2.setFont(titleFont);
+        int titleY = 180 + (int) (Math.sin(tick * 0.05) * 6);
+        g2.setColor(new Color(0, 0, 0, 150));
+        drawCentered(g2, title, titleY + 5);
+        g2.setColor(new Color(230, 200, 120));
+        drawCentered(g2, title, titleY);
+
+        String[] opts = inSettings ? settingsOptions() : mainOptions;
+        int sel = inSettings ? settingsSelected : selected;
+        g2.setFont(itemFont);
+        int startY = 340;
+        for (int i = 0; i < opts.length; i++) {
+            int y = startY + i * 65;
+            if (i == sel) {
+                g2.setColor(new Color(255, 255, 255, 30));
+                g2.fillRoundRect(gp.width / 2 - 220, y - 42, 440, 56, 16, 16);
+                g2.setColor(new Color(255, 220, 100));
+                drawCentered(g2, "> " + opts[i] + " <", y);
+            } else {
+                g2.setColor(new Color(180, 180, 200));
+                drawCentered(g2, opts[i], y);
+            }
+        }
+        
+        g2.setFont(itemFont.deriveFont(18f));
+        g2.setColor(new Color(150, 150, 170));
+        drawCentered(g2, inSettings ? "W/S: move   A/D: change   ESC: back"
+                                    : "W/S: move   ENTER: select", gp.height - 40);
+    }
+
+    private void drawCentered(Graphics2D g2, String s, int y) {
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString(s, (gp.width - fm.stringWidth(s)) / 2, y);
     }
 }
 
@@ -1773,7 +2616,9 @@ public class PlayState extends GameState {
                     if (!p.canHit(enemy))
                         continue;
                     if (p.hitbox.intersects(enemy.collisionbox)) {
-                        int dmg = DamageCal.dmgCalFunc(player, enemy) * p.dmgmulti;
+                        int dmg = Math.max(1,
+                                (int) Math.round(DamageCal.dmgCalFunc(player, enemy) * (p.dmgmulti / 100.0)));
+                        player.psmng.notifyOnHitEnemy(enemy, dmg, DamageCal.lastHitCrit);
                         dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, DamageCal.lastHitCrit,
                                 DamageCal.lastHitBlocked, gp));
                         enemy.takeDamage(dmg, player, true, true);
@@ -2973,57 +3818,73 @@ public class SpotifyState extends GameState {
 FILE: GameStates/StateManager.java
 ========================================
 package GameStates;
-import main.*;
-import states.*;
 
+import main.*;
 import java.awt.Graphics;
 
-import entities.*;
 public class StateManager {
-       public GameState currentstate;
-       public GameState previousstate;
-       public GameState playstate;
-       public InventoryState inventoryState;
-       public SpotifyState spotifyState;
-       public BlackSmithState blacksmithstate;
-       gamepanel gp;
-       public StateManager(gamepanel gp){
-              this.gp = gp;
-              playstate = new PlayState(gp , this);
-              spotifyState = new SpotifyState(this , gp);
-              inventoryState = new InventoryState(this , gp , ((PlayState)playstate).player);
-              blacksmithstate = new BlackSmithState(this , gp );
-              changeState(playstate);
-       }
-       public void changeState(GameState newstate){
-              newstate.enter();
-              previousstate = currentstate;
-              currentstate = newstate;
-       }
-       public void update(){
-       if (gp.mouseHandler.mouseClicked && currentstate != playstate) {
+    public GameState currentstate;
+    public GameState previousstate;
+    
+    public GameState playstate;
+    public InventoryState inventoryState;
+    public SpotifyState spotifyState;
+    public BlackSmithState blacksmithstate;
+    public MenuState menuState;
+    public JeweryState jeweryState;
+    
+    gamepanel gp;
+
+    public StateManager(gamepanel gp) {
+        this.gp = gp;
+        
+        // Khởi tạo PlayState trước vì các state khác cần lấy data Player từ đây
+        playstate = new PlayState(gp, this);
+        spotifyState = new SpotifyState(this, gp);
+        inventoryState = new InventoryState(this, gp, ((PlayState)playstate).player);
+        blacksmithstate = new BlackSmithState(this, gp);
+        menuState = new MenuState(this, gp);
+        jeweryState = new JeweryState(this , gp);
+
+        
+        // Bắt đầu game ở màn hình Menu
+        changeState(menuState);
+    }
+
+    public void changeState(GameState newstate) {
+        newstate.enter();
+        previousstate = currentstate;
+        currentstate = newstate;
+    }
+
+    public void update() {
+        if (gp.mouseHandler.mouseClicked && currentstate != playstate) {
             System.out.println((gp.cameraX) + " " + (gp.cameraY));
         }
-              if(currentstate instanceof SpotifyState){
-              if(gp.keyHandler.esc == true){
-              currentstate = playstate;
-              gp.keyHandler.esc = false;
-              }
-              }
-              else{
-              if(gp.keyHandler.sportify == true){
-              currentstate = spotifyState;
-              }
-              }
-       
-              currentstate.update();
-       }
-       public void draw(Graphics g){
-              currentstate.draw(g);  
-       }
 
+        if (currentstate instanceof SpotifyState) {
+            if (gp.keyHandler.esc) {
+                changeState(previousstate == null ? playstate : previousstate);
+                gp.keyHandler.esc = false;
+            }
+        } else {
+            if (gp.keyHandler.sportify) {
+                changeState(spotifyState);
+                gp.keyHandler.sportify = false; 
+            }
+            if (currentstate == playstate && gp.keyHandler.menustate) {
+                changeState(menuState);
+                gp.keyHandler.menustate = false;
+            }
+        }
+
+        currentstate.update();
+    }
+
+    public void draw(Graphics g) {
+        currentstate.draw(g);
+    }
 }
-
 
 ========================================
 FILE: GameStates/UITheme.java
@@ -4345,6 +5206,7 @@ import javax.imageio.ImageIO;
 
 import GameStates.PlayState;
 import NPC.BlackSmith;
+import NPC.Jeweler;
 import NPC.Npc;
 import entities.Bat;
 import entities.Dummy;
@@ -4374,8 +5236,10 @@ public class TrainingGroundMap extends Map {
         playstate.vfxlist.add(flame);
         this.firefly = true;
         this.fireflytick = 20;
-        BlackSmith blacksmith = new BlackSmith(0 , 0 ,2319 , 1100+59 , playstate.player, gp );
+        BlackSmith blacksmith = new BlackSmith(0 , 0 ,2119 , 1100+59 , playstate.player, gp );
+        Jeweler thokimhoan = new Jeweler(0 , 0 ,2419 , 1100+59 , playstate.player, gp );
         playstate.vfxlist.add(blacksmith);
+        playstate.vfxlist.add(thokimhoan);
         loadBackGround();
     }
 
@@ -4522,13 +5386,13 @@ import main.gamepanel;
 public class Jeweler extends Npc {
 
     public Jeweler(int offsetx, int offsety, int drawx, int drawy, Entity e, gamepanel gp) {
-        super(0, 0, drawx, drawy, new GetImageClass().loadJeweler(), e, gp);
+        super(0, 0, drawx, drawy, new GetImageClass().loadJeweler(), e, gp); // add sau
         this.name = "Elara the Gemcrafter";
     }
 
     @Override
     public void triggerState() {
-        System.out.println("Mở giao diện khảm ngọc!");
+        gp.smg.changeState(gp.smg.jeweryState);
     }
 
     @Override 
@@ -4608,7 +5472,7 @@ public class Npc extends VFXDraw{
     }
 
     public boolean checkPlayerDistance(){
-        return ((p.centerX-this.drawx)*(p.centerX-this.drawx) + (p.centerY-this.drawy)*(p.centerY-this.drawy)) < 500*500;
+        return ((p.centerX-this.drawx)*(p.centerX-this.drawx) + (p.centerY-this.drawy)*(p.centerY-this.drawy)) < 150*150;
     }
     @Override
     public void draw(Graphics g){
@@ -4690,6 +5554,7 @@ package Skill;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import entities.Playertest;
+import states.State;
 
 public abstract class ActiveSkill {
     public int id;
@@ -4698,59 +5563,113 @@ public abstract class ActiveSkill {
     public int rank = 1;
     public int maxRank = 10;
 
-    public int baseCooldown;
+    public int baseCooldown = 180;
     public int cooldownTimer = 0;
-    public int staminaCost;
-    public int soulCost;
+    public int staminaCost = 15;
+    public int soulCost = 15;
     public boolean isUnlocked = false;
 
-    // Thuộc tính bổ sung cho nâng cấp & hiển thị UI
     public int unlockCost = 1;
     public int baseUpgradeCost = 2;
     public float baseDmgMulti = 1.0f;
+    public float dmgGrowthPerRank = 0.065f;
+
+    public int basePierce = 1;
+    public int pierceStepRanks = 3;
+    public int maxBonusPierce = 3;
+
+    public float syncedDmgMulti = 1.0f;
+    public int syncedDmgPercent = 100;
+    public int syncedPierce = 1;
+    public int syncedStaminaCost = 15;
+    public int syncedSoulCost = 15;
+    public int syncedCooldownTicks = 180;
+
     public BufferedImage icon;
     public Color themeColor = new Color(180, 180, 255);
     public Playertest p;
-    
-    public ActiveSkill(Playertest p){
+
+    public ActiveSkill(Playertest p) {
         this.p = p;
     }
 
     public abstract void activate(Playertest p);
+
+    protected abstract State getTargetState(Playertest p);
 
     public void update() {
         if (cooldownTimer > 0) cooldownTimer--;
     }
 
     public boolean conditionChecker(Playertest p) {
-        return isUnlocked
-                && cooldownTimer <= 0
-                && p.stats.stamina >= getCurrentStaminaCost()
-                && p.stats.soulEnergy >= soulCost;
+        if (p == null || !isUnlocked || cooldownTimer > 0) return false;
+        State target = getTargetState(p);
+        if (target != null && p.currentstate == target) return false;
+        return p.stats.stamina >= syncedStaminaCost
+                && p.stats.soulEnergy >= syncedSoulCost;
     }
 
     public int getRequiredSkillPoints() {
         if (!isUnlocked) return unlockCost;
         if (rank >= maxRank) return 0;
-        return baseUpgradeCost + (int) Math.floor(1.5 * Math.pow(rank, 1.65));
+        return baseUpgradeCost + (int) Math.floor(1.2 * Math.pow(rank, 1.45));
     }
 
     public float getCurrentDmgMulti() {
-        return baseDmgMulti * (1.0f + (rank - 1) * 0.12f);
+        int bonusRanks = Math.max(0, rank - 1);
+        return baseDmgMulti * (1.0f + bonusRanks * dmgGrowthPerRank);
+    }
+
+    public int getCurrentPierce() {
+        if (pierceStepRanks <= 0) return basePierce;
+        int bonusPierce = Math.min(maxBonusPierce, Math.max(0, rank - 1) / pierceStepRanks);
+        return basePierce + bonusPierce;
     }
 
     public int getCurrentStaminaCost() {
-        return Math.max(5, staminaCost - ((rank - 1) / 3));
+        int reduction = Math.max(0, rank - 1) / 3;
+        int minFloor = Math.max(5, (int) Math.ceil(staminaCost * 0.75));
+        return Math.max(minFloor, staminaCost - reduction);
+    }
+
+    public int getCurrentSoulCost() {
+        int reduction = (rank >= 9) ? 4 : (rank >= 5 ? 2 : 0);
+        return Math.max(5, soulCost - reduction);
     }
 
     public int getEffectiveCooldown(Playertest p) {
-        double rankReduction = Math.min(0.30, (rank - 1) * 0.03);
-        double totalReduction = Math.min(0.65, rankReduction + (p != null ? p.stats.skillRecovery : 0.0));
-        return Math.max(15, (int) Math.round(baseCooldown * (1.0 - totalReduction)));
+        double rankReduction = Math.min(0.18, Math.max(0, rank - 1) * 0.02);
+        double gearReduction = (p != null && p.stats != null) ? p.stats.skillRecovery : 0.0;
+        double totalReduction = Math.min(0.55, rankReduction + gearReduction);
+        return Math.max(30, (int) Math.round(baseCooldown * (1.0 - totalReduction)));
     }
 
-    // Đồng bộ chỉ số kỹ năng vào State tương ứng của nhân vật khi mở khóa/nâng cấp
-    public void syncSkillToState(Playertest p) {}
+    public void syncSkillToState(Playertest p) {
+        this.syncedDmgMulti = getCurrentDmgMulti();
+        this.syncedDmgPercent = Math.round(this.syncedDmgMulti * 100f);
+        this.syncedPierce = getCurrentPierce();
+        this.syncedStaminaCost = getCurrentStaminaCost();
+        this.syncedSoulCost = getCurrentSoulCost();
+        this.syncedCooldownTicks = getEffectiveCooldown(p);
+
+        if (p == null) return;
+        State targetState = getTargetState(p);
+        if (targetState != null) {
+            targetState.staminaConsume = this.syncedStaminaCost;
+            targetState.dmgmulti = 1.0f;
+        }
+    }
+
+    protected void triggerStateAndConsumeResources(Playertest p) {
+        if (!conditionChecker(p)) return;
+        State target = getTargetState(p);
+        if (target == null) return;
+
+        syncSkillToState(p);
+        p.stats.soulEnergy = Math.max(0, p.stats.soulEnergy - this.syncedSoulCost);
+        p.changeState(target);
+        this.cooldownTimer = this.syncedCooldownTicks;
+    }
 }
 
 ========================================
@@ -4763,21 +5682,26 @@ import java.util.HashMap;
 
 public class ActiveSkillManager {
     Playertest player;
-
-    // TỪ ĐIỂN KỸ NĂNG: Chứa toàn bộ skill trong game (cả khóa lẫn mở)
     public HashMap<Integer, ActiveSkill> skillDatabase = new HashMap<>();
-
-    // 3 Ô PHÍM TẮT: U, I, O
     public ActiveSkill[] equippedSlots = new ActiveSkill[3];
 
     public ActiveSkillManager(Playertest player) {
         this.player = player;
         initAllSkills();
+        syncAllSkills();
     }
 
     private void initAllSkills() {
         skillDatabase.put(1, new DarkBlister(player));
         skillDatabase.put(2, new NecroBall(player));
+    }
+
+    public void syncAllSkills() {
+        for (ActiveSkill skill : skillDatabase.values()) {
+            if (skill != null) {
+                skill.syncSkillToState(player);
+            }
+        }
     }
 
     public boolean unlockOrUpgradeSkill(int skillId) {
@@ -4786,7 +5710,6 @@ public class ActiveSkillManager {
 
         int cost = skill.getRequiredSkillPoints();
 
-        // Trường hợp 1: Kỹ năng đang khóa -> Mở khóa (Unlock)
         if (!skill.isUnlocked) {
             if (player.stats.activeSkillPoints < cost) return false;
 
@@ -4795,7 +5718,6 @@ public class ActiveSkillManager {
             skill.rank = 1;
             skill.syncSkillToState(player);
 
-            // Tự động gắn vào ô trống đầu tiên nếu chưa có
             for (int i = 0; i < equippedSlots.length; i++) {
                 if (equippedSlots[i] == null) {
                     equippedSlots[i] = skill;
@@ -4805,7 +5727,6 @@ public class ActiveSkillManager {
             return true;
         }
 
-        // Trường hợp 2: Kỹ năng đã mở khóa -> Nâng cấp (Upgrade Rank)
         if (skill.rank < skill.maxRank) {
             if (player.stats.activeSkillPoints < cost) return false;
 
@@ -4821,13 +5742,13 @@ public class ActiveSkillManager {
     public void equipToSlot(int slotIndex, int skillId) {
         ActiveSkill skill = skillDatabase.get(skillId);
         if (skill != null && skill.isUnlocked && slotIndex >= 0 && slotIndex < 3) {
-            // Gỡ khỏi ô cũ nếu skill này đang nằm ở ô khác
             for (int i = 0; i < equippedSlots.length; i++) {
                 if (equippedSlots[i] == skill) {
                     equippedSlots[i] = null;
                 }
             }
             equippedSlots[slotIndex] = skill;
+            skill.syncSkillToState(player);
         }
     }
 
@@ -4835,16 +5756,13 @@ public class ActiveSkillManager {
         for (ActiveSkill skill : skillDatabase.values()) {
             skill.update();
         }
-        if(player.gp.keyHandler.Skillno1){
-            if(equippedSlots[0] != null)
+        if (player.gp.keyHandler.Skillno1 && equippedSlots[0] != null) {
             equippedSlots[0].activate(player);
         }
-        if(player.gp.keyHandler.Skillno2){
-            if(equippedSlots[1] != null)
+        if (player.gp.keyHandler.Skillno2 && equippedSlots[1] != null) {
             equippedSlots[1].activate(player);
         }
-        if(player.gp.keyHandler.Skillno3){
-            if(equippedSlots[2] != null)
+        if (player.gp.keyHandler.Skillno3 && equippedSlots[2] != null) {
             equippedSlots[2].activate(player);
         }
     }
@@ -4933,27 +5851,49 @@ FILE: Skill/DarkBlister.java
 ========================================
 package Skill;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import entities.GetImageClass;
 import entities.Playertest;
+import states.State;
 
-public class DarkBlister extends ActiveSkill{
-    public DarkBlister(Playertest p){
+public class DarkBlister extends ActiveSkill {
+
+    public DarkBlister(Playertest p) {
         super(p);
-        this.name = "DarkBlister";
+        this.id = 1;
+        this.name = "Dark Blister";
+        this.description = "Unleash an accelerating dark wave that pierces through multiple enemies.";
+        this.themeColor = new Color(175, 95, 255);
+
+        this.baseDmgMulti = 1.15f;
+        this.dmgGrowthPerRank = 0.065f;
+        this.basePierce = 2;
+        this.pierceStepRanks = 3;
+        this.maxBonusPierce = 3;
+
+        this.staminaCost = 18;
+        this.soulCost = 15;
+        this.baseCooldown = 180;
+        this.unlockCost = 1;
+        this.baseUpgradeCost = 1;
+
+        BufferedImage[] frames = new GetImageClass().loadDarkBlisterProjectile();
+        if (frames != null && frames.length > 0) {
+            this.icon = frames[0];
+        }
+        syncSkillToState(p);
     }
-    
+
+    @Override
+    protected State getTargetState(Playertest p) {
+        return (p != null) ? p.darkblist : null;
+    }
 
     @Override
     public void activate(Playertest p) {
-        if(conditionChecker()){
-            p.changeState(p.darkblist);
-            this.cooldownTimer = this.baseCooldown;
-        }
+        triggerStateAndConsumeResources(p);
     }
-    
-    public boolean conditionChecker(){
-        return(this.cooldownTimer <= 0);
-    }
-  
 }
 
 ========================================
@@ -5168,25 +6108,49 @@ FILE: Skill/NecroBall.java
 ========================================
 package Skill;
 
+import java.awt.Color;
+import java.awt.image.BufferedImage;
+import entities.GetImageClass;
 import entities.Playertest;
+import states.State;
 
-public class NecroBall extends ActiveSkill{
-    public NecroBall(Playertest p){
+public class NecroBall extends ActiveSkill {
+
+    public NecroBall(Playertest p) {
         super(p);
-        this.name = "NecroBall";
+        this.id = 2;
+        this.name = "Necro Ball";
+        this.description = "Fire a condensed necrotic orb dealing heavy burst damage.";
+        this.themeColor = new Color(95, 235, 195);
+
+        this.baseDmgMulti = 1.40f;
+        this.dmgGrowthPerRank = 0.075f;
+        this.basePierce = 1;
+        this.pierceStepRanks = 4;
+        this.maxBonusPierce = 2;
+
+        this.staminaCost = 22;
+        this.soulCost = 20;
+        this.baseCooldown = 240;
+        this.unlockCost = 1;
+        this.baseUpgradeCost = 2;
+
+        BufferedImage[] frames = new GetImageClass().loadNecroBlaster();
+        if (frames != null && frames.length > 0) {
+            this.icon = frames[0];
+        }
+        syncSkillToState(p);
     }
+
+    @Override
+    protected State getTargetState(Playertest p) {
+        return (p != null) ? p.necroblaster : null;
+    }
+
     @Override
     public void activate(Playertest p) {
-        if(conditionChecker()){
-            p.changeState(p.necroblaster);
-            this.cooldownTimer = this.baseCooldown;
-        }
+        triggerStateAndConsumeResources(p);
     }
-    
-    public boolean conditionChecker(){
-        return(this.cooldownTimer <= 0);
-    }
-  
 }
 
 ========================================
@@ -6468,17 +7432,29 @@ import main.gamepanel;
 
 public class DarkBlister extends Projectile {
 
-    public DarkBlister(int x, int y, int width, int height, double speed, boolean facingleft, BufferedImage[] frames, Entity owner, gamepanel gp) {
+    public DarkBlister(int x, int y, int width, int height, double speed, boolean facingleft, BufferedImage[] frames,
+            Entity owner, gamepanel gp) {
         super(x, y, width, height, speed, facingleft, frames, owner, gp);
         if (this.frames == null || this.frames.length == 0) {
             this.frames = imageLoader.loadDarkBlisterProjectile();
         }
+
         this.dmgmulti = 120;
         this.pierce = 3;
         this.frameDelay = 3;
         this.color = new Color(138, 43, 226);
         this.lit = true;
         this.lightradius = 120;
+        if (owner instanceof Playertest plr && plr.smng != null) {
+            Skill.ActiveSkill sk = plr.smng.skillDatabase.get(1);
+            if (sk != null) {
+                this.dmgmulti = sk.syncedDmgPercent;
+                this.pierce = sk.syncedPierce;
+            }
+        } else {
+            this.dmgmulti = 115;
+            this.pierce = 2;
+        }
     }
 
     @Override
@@ -6492,14 +7468,16 @@ public class DarkBlister extends Projectile {
             PlayState ps = (PlayState) gp.smg.currentstate;
             for (int i = 0; i < 3; i++) {
                 double px = this.x + this.width / 2 + (Math.random() * 30 - 15);
-                if(this.facingleft) px += 20;
-                else px -= 20;
+                if (this.facingleft)
+                    px += 20;
+                else
+                    px -= 20;
                 double py = this.y + this.height / 2 + (Math.random() * 40 - 20);
                 double pvx = (facingleft ? 2 : -2) + (Math.random() * 2 - 1);
                 double pvy = (Math.random() * 8 - 4);
 
                 Color c = (i % 2 == 0) ? new Color(138, 43, 226) : new Color(45, 0, 80);
-                Particle p = new Particle(px, py, pvx, pvy, 60+(int)(Math.random()*30), c, gp);
+                Particle p = new Particle(px, py, pvx, pvy, 60 + (int) (Math.random() * 30), c, gp);
                 p.gravity = false;
                 p.collision = true;
                 p.type = particletype.SPARK;
@@ -6512,7 +7490,8 @@ public class DarkBlister extends Projectile {
 
     @Override
     public void draw(Graphics g) {
-        if (!active) return;
+        if (!active)
+            return;
         Graphics2D g2d = (Graphics2D) g;
         int screenX = (int) x - gp.cameraX;
         int screenY = (int) y - gp.cameraY;
@@ -6531,13 +7510,17 @@ public class DarkBlister extends Projectile {
             g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
             int trailX = screenX - (int) (vx * i * 1.5);
 
-            if (facingleft) g2d.drawImage(img, trailX + width, screenY, -width, height, null);
-            else g2d.drawImage(img, trailX, screenY, width, height, null);
+            if (facingleft)
+                g2d.drawImage(img, trailX + width, screenY, -width, height, null);
+            else
+                g2d.drawImage(img, trailX, screenY, width, height, null);
         }
 
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
-        if (facingleft) g2d.drawImage(img, screenX + width, screenY, -width, height, null);
-        else g2d.drawImage(img, screenX, screenY, width, height, null);
+        if (facingleft)
+            g2d.drawImage(img, screenX + width, screenY, -width, height, null);
+        else
+            g2d.drawImage(img, screenX, screenY, width, height, null);
     }
 
     @Override
@@ -8286,6 +9269,7 @@ public class GetImageClass {
     private static BufferedImage[] darkSpell02;
     private static BufferedImage[] blacksmith;
     private static BufferedImage[] chronusCycle;
+    private static BufferedImage[] jeweler;
 
     
     public BufferedImage[] loadPlayerIdle() {
@@ -9665,6 +10649,34 @@ public class GetImageClass {
     chronusCycle = frames;
     return frames;
 }
+
+public BufferedImage[] loadJeweler() {
+    if (jeweler != null) return jeweler;
+
+    String path = "/NPC/crystal_mauler.png";
+    int totalFrames = 4;
+    BufferedImage[] frames = new BufferedImage[totalFrames];
+
+    try (java.io.InputStream is = getClass().getResourceAsStream(path)) {
+        if (is == null) {
+            System.err.println("Không tìm thấy file: " + path);
+            return frames;
+        }
+
+        BufferedImage sheet = ImageIO.read(is);
+        int fw = sheet.getWidth() / totalFrames; // 128 / 4 = 32
+        int fh = sheet.getHeight();              // 32
+
+        for (int col = 0; col < totalFrames; col++) {
+            frames[col] = sheet.getSubimage(col * fw, 0, fw, fh);
+        }
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+
+    jeweler = frames;
+    return jeweler;
+}
 }
 
 
@@ -9966,7 +10978,6 @@ package entities;
 
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-
 import main.gamepanel;
 
 public class KeyHandler implements KeyListener {
@@ -9978,16 +10989,19 @@ public class KeyHandler implements KeyListener {
     protected boolean dash;
     protected boolean backdodge;
     protected boolean atk;
+    
     public boolean inventory;
     public boolean Skillno1;
     public boolean Skillno2;
     public boolean Skillno3;
-    public gamepanel gp;
     public boolean sportify;
     public boolean esc;
     public boolean wannaturnsoulon;
     public boolean soulbarret;
     public boolean interact;
+    public boolean menustate;   
+    
+    public gamepanel gp;
 
     public KeyHandler(gamepanel gp) {
         this.gp = gp;
@@ -9998,6 +11012,11 @@ public class KeyHandler implements KeyListener {
         int n = e.getKeyCode();
         int code = e.getKeyCode();
         char keyChar = e.getKeyChar();
+        
+        if (gp.smg.currentstate instanceof GameStates.MenuState) {
+            ((GameStates.MenuState) gp.smg.currentstate).handleKey(code);
+            return;
+        }
 
         if (gp.smg.currentstate instanceof GameStates.SpotifyState) {
             GameStates.SpotifyState spotify = (GameStates.SpotifyState) gp.smg.currentstate;
@@ -10008,6 +11027,7 @@ public class KeyHandler implements KeyListener {
         }
         
         if (n == KeyEvent.VK_SPACE) jump = true;
+        if (n == KeyEvent.VK_S) menustate = true;
         if (n == KeyEvent.VK_A) moveleft = true;
         if (n == KeyEvent.VK_D) moveright = true;
         if (n == KeyEvent.VK_SHIFT) run = true;
@@ -10029,7 +11049,9 @@ public class KeyHandler implements KeyListener {
     @Override
     public void keyReleased(KeyEvent e) {
         int n = e.getKeyCode();
+        
         if (n == KeyEvent.VK_SPACE) jump = false;
+        if (n == KeyEvent.VK_S) menustate = false; 
         if (n == KeyEvent.VK_A) moveleft = false;
         if (n == KeyEvent.VK_D) moveright = false;
         if (n == KeyEvent.VK_SHIFT) run = false;
@@ -12315,6 +13337,22 @@ public class Equipment extends Item {
         ARTIFACT;
     }
 
+    public static final int MAX_GEM_SLOTS = 5;
+
+    public static class GemSlot {
+        public boolean unlocked = false;
+        public Gem gem = null;
+
+        public GemSlot() {}
+
+        public GemSlot(GemSlot other) {
+            if (other != null) {
+                this.unlocked = other.unlocked;
+                this.gem = (other.gem != null) ? new Gem(other.gem) : null;
+            }
+        }
+    }
+
     public EquipType equipType;
 
     public int level = 1;
@@ -12328,6 +13366,19 @@ public class Equipment extends Item {
     public double baseMobilityBonus;
     public double baseCritRateBonus;
     public double baseBlockRateBonus;
+
+    // Direct permanent stat infusions added to equipment base
+    public int directExtraEnergyShield;
+    public int directExtraMana;
+    public int directExtraSoulEnergy;
+    public double directExtraCritSeverity;
+    public double directExtraArmorPen;
+    public double directExtraSkillRecovery;
+    public double directExtraControlPower;
+    public double directExtraHpRegen;
+    public double directExtraBlockSeverity;
+    public double directExtraControlResist;
+    public double directExtraExpGain;
 
     public int finalatkBonus;
     public int finaldefBonus;
@@ -12355,18 +13406,24 @@ public class Equipment extends Item {
     public int MaxDurability;
 
     public List<StatModifier> substats = new ArrayList<>();
+    public GemSlot[] gemSlots = new GemSlot[MAX_GEM_SLOTS];
 
     public Equipment(int id, String name, EquipType equipType, rarity r) {
         super(id, name, r);
         this.equipType = equipType;
         this.type = ItemType.EQUIP;
-        if(this.rarestatus.rare  == rarity.COMMON) this.MaxDurability = 50;
-        else if((this.rarestatus.rare  == rarity.UNCOMMON)) this.MaxDurability = 100;
-        else if((this.rarestatus.rare  == rarity.RARE)) this.MaxDurability = 200;
-        else if((this.rarestatus.rare  == rarity.EPIC)) this.MaxDurability = 500;
-        else if((this.rarestatus.rare  == rarity.LEGENDARY)) this.MaxDurability = 1000;
-        else if((this.rarestatus.rare  == rarity.MYTHIC)) this.MaxDurability = 2500;
-        this.Durability = MaxDurability/2;
+
+        for (int i = 0; i < MAX_GEM_SLOTS; i++) {
+            this.gemSlots[i] = new GemSlot();
+        }
+
+        if (this.rarestatus.rare == rarity.COMMON) this.MaxDurability = 50;
+        else if (this.rarestatus.rare == rarity.UNCOMMON) this.MaxDurability = 100;
+        else if (this.rarestatus.rare == rarity.RARE) this.MaxDurability = 200;
+        else if (this.rarestatus.rare == rarity.EPIC) this.MaxDurability = 500;
+        else if (this.rarestatus.rare == rarity.LEGENDARY) this.MaxDurability = 1000;
+        else if (this.rarestatus.rare == rarity.MYTHIC) this.MaxDurability = 2500;
+        this.Durability = MaxDurability / 2;
     }
 
     public Equipment(Equipment item) {
@@ -12383,10 +13440,175 @@ public class Equipment extends Item {
         this.baseMobilityBonus = item.baseMobilityBonus;
         this.baseCritRateBonus = item.baseCritRateBonus;
         this.baseBlockRateBonus = item.baseBlockRateBonus;
+
+        this.directExtraEnergyShield = item.directExtraEnergyShield;
+        this.directExtraMana = item.directExtraMana;
+        this.directExtraSoulEnergy = item.directExtraSoulEnergy;
+        this.directExtraCritSeverity = item.directExtraCritSeverity;
+        this.directExtraArmorPen = item.directExtraArmorPen;
+        this.directExtraSkillRecovery = item.directExtraSkillRecovery;
+        this.directExtraControlPower = item.directExtraControlPower;
+        this.directExtraHpRegen = item.directExtraHpRegen;
+        this.directExtraBlockSeverity = item.directExtraBlockSeverity;
+        this.directExtraControlResist = item.directExtraControlResist;
+        this.directExtraExpGain = item.directExtraExpGain;
+
         this.MaxDurability = item.MaxDurability;
         this.Durability = item.Durability;
+
+        for (int i = 0; i < MAX_GEM_SLOTS; i++) {
+            this.gemSlots[i] = (item.gemSlots != null && item.gemSlots[i] != null)
+                    ? new GemSlot(item.gemSlots[i])
+                    : new GemSlot();
+        }
+
         rollSubstats();
     }
+
+
+    private double getRarityUnlockMultiplier() {
+        if (this.rarestatus == null || this.rarestatus.rare == null) return 1.0;
+        return switch (this.rarestatus.rare) {
+            case COMMON    -> 1.0;
+            case UNCOMMON  -> 1.5;
+            case RARE      -> 2.2;
+            case EPIC      -> 3.2;
+            case LEGENDARY -> 4.8;
+            case MYTHIC    -> 7.0;
+        };
+    }
+
+    public int getUnlockSlotCoinCost(int slotIndex) {
+        if (slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return 0;
+        int[] baseSlotCoins = { 200, 500, 1200, 2800, 6000 };
+        return (int) Math.round(baseSlotCoins[slotIndex] * getRarityUnlockMultiplier());
+    }
+
+    public int getUnlockSlotMaterialId(int slotIndex) {
+        return switch (slotIndex) {
+            case 1 -> 53; // Iron Scrap
+            case 2 -> 54; // Enhancement Stone
+            case 3 -> 55; // Magic Dust
+            case 4 -> 57; // Ancient Soul Core
+            default -> -1; // Slot 0: Coin only
+        };
+    }
+
+    public int getUnlockSlotMaterialCount(int slotIndex) {
+        if (slotIndex <= 0 || slotIndex >= MAX_GEM_SLOTS) return 0;
+        int rarityOrd = (this.rarestatus != null && this.rarestatus.rare != null) ? this.rarestatus.rare.ordinal() : 0;
+        return switch (slotIndex) {
+            case 1 -> 3 + (rarityOrd * 2);
+            case 2 -> 2 + rarityOrd;
+            case 3 -> 2 + rarityOrd;
+            case 4 -> 1 + (rarityOrd / 2);
+            default -> 0;
+        };
+    }
+
+    public boolean canUnlockGemSlot(int slotIndex, Inventory inv) {
+        if (inv == null || slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return false;
+        if (gemSlots[slotIndex].unlocked) return false;
+        if (slotIndex > 0 && !gemSlots[slotIndex - 1].unlocked) return false;
+
+        if (inv.coin < getUnlockSlotCoinCost(slotIndex)) return false;
+
+        int matId = getUnlockSlotMaterialId(slotIndex);
+        int matCount = getUnlockSlotMaterialCount(slotIndex);
+        if (matId != -1 && inv.getMaterialCount(matId) < matCount) return false;
+
+        return true;
+    }
+
+    public boolean unlockGemSlot(int slotIndex, Inventory inv) {
+        if (!canUnlockGemSlot(slotIndex, inv)) return false;
+
+        inv.coin -= getUnlockSlotCoinCost(slotIndex);
+        int matId = getUnlockSlotMaterialId(slotIndex);
+        int matCount = getUnlockSlotMaterialCount(slotIndex);
+        if (matId != -1 && matCount > 0) {
+            inv.consumeMaterial(matId, matCount);
+        }
+
+        gemSlots[slotIndex].unlocked = true;
+        return true;
+    }
+
+    public boolean socketGem(int slotIndex, Gem gemFromBag, Inventory inv) {
+        if (gemFromBag == null || inv == null || slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return false;
+        if (!gemSlots[slotIndex].unlocked) return false;
+
+        if (gemSlots[slotIndex].gem != null) {
+            Gem oldGem = new Gem(gemSlots[slotIndex].gem);
+            oldGem.count = 1;
+            if (!inv.addItem(oldGem)) return false;
+        }
+
+        Gem singleGem = new Gem(gemFromBag);
+        singleGem.count = 1;
+
+        gemFromBag.count--;
+        if (gemFromBag.count <= 0) {
+            inv.removeItem(gemFromBag);
+        }
+
+        gemSlots[slotIndex].gem = singleGem;
+        calculateStats();
+        return true;
+    }
+
+    public boolean unsocketGem(int slotIndex, Inventory inv) {
+        if (inv == null || slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return false;
+        Gem existing = gemSlots[slotIndex].gem;
+        if (existing == null) return false;
+
+        Gem returned = new Gem(existing);
+        returned.count = 1;
+        if (!inv.addItem(returned)) return false;
+
+        gemSlots[slotIndex].gem = null;
+        calculateStats();
+        return true;
+    }
+
+    /**
+     * Permanently adds stat points directly onto this Equipment's base stats.
+     */
+    public void addDirectStatToBase(StatType statType, double amount) {
+        if (statType == null || amount <= 0) return;
+
+        switch (statType) {
+            case DAMAGE             -> this.baseatkBonus += (int) Math.round(amount);
+            case DEFENSE            -> this.basedefBonus += (int) Math.round(amount);
+            case HEALTH             -> this.basehpBonus += (int) Math.round(amount);
+            case HASTE              -> this.baseHasteBonus += amount;
+            case MOBILITY           -> this.baseMobilityBonus += amount;
+            case CRITICAL_RATE      -> this.baseCritRateBonus += amount;
+            case BLOCK_RATE         -> this.baseBlockRateBonus += amount;
+            case ENERGY_SHIELD      -> this.directExtraEnergyShield += (int) Math.round(amount);
+            case MANA               -> this.directExtraMana += (int) Math.round(amount);
+            case SOUL_ENERGY        -> this.directExtraSoulEnergy += (int) Math.round(amount);
+            case CRITICAL_SEVERITY  -> this.directExtraCritSeverity += amount;
+            case ARMOR_PENETRATION  -> this.directExtraArmorPen += amount;
+            case SKILL_RECOVERY     -> this.directExtraSkillRecovery += amount;
+            case CONTROL_POWER      -> this.directExtraControlPower += amount;
+            case HEALTH_REGEN       -> this.directExtraHpRegen += amount;
+            case BLOCK_SEVERITY     -> this.directExtraBlockSeverity += amount;
+            case CONTROL_RESISTANCE -> this.directExtraControlResist += amount;
+            case EXP_GAIN           -> this.directExtraExpGain += amount;
+        }
+        calculateStats();
+    }
+
+    public void addGemToBaseStats(Gem gem) {
+        if (gem != null) {
+            addDirectStatToBase(gem.statType, gem.bonusValue);
+        }
+    }
+
+    // =========================================================================
+    // SUBSTATS & STAT CALCULATION
+    // =========================================================================
 
     public void rollSubstats() {
         this.substats.clear();
@@ -12420,7 +13642,6 @@ public class Equipment extends Item {
         double rarityMult = (this.rarestatus != null) ? this.rarestatus.rarityMultiplier() : 1.0;
         float upgradeMultiplier = 1.0f + (this.upgradelevel * 0.08f);
 
-        
         if (this.baseatkBonus > 0) {
             double levelBonus = (this.baseatkBonus * 0.15) * levelCurve * rarityMult;
             this.finalatkBonus = Math.round((this.baseatkBonus + (int) Math.round(levelBonus)) * upgradeMultiplier);
@@ -12455,19 +13676,18 @@ public class Equipment extends Item {
         this.finalBlockRateBonus = (this.baseBlockRateBonus > 0)
                 ? this.baseBlockRateBonus * percentLevelFactor * percentRarityFactor * percentUpgradeFactor : 0.0;
 
-        this.finalEnergyShieldBonus = 0;
-        this.finalManaBonus = 0;
-        this.finalSoulEnergyBonus = 0;
-        this.finalCritSeverityBonus = 0.0;
-        this.finalArmorPenBonus = 0.0;
-        this.finalSkillRecoveryBonus = 0.0;
-        this.finalControlPowerBonus = 0.0;
-        this.finalHpRegenBonus = 0.0;
-        this.finalBlockSeverityBonus = 0.0;
-        this.finalControlResistBonus = 0.0;
-        this.finalExpGainBonus = 0.0;
+        this.finalEnergyShieldBonus = this.directExtraEnergyShield;
+        this.finalManaBonus = this.directExtraMana;
+        this.finalSoulEnergyBonus = this.directExtraSoulEnergy;
+        this.finalCritSeverityBonus = this.directExtraCritSeverity;
+        this.finalArmorPenBonus = this.directExtraArmorPen;
+        this.finalSkillRecoveryBonus = this.directExtraSkillRecovery;
+        this.finalControlPowerBonus = this.directExtraControlPower;
+        this.finalHpRegenBonus = this.directExtraHpRegen;
+        this.finalBlockSeverityBonus = this.directExtraBlockSeverity;
+        this.finalControlResistBonus = this.directExtraControlResist;
+        this.finalExpGainBonus = this.directExtraExpGain;
 
-        
         if (this.substats != null) {
             for (StatModifier mod : this.substats) {
                 mod.recalculate();
@@ -12494,7 +13714,14 @@ public class Equipment extends Item {
             }
         }
 
-        
+        if (this.gemSlots != null) {
+            for (GemSlot slot : this.gemSlots) {
+                if (slot != null && slot.unlocked && slot.gem != null && slot.gem.statType != null) {
+                    applyStatValue(slot.gem.statType, slot.gem.bonusValue);
+                }
+            }
+        }
+
         this.finalHasteBonus         = Math.min(0.35, round3(this.finalHasteBonus));
         this.finalMobilityBonus      = Math.min(0.35, round3(this.finalMobilityBonus));
         this.finalCritRateBonus      = Math.min(0.25, round3(this.finalCritRateBonus));
@@ -12507,7 +13734,7 @@ public class Equipment extends Item {
         this.finalControlResistBonus = Math.min(0.40, round3(this.finalControlResistBonus));
         this.finalExpGainBonus       = Math.min(0.50, round3(this.finalExpGainBonus));
         this.finalHpRegenBonus       = round3(this.finalHpRegenBonus);
-        // gear score
+
         double flatWeight = (this.finalatkBonus * 2.5)
                           + (this.finaldefBonus * 2.0)
                           + (this.finalhpBonus * 0.5)
@@ -12530,6 +13757,7 @@ public class Equipment extends Item {
 
         double rarityBonus = rarityMult * 10.0;
         this.gearScore = (int) Math.round(flatWeight + percentWeight + rarityBonus + (safeLevel * 2));
+
         if (this.MaxDurability > 0 && this.Durability <= 0) {
             this.finalatkBonus = 0;
             this.finaldefBonus = 0;
@@ -12553,8 +13781,133 @@ public class Equipment extends Item {
         }
     }
 
+    private void applyStatValue(StatType statType, double val) {
+        switch (statType) {
+            case DAMAGE             -> this.finalatkBonus += (int) Math.round(val);
+            case DEFENSE            -> this.finaldefBonus += (int) Math.round(val);
+            case HEALTH             -> this.finalhpBonus += (int) Math.round(val);
+            case ENERGY_SHIELD      -> this.finalEnergyShieldBonus += (int) Math.round(val);
+            case MANA               -> this.finalManaBonus += (int) Math.round(val);
+            case SOUL_ENERGY        -> this.finalSoulEnergyBonus += (int) Math.round(val);
+            case HEALTH_REGEN       -> this.finalHpRegenBonus += val;
+            case HASTE              -> this.finalHasteBonus += val;
+            case MOBILITY           -> this.finalMobilityBonus += val;
+            case CRITICAL_RATE      -> this.finalCritRateBonus += val;
+            case CRITICAL_SEVERITY  -> this.finalCritSeverityBonus += val;
+            case ARMOR_PENETRATION  -> this.finalArmorPenBonus += val;
+            case SKILL_RECOVERY     -> this.finalSkillRecoveryBonus += val;
+            case CONTROL_POWER      -> this.finalControlPowerBonus += val;
+            case BLOCK_RATE         -> this.finalBlockRateBonus += val;
+            case BLOCK_SEVERITY     -> this.finalBlockSeverityBonus += val;
+            case CONTROL_RESISTANCE -> this.finalControlResistBonus += val;
+            case EXP_GAIN           -> this.finalExpGainBonus += val;
+        }
+    }
+
     private double round3(double val) {
         return Math.round(val * 1000.0) / 1000.0;
+    }
+}
+
+========================================
+FILE: items/Gem.java
+========================================
+package items;
+
+import entities.StatModifier.StatType;
+import items.Rarity.rarity;
+
+public class Gem extends Material {
+
+    public StatType statType;
+    public double bonusValue;
+
+    public Gem(int id, String name, StatType statType, rarity r) {
+        super(id, name, r, "");
+        this.statType = statType;
+        this.bonusValue = calculateBalancedBonus(statType, r);
+        this.description = buildDescription();
+    }
+
+    public Gem(Gem other) {
+        super(other);
+        this.statType = other.statType;
+        this.bonusValue = other.bonusValue;
+        this.description = other.description;
+    }
+
+    public static double calculateBalancedBonus(StatType type, rarity r) {
+        if (type == null || r == null) return 0.0;
+        int idx = r.ordinal();
+
+        return switch (type) {
+            case DAMAGE            -> new double[]{ 2, 4, 7, 11, 16, 24 }[idx];
+            case DEFENSE           -> new double[]{ 2, 4, 6, 10, 15, 22 }[idx];
+            case HEALTH            -> new double[]{ 12, 22, 38, 60, 95, 140 }[idx];
+            case ENERGY_SHIELD     -> new double[]{ 10, 18, 30, 48, 75, 110 }[idx];
+            case MANA              -> new double[]{ 6, 10, 16, 24, 35, 50 }[idx];
+            case SOUL_ENERGY       -> new double[]{ 4, 8, 12, 18, 26, 38 }[idx];
+            case HEALTH_REGEN      -> new double[]{ 0.5, 1.0, 1.8, 2.8, 4.2, 6.0 }[idx];
+
+            case CRITICAL_RATE     -> new double[]{ 0.008, 0.014, 0.022, 0.032, 0.045, 0.060 }[idx];
+            case CRITICAL_SEVERITY -> new double[]{ 0.025, 0.045, 0.070, 0.100, 0.140, 0.190 }[idx];
+            case HASTE             -> new double[]{ 0.010, 0.018, 0.028, 0.040, 0.055, 0.075 }[idx];
+            case ARMOR_PENETRATION -> new double[]{ 0.010, 0.018, 0.028, 0.040, 0.055, 0.075 }[idx];
+            case SKILL_RECOVERY    -> new double[]{ 0.010, 0.018, 0.028, 0.040, 0.055, 0.075 }[idx];
+            case BLOCK_RATE        -> new double[]{ 0.010, 0.018, 0.028, 0.040, 0.055, 0.075 }[idx];
+            case BLOCK_SEVERITY    -> new double[]{ 0.015, 0.025, 0.040, 0.060, 0.085, 0.115 }[idx];
+            case MOBILITY          -> new double[]{ 0.010, 0.018, 0.026, 0.036, 0.048, 0.065 }[idx];
+            case CONTROL_POWER     -> new double[]{ 0.015, 0.025, 0.040, 0.055, 0.075, 0.100 }[idx];
+            case CONTROL_RESISTANCE-> new double[]{ 0.015, 0.025, 0.040, 0.055, 0.075, 0.100 }[idx];
+            case EXP_GAIN          -> new double[]{ 0.020, 0.035, 0.055, 0.080, 0.110, 0.150 }[idx];
+        };
+    }
+
+    public boolean isPercentStat() {
+        if (statType == null) return false;
+        return switch (statType) {
+            case DAMAGE, DEFENSE, HEALTH, ENERGY_SHIELD, MANA, SOUL_ENERGY, HEALTH_REGEN -> false;
+            default -> true;
+        };
+    }
+
+    public String getFormattedBonus() {
+        if (statType == null) return "";
+        if (statType == StatType.HEALTH_REGEN) {
+            return String.format("+%.1f HP Regen/s", bonusValue);
+        }
+        if (isPercentStat()) {
+            return String.format("+%.1f%% %s", bonusValue * 100.0, formatStatName(statType));
+        }
+        return String.format("+%d %s", Math.round(bonusValue), formatStatName(statType));
+    }
+
+    private String buildDescription() {
+        String rName = (rarestatus != null && rarestatus.rare != null) ? rarestatus.rare.name() : "COMMON";
+        return "[" + rName + " Gem] " + getFormattedBonus();
+    }
+
+    private static String formatStatName(StatType t) {
+        return switch (t) {
+            case DAMAGE -> "ATK";
+            case DEFENSE -> "DEF";
+            case HEALTH -> "Max HP";
+            case ENERGY_SHIELD -> "Energy Shield";
+            case MANA -> "Max Stamina";
+            case SOUL_ENERGY -> "Soul Energy";
+            case HEALTH_REGEN -> "HP Regen";
+            case CRITICAL_RATE -> "Crit Rate";
+            case CRITICAL_SEVERITY -> "Crit DMG";
+            case HASTE -> "Haste";
+            case ARMOR_PENETRATION -> "Armor Pen";
+            case SKILL_RECOVERY -> "Cooldown";
+            case BLOCK_RATE -> "Block Rate";
+            case BLOCK_SEVERITY -> "Block Power";
+            case MOBILITY -> "Mobility";
+            case CONTROL_POWER -> "CC Power";
+            case CONTROL_RESISTANCE -> "CC Resist";
+            case EXP_GAIN -> "EXP Gain";
+        };
     }
 }
 
@@ -12732,6 +14085,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import javax.imageio.ImageIO;
+
+import entities.StatModifier.StatType;
 
 public class ItemRegistry {
         private static HashMap<Integer, Item> itemTemplates = new HashMap<>();
@@ -13232,7 +14587,8 @@ public class ItemRegistry {
                                 "Raw scrap metal used for repairing gear.");
                 ironScrap.image = loadMaterialImage("Code_Generated_Image (24).png");
 
-                // 54: Enhancement Stone -> Code_Generated_Image (25).png (Đá cường hóa khắc cổ tự vàng cam)
+                // 54: Enhancement Stone -> Code_Generated_Image (25).png (Đá cường hóa khắc cổ
+                // tự vàng cam)
                 Material enhanceStone = new Material(54, "Enhancement Stone", rarity.UNCOMMON,
                                 "Forging stone used to upgrade equipment (+1 to +15).");
                 enhanceStone.image = loadMaterialImage("Code_Generated_Image (25).png");
@@ -13242,17 +14598,20 @@ public class ItemRegistry {
                                 "Arcane powder used to reforge equipment substats.");
                 magicDust.image = loadMaterialImage("Code_Generated_Image (26).png");
 
-                // 56: Runic Lock Crystal -> Code_Generated_Image (27).png (Tinh thể pha lê xanh ngọc)
+                // 56: Runic Lock Crystal -> Code_Generated_Image (27).png (Tinh thể pha lê xanh
+                // ngọc)
                 Material lockCrystal = new Material(56, "Runic Lock Crystal", rarity.EPIC,
                                 "Locks desired substats during reforging.");
                 lockCrystal.image = loadMaterialImage("Code_Generated_Image (27).png");
 
-                // 57: Ancient Soul Core -> Code_Generated_Image (28).png (Lõi linh hồn lửa đỏ cam)
+                // 57: Ancient Soul Core -> Code_Generated_Image (28).png (Lõi linh hồn lửa đỏ
+                // cam)
                 Material soulCore = new Material(57, "Ancient Soul Core", rarity.LEGENDARY,
                                 "Syncs low-level equipment to your current level.");
                 soulCore.image = loadMaterialImage("Code_Generated_Image (28).png");
 
-                // 58: Protection Scroll -> Hỗ trợ cả ảnh riêng hoặc dùng chung biểu tượng cổ tự bảo hộ (25)
+                // 58: Protection Scroll -> Hỗ trợ cả ảnh riêng hoặc dùng chung biểu tượng cổ tự
+                // bảo hộ (25)
                 Material protectScroll = new Material(58, "Protection Scroll", rarity.LEGENDARY,
                                 "Prevents downgrade on high-tier upgrade failure.");
                 protectScroll.image = loadMaterialImage("Code_Generated_Image (25).png");
@@ -13263,14 +14622,96 @@ public class ItemRegistry {
                 registry(56, lockCrystal);
                 registry(57, soulCore);
                 registry(58, protectScroll);
+                Gem gem59 = new Gem(59, "Chipped Crimson Shard", StatType.DAMAGE, rarity.UNCOMMON);
+                gem59.image = loadMaterialImage("ItemAndResources/gems/gem_1.png");
+                registry(59, gem59);
+
+                Gem gem60 = new Gem(60, "Faceted Blood Ruby", StatType.DAMAGE, rarity.RARE);
+                gem60.image = loadMaterialImage("ItemAndResources/gems/gem_2.png");
+                registry(60, gem60);
+
+                Gem gem61 = new Gem(61, "Octagonal Fury Ruby", StatType.DAMAGE, rarity.EPIC);
+                gem61.image = loadMaterialImage("ItemAndResources/gems/gem_3.png");
+                registry(61, gem61);
+
+                Gem gem62 = new Gem(62, "Star-Cut Warlord Ruby", StatType.DAMAGE, rarity.LEGENDARY);
+                gem62.image = loadMaterialImage("ItemAndResources/gems/gem_4.png");
+                registry(62, gem62);
+
+                Gem gem63 = new Gem(63, "Heart of the Crimson Abyss", StatType.DAMAGE, rarity.MYTHIC);
+                gem63.image = loadMaterialImage("ItemAndResources/gems/gem_5.png");
+                registry(63, gem63);
+
+                // Defense Gems (gem_6 -> gem_10)
+                Gem gem64 = new Gem(64, "Rough Cobalt Chunk", StatType.DEFENSE, rarity.UNCOMMON);
+                gem64.image = loadMaterialImage("ItemAndResources/gems/gem_6.png");
+                registry(64, gem64);
+
+                Gem gem65 = new Gem(65, "Shield-Cut Azure Sapphire", StatType.DEFENSE, rarity.RARE);
+                gem65.image = loadMaterialImage("ItemAndResources/gems/gem_7.png");
+                registry(65, gem65);
+
+                Gem gem66 = new Gem(66, "Bastion Prism Sapphire", StatType.DEFENSE, rarity.EPIC);
+                gem66.image = loadMaterialImage("ItemAndResources/gems/gem_8.png");
+                registry(66, gem66);
+
+                Gem gem67 = new Gem(67, "Twelvefold Sentinel Sapphire", StatType.DEFENSE, rarity.LEGENDARY);
+                gem67.image = loadMaterialImage("ItemAndResources/gems/gem_9.png");
+                registry(67, gem67);
+
+                Gem gem68 = new Gem(68, "Aegis of the Eternal Citadel", StatType.DEFENSE, rarity.MYTHIC);
+                gem68.image = loadMaterialImage("ItemAndResources/gems/gem_10.png");
+                registry(68, gem68);
+
+                // Max Health Gems (gem_11 -> gem_15)
+                Gem gem69 = new Gem(69, "Mossy Jade Pebble", StatType.HEALTH, rarity.COMMON);
+                gem69.image = loadMaterialImage("ItemAndResources/gems/gem_11.png");
+                registry(69, gem69);
+
+                Gem gem70 = new Gem(70, "Lozenge Verdant Gem", StatType.HEALTH, rarity.UNCOMMON);
+                gem70.image = loadMaterialImage("ItemAndResources/gems/gem_12.png");
+                registry(70, gem70);
+
+                Gem gem71 = new Gem(71, "Hexagonal Emerald of Life", StatType.HEALTH, rarity.RARE);
+                gem71.image = loadMaterialImage("ItemAndResources/gems/gem_13.png");
+                registry(71, gem71);
+
+                Gem gem72 = new Gem(72, "Royal Step-Cut Emerald", StatType.HEALTH, rarity.EPIC);
+                gem72.image = loadMaterialImage("ItemAndResources/gems/gem_14.png");
+                registry(72, gem72);
+
+                Gem gem73 = new Gem(73, "Relic Seed of Immortality", StatType.HEALTH, rarity.LEGENDARY);
+                gem73.image = loadMaterialImage("ItemAndResources/gems/gem_15.png");
+                registry(73, gem73);
+
+                // Critical Rate Gems (gem_16 -> gem_20)
+                Gem gem74 = new Gem(74, "Cracked Amber Splinter", StatType.CRITICAL_RATE, rarity.COMMON);
+                gem74.image = loadMaterialImage("ItemAndResources/gems/gem_16.png");
+                registry(74, gem74);
+
+                Gem gem75 = new Gem(75, "Four-Point Amber Spark", StatType.CRITICAL_RATE, rarity.UNCOMMON);
+                gem75.image = loadMaterialImage("ItemAndResources/gems/gem_17.png");
+                registry(75, gem75);
+
+                Gem gem76 = new Gem(76, "Six-Star Topaz of Focus", StatType.CRITICAL_RATE, rarity.RARE);
+                gem76.image = loadMaterialImage("ItemAndResources/gems/gem_18.png");
+                registry(76, gem76);
+
+                Gem gem77 = new Gem(77, "Eight-Point Sunburst Amber", StatType.CRITICAL_RATE, rarity.EPIC);
+                gem77.image = loadMaterialImage("ItemAndResources/gems/gem_19.png");
+                registry(77, gem77);
+
+                Gem gem78 = new Gem(78, "Radiant Nova of Precision", StatType.CRITICAL_RATE, rarity.LEGENDARY);
+                gem78.image = loadMaterialImage("ItemAndResources/gems/gem_20.png");
+                registry(78, gem78);
         }
 
         private static BufferedImage loadMaterialImage(String fileName) {
                 String[] candidatePaths = {
-                        "/" + fileName,
-                        "/ItemAndResources/" + fileName,
-                        "/Inventory/" + fileName,
-                        "/Items/" + fileName
+                                "/" + fileName,
+                                "/ItemAndResources/" + fileName,
+                                "/Inventory/" + fileName,
+                                "/Items/" + fileName
                 };
                 for (String path : candidatePaths) {
                         try (InputStream is = ItemRegistry.class.getResourceAsStream(path)) {
@@ -13332,6 +14773,10 @@ public class ItemRegistry {
                                 return item;
                         } else if (mold instanceof SkillBook) {
                                 return new SkillBook((SkillBook) mold);
+                        } else if (mold instanceof Gem) {
+                                Gem gem = new Gem((Gem) mold);
+                                gem.count = Math.max(1, level);
+                                return gem;
                         } else if (mold instanceof Material) {
                                 Material mat = new Material((Material) mold);
                                 mat.count = Math.max(1, level);
@@ -13354,6 +14799,9 @@ import items.Rarity.rarity;
 public class Material extends Item {
     public int count = 1;
     public int maxStack = 999;
+    public enum materialtype{
+        CRAFTING , GEM
+    }
 
     public Material(int id, String name, rarity r, String description) {
         super(id, name, r);
@@ -13601,8 +15049,8 @@ public class gamepanel extends JPanel implements Runnable {
         setFocusable(true);
         this.addMouseListener(mouseHandler);
         this.addMouseMotionListener(mouseHandler);
-        cameraX = ((PlayState) smg.currentstate).player.x - (width / 2) + 100;
-        cameraY = ((PlayState) smg.currentstate).player.y - (height / 5) * 3 - 100;
+        cameraX = ((PlayState) smg.playstate).player.x - (width / 2) + 100;
+        cameraY = ((PlayState) smg.playstate).player.y - (height / 5) * 3 - 100;
     }
 
     public synchronized void paintComponent(Graphics g) {

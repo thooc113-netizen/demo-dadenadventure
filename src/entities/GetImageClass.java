@@ -61,6 +61,7 @@ public class GetImageClass {
     private static BufferedImage[] darkSpell02;
     private static BufferedImage[] blacksmith;
     private static BufferedImage[] chronusCycle;
+    private static BufferedImage[] jeweler;
 
     
     public BufferedImage[] loadPlayerIdle() {
@@ -1439,5 +1440,33 @@ public class GetImageClass {
 
     chronusCycle = frames;
     return frames;
+}
+
+public BufferedImage[] loadJeweler() {
+    if (jeweler != null) return jeweler;
+
+    String path = "/NPC/crystal_mauler.png";
+    int totalFrames = 4;
+    BufferedImage[] frames = new BufferedImage[totalFrames];
+
+    try (java.io.InputStream is = getClass().getResourceAsStream(path)) {
+        if (is == null) {
+            System.err.println("Không tìm thấy file: " + path);
+            return frames;
+        }
+
+        BufferedImage sheet = ImageIO.read(is);
+        int fw = sheet.getWidth() / totalFrames; // 128 / 4 = 32
+        int fh = sheet.getHeight();              // 32
+
+        for (int col = 0; col < totalFrames; col++) {
+            frames[col] = sheet.getSubimage(col * fw, 0, fw, fh);
+        }
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+
+    jeweler = frames;
+    return jeweler;
 }
 }

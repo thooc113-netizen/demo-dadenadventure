@@ -9,6 +9,7 @@ import javax.imageio.ImageIO;
 
 import GameStates.PlayState;
 import NPC.BlackSmith;
+import NPC.Jeweler;
 import NPC.Npc;
 import entities.Bat;
 import entities.Dummy;
@@ -38,8 +39,10 @@ public class TrainingGroundMap extends Map {
         playstate.vfxlist.add(flame);
         this.firefly = true;
         this.fireflytick = 20;
-        BlackSmith blacksmith = new BlackSmith(0 , 0 ,2319 , 1100+59 , playstate.player, gp );
+        BlackSmith blacksmith = new BlackSmith(0 , 0 ,2119 , 1100+59 , playstate.player, gp );
+        Jeweler thokimhoan = new Jeweler(0 , 0 ,2419 , 1100+59 , playstate.player, gp );
         playstate.vfxlist.add(blacksmith);
+        playstate.vfxlist.add(thokimhoan);
         loadBackGround();
     }
 

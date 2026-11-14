@@ -14,27 +14,27 @@ public class UITheme {
     public BufferedImage slotBlank, slotCommon, slotUncommon, slotRare, slotEpic, slotLegendary, slotMythical;
     public BufferedImage slotWeapon, slotArmor, slotBoots, slotHelmet, slotShield, slotRing, slotGloves, slotArtifact, button1;
 
-    // Bộ 20 ảnh UI & Tài nguyên mới (nạp trực tiếp từ res với tên gốc Code_Generated_Image (...))
-    public BufferedImage btnRedWide;       // Code_Generated_Image (10).png (624x245) - Nút dài đỏ sậm viền đồng
-    public BufferedImage btnDark;          // Code_Generated_Image (12).png (146x148) - Nút vuông xám đen viền đồng
-    public BufferedImage btnAmber;         // Code_Generated_Image (13).png (146x148) - Nút vuông vàng cam viền đồng
-    public BufferedImage btnGreen;         // Code_Generated_Image (14).png (146x148) - Nút vuông xanh lá viền đồng
-    public BufferedImage btnRed;           // Code_Generated_Image (15).png (145x148) - Nút vuông đỏ sậm viền đồng
-    public BufferedImage forgePedestal;    // Code_Generated_Image (16).png (412x420) - Khung bệ đặt trang bị rèn có tàn lửa
-    public BufferedImage anvilImg;         // Code_Generated_Image (17).png (598x308) - Hình chiếc đe thợ rèn bốc lửa
-    public BufferedImage bsSlotNormal;     // Code_Generated_Image (18).png (251x254) - Ô slot trang bị mặc định
-    public BufferedImage bsSlotSelected;   // Code_Generated_Image (19).png (252x254) - Ô slot trang bị viền sáng trắng (đang chọn)
-    public BufferedImage bsSlotGold;       // Code_Generated_Image (20).png (252x254) - Ô slot trang bị viền sáng vàng (đang mặc/hover)
-    public BufferedImage bsSlotBulkMark;   // Code_Generated_Image (21).png (251x254) - Ô slot trang bị viền cam có chấm cam Bulk Smelt
-    public BufferedImage iconCoin;         // Code_Generated_Image (22).png (123x133) - Icon Đồng xu vàng
-    public BufferedImage iconGem;          // Code_Generated_Image (23).png (123x133) - Icon Ngọc lam
-    public BufferedImage iconIronScrap;    // Code_Generated_Image (24).png (122x133) - Icon Sắt vụn (ID 53)
-    public BufferedImage iconEnhanceStone; // Code_Generated_Image (25).png (122x133) - Icon Đá cường hóa (ID 54)
-    public BufferedImage iconMagicDust;    // Code_Generated_Image (26).png (123x133) - Icon Bụi phép (ID 55)
-    public BufferedImage iconLockCrystal;  // Code_Generated_Image (27).png (122x133) - Icon Tinh thể khóa dòng (ID 56)
-    public BufferedImage iconSoulCore;     // Code_Generated_Image (28).png (123x133) - Icon Lõi linh hồn (ID 57)
-    public BufferedImage sectionBoxBg;     // Code_Generated_Image (29).jpg (694x722) - Khung bảng lớn màu đen viền đồng
-    public BufferedImage btnDarkWide;      // Code_Generated_Image (30).png (584x142) - Nút/thanh ngang dài tối màu viền đồng
+    public BufferedImage btnRedWide;
+    public BufferedImage btnDark;
+    public BufferedImage btnAmber;
+    public BufferedImage btnGreen;
+    public BufferedImage btnRed;
+    public BufferedImage forgePedestal;
+    public BufferedImage anvilImg;
+    public BufferedImage bsSlotNormal;
+    public BufferedImage bsSlotSelected;
+    public BufferedImage bsSlotGold;
+    public BufferedImage bsSlotBulkMark;
+    public BufferedImage iconCoin;
+    public BufferedImage iconGem;
+    public BufferedImage iconIronScrap;
+    public BufferedImage iconEnhanceStone;
+    public BufferedImage iconMagicDust;
+    public BufferedImage iconLockCrystal;
+    public BufferedImage iconSoulCore;
+    public BufferedImage sectionBoxBg;
+    public BufferedImage btnDarkWide;
+    public BufferedImage passiveBg;
 
     public static final int SLOT_SIZE = 64;
 
@@ -82,7 +82,6 @@ public class UITheme {
         return img;
     }
 
-    // Khử viền sáng trắng ngoài rìa của ảnh .jpg / .png để khi cắt 9-slice lên nền tối không bị vệt trắng
     private BufferedImage cleanOuterBrightFringe(BufferedImage src) {
         int w = src.getWidth();
         int h = src.getHeight();
@@ -135,8 +134,8 @@ public class UITheme {
             namePanel = loadSafeImage("/RPG Tooltip/NamePanel.png");
             divider = loadSafeImage("/RPG Tooltip/Divider.png");
             button1 = loadSafeImage("/Inventory/Button1.png", "/Code_Generated_Image (30).png");
+            passiveBg = loadSafeImage("/Inventory/PassiveSkillBg.png");
 
-            // Load trọn bộ 20 ảnh giao diện & tài nguyên mới theo đúng tên gốc
             btnRedWide       = loadCodeGenImage("Code_Generated_Image (10).png", false);
             btnDark          = loadCodeGenImage("Code_Generated_Image (12).png", false);
             btnAmber         = loadCodeGenImage("Code_Generated_Image (13).png", false);
@@ -156,7 +155,7 @@ public class UITheme {
             iconLockCrystal  = loadCodeGenImage("Code_Generated_Image (27).png", false);
             iconSoulCore     = loadCodeGenImage("Code_Generated_Image (28).png", false);
             sectionBoxBg     = loadCodeGenImage("Code_Generated_Image (29).jpg", true);
-            btnDarkWide      = loadCodeGenImage("Code_Generated_Image (30).png", true);
+            btnDarkWide      = (button1 != null) ? button1 : loadCodeGenImage("Code_Generated_Image (30).png", true);
 
             if (button1 == null) {
                 button1 = btnDarkWide;
@@ -251,11 +250,6 @@ public class UITheme {
         g2d.drawString(text, x, y);
     }
 
-    /**
-     * Hàm draw9Slice tự động căn chỉnh tỷ lệ góc (srcCornerX, srcCornerY) theo kích thước ảnh gốc
-     * và khung đích (width, height), giúp các họa tiết góc bằng đồng của toàn bộ nút bấm và bảng
-     * không bao giờ bị kéo giãn hay méo mó.
-     */
     public void draw9Slice(Graphics2D g, BufferedImage img, int x, int y, int width, int height, int edge) {
         if (img == null || width <= 0 || height <= 0)
             return;
@@ -263,32 +257,28 @@ public class UITheme {
         int h = img.getHeight();
 
         int srcX, srcY;
-        if (w > 500 && h < 200) {
-            // Code_Generated_Image (30).png (584x142) hoặc Button1.png
+        if (w > 500 && (double) w / Math.max(1, h) >= 3.2) {
+            srcX = (int) Math.round(w * 0.11);
+            srcY = (int) Math.round(h * 0.28);
+        } else if (w > 500 && h < 200) {
             srcX = (int) Math.round(w * 0.165);
             srcY = (int) Math.round(h * 0.40);
         } else if (w > 500 && h < 350) {
-            // Code_Generated_Image (10).png (624x245)
             srcX = (int) Math.round(w * 0.16);
             srcY = (int) Math.round(h * 0.38);
         } else if (w >= 600 && h >= 600) {
-            // Code_Generated_Image (29).jpg (694x722)
             srcX = (int) Math.round(w * 0.23);
             srcY = (int) Math.round(h * 0.22);
         } else if (w >= 350 && h >= 350) {
-            // Code_Generated_Image (16).png (412x420)
             srcX = (int) Math.round(w * 0.26);
             srcY = (int) Math.round(h * 0.26);
         } else if (w >= 200 && h >= 200) {
-            // Code_Generated_Image (18..21).png (252x254)
             srcX = (int) Math.round(w * 0.30);
             srcY = (int) Math.round(h * 0.30);
         } else if (w >= 120 && h >= 120) {
-            // Code_Generated_Image (12..15).png (146x148)
             srcX = (int) Math.round(w * 0.28);
             srcY = (int) Math.round(h * 0.28);
         } else {
-            // Ảnh 9-slice nhỏ truyền thống (TooltipBackground, NamePanel)
             srcX = Math.max(1, Math.min(edge, w / 3));
             srcY = Math.max(1, Math.min(edge, h / 3));
         }
@@ -305,29 +295,22 @@ public class UITheme {
             dstX = Math.min(width / 3, Math.max(edge, (int) Math.round(dstY * (srcX / (double) srcY))));
         }
 
-        // 4 góc (Corners)
         g.drawImage(img, x, y, x + dstX, y + dstY, 0, 0, srcX, srcY, null);
         g.drawImage(img, x + width - dstX, y, x + width, y + dstY, w - srcX, 0, w, srcY, null);
         g.drawImage(img, x, y + height - dstY, x + dstX, y + height, 0, h - srcY, srcX, h, null);
         g.drawImage(img, x + width - dstX, y + height - dstY, x + width, y + height, w - srcX, h - srcY, w, h, null);
 
-        // 4 cạnh (Top, Bottom, Left, Right)
         g.drawImage(img, x + dstX, y, x + width - dstX, y + dstY, srcX, 0, w - srcX, srcY, null);
         g.drawImage(img, x + dstX, y + height - dstY, x + width - dstX, y + height, srcX, h - srcY, w - srcX, h, null);
         g.drawImage(img, x, y + dstY, x + dstX, y + height - dstY, 0, srcY, srcX, h - srcY, null);
         g.drawImage(img, x + width - dstX, y + dstY, x + width, y + height - dstY, w - srcX, srcY, w, h - srcY, null);
 
-        // Phần lõi giữa (Center)
         g.drawImage(img, x + dstX, y + dstY, x + width - dstX, y + height - dstY, srcX, srcY, w - srcX, h - srcY, null);
     }
 
-    /**
-     * Hàm tiện ích vẽ nút bấm bằng draw9Slice kèm hiệu ứng sáng viền khi di chuột (hover)
-     * và căn giữa chuẩn xác dòng chữ bên trong Rectangle.
-     */
     public void draw9SliceButton(Graphics2D g2d, Rectangle rect, String text, BufferedImage btnImg,
                                  boolean hovered, Color textColor, float fontSize, int textStyle) {
-        BufferedImage targetImg = (btnImg != null) ? btnImg : (btnDark != null ? btnDark : button1);
+        BufferedImage targetImg = (btnImg != null) ? btnImg : (button1 != null ? button1 : btnDark);
         if (targetImg != null) {
             draw9Slice(g2d, targetImg, rect.x, rect.y, rect.width, rect.height, 8);
         } else {

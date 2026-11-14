@@ -21,9 +21,9 @@ public class ActiveSkillPanel {
     private final int LIST_START_X;
     private final Rectangle upgradeBtnRect = new Rectangle(130, 580, 370, 44);
     private final Rectangle[] loadoutRects = {
-        new Rectangle(125, 215, 88, 88),
-        new Rectangle(250, 215, 88, 88),
-        new Rectangle(375, 215, 88, 88)
+            new Rectangle(125, 215, 88, 88),
+            new Rectangle(250, 215, 88, 88),
+            new Rectangle(375, 215, 88, 88)
     };
 
     public ActiveSkillPanel(Playertest player, gamepanel gp, UITheme theme) {
@@ -92,15 +92,15 @@ public class ActiveSkillPanel {
                 110, 160, new Color(100, 235, 255), 4);
 
         // Vẽ 3 ô phím tắt U, I, O bằng khung slot viền đồng
-        String[] keys = {"Slot 1 [U]", "Slot 2 [I]", "Slot 3 [O]"};
+        String[] keys = { "Slot 1 [U]", "Slot 2 [I]", "Slot 3 [O]" };
         for (int s = 0; s < 3; s++) {
             Rectangle r = loadoutRects[s];
             ActiveSkill eq = player.smng.equippedSlots[s];
             BufferedImage slotImg = (hoverEquippedSlot == s && theme.bsSlotSelected != null)
                     ? theme.bsSlotSelected
                     : (eq != null
-                        ? (theme.bsSlotGold != null ? theme.bsSlotGold : theme.slotEpic)
-                        : (theme.bsSlotNormal != null ? theme.bsSlotNormal : theme.slotBlank));
+                            ? (theme.bsSlotGold != null ? theme.bsSlotGold : theme.slotEpic)
+                            : (theme.bsSlotNormal != null ? theme.bsSlotNormal : theme.slotBlank));
 
             if (slotImg != null) {
                 g2d.drawImage(slotImg, r.x, r.y, r.width, r.height, null);
@@ -136,6 +136,13 @@ public class ActiveSkillPanel {
             theme.drawStylizedText(g2d, String.format("• Damage: %.0f%%  |  Stamina: %d  |  Soul: %d",
                     sel.getCurrentDmgMulti() * 100f, sel.getCurrentStaminaCost(), sel.soulCost),
                     129, 465, new Color(110, 240, 130), 1);
+            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+            theme.drawStylizedText(g2d, String.format("• DMG: %.0f%%  |  Pierce: %d  |  CD: %.1fs",
+                    sel.getCurrentDmgMulti() * 100f, sel.getCurrentPierce(), sel.getEffectiveCooldown(player) / 60f),
+                    129, 450, new Color(110, 240, 130), 1);
+            theme.drawStylizedText(g2d, String.format("• Cost: %d Stamina  |  %d Soul",
+                    sel.getCurrentStaminaCost(), sel.getCurrentSoulCost()),
+                    129, 480, new Color(135, 215, 255), 1);
 
             if (!isMax) {
                 theme.drawStylizedText(g2d, "Required Points: " + req + " SP", 129, 500,
@@ -146,7 +153,8 @@ public class ActiveSkillPanel {
             BufferedImage upgBtnImg = isMax
                     ? theme.btnDarkWide
                     : (canPay ? (sel.isUnlocked ? theme.btnAmber : theme.btnGreen) : theme.btnRedWide);
-            String btnTxt = isMax ? "MAX RANK" : (!sel.isUnlocked ? "UNLOCK (" + req + " SP)" : "UPGRADE (" + req + " SP)");
+            String btnTxt = isMax ? "MAX RANK"
+                    : (!sel.isUnlocked ? "UNLOCK (" + req + " SP)" : "UPGRADE (" + req + " SP)");
             theme.draw9SliceButton(g2d, upgradeBtnRect, btnTxt, upgBtnImg, btnHov, Color.WHITE, 14f, 2);
         }
 
@@ -180,10 +188,12 @@ public class ActiveSkillPanel {
             }
 
             g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 21f));
-            theme.drawStylizedText(g2d, sk.name, ix + 80, card.y + 36, sk.isUnlocked ? sk.themeColor : Color.LIGHT_GRAY, 4);
+            theme.drawStylizedText(g2d, sk.name, ix + 80, card.y + 36, sk.isUnlocked ? sk.themeColor : Color.LIGHT_GRAY,
+                    4);
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 14f));
-            String st = sk.isUnlocked ? ("Rank " + sk.rank + "/" + sk.maxRank) : ("Locked • Cost: " + sk.unlockCost + " SP");
+            String st = sk.isUnlocked ? ("Rank " + sk.rank + "/" + sk.maxRank)
+                    : ("Locked • Cost: " + sk.unlockCost + " SP");
             theme.drawStylizedText(g2d, st, ix + 80, card.y + 64,
                     sk.isUnlocked ? new Color(110, 240, 130) : new Color(255, 185, 100), 1);
         }

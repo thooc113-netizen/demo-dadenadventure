@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.util.EnumMap;
 import java.util.Map;
 
+import entities.EntityStats;
 import entities.Playertest;
 import items.Consumable;
 import items.Equipment;
@@ -23,41 +24,45 @@ public class EquipmentPanel {
     private final int SLOT_GAP = 12;
     private final int COLS = 7;
     private final int GRID_START_X;
-    private final int GRID_START_Y = 210;
+    private final int GRID_START_Y = 188;
 
     private int selectedGridIndex = -1;
     private int hoverGridIndex = -1;
     private EquipType selectedEquipSlot = null;
     private EquipType hoveringEquipSlot = null;
+    private boolean showStatsModal = false;
 
     private final EnumMap<EquipType, Rectangle> equipRects = new EnumMap<>(EquipType.class);
     private final EnumMap<EquipType, BufferedImage> equipBgs = new EnumMap<>(EquipType.class);
 
-    private final Rectangle equipFilterRect = new Rectangle(85, 132, 210, 36);
-    private final Rectangle consumableFilterRect = new Rectangle(331, 132, 210, 36);
-    
-    // Nút Delete Item đặt cùng hàng với các nút Filter
-    private final Rectangle deleteButtonRect = new Rectangle(570, 132, 150, 36);
+    private final Rectangle equipFilterRect = new Rectangle(85, 126, 235, 38);
+    private final Rectangle consumableFilterRect = new Rectangle(345, 126, 235, 38);
+    private final Rectangle statsSummaryRect = new Rectangle(85, 172, 405, 32);
+    private final Rectangle statsBtnRect = new Rectangle(498, 172, 82, 32);
+
+    private final Rectangle deleteButtonRect = new Rectangle(1038, 126, 170, 38);
+    private final Rectangle statsModalRect = new Rectangle(676, 176, 532, 466);
+    private final Rectangle statsCloseRect = new Rectangle(1168, 188, 28, 28);
 
     public EquipmentPanel(Playertest player, gamepanel gp, UITheme theme) {
         this.player = player;
         this.gp = gp;
         this.theme = theme;
         this.tooltip = new ItemTooltip(gp, theme);
-        this.GRID_START_X = gp.width / 2 + 50;
+        this.GRID_START_X = gp.width / 2 + 48;
 
         initEquipSlots();
     }
 
     private void initEquipSlots() {
-        equipRects.put(EquipType.HEAD,     new Rectangle(269, 240, 88, 88));
-        equipRects.put(EquipType.WEAPON,   new Rectangle(159, 350, 88, 88));
-        equipRects.put(EquipType.CHEST,    new Rectangle(269, 350, 88, 88));
-        equipRects.put(EquipType.SHIELD,   new Rectangle(379, 350, 88, 88));
-        equipRects.put(EquipType.GAUNTLET, new Rectangle(159, 460, 88, 88));
-        equipRects.put(EquipType.BOOTS,    new Rectangle(379, 460, 88, 88));
-        equipRects.put(EquipType.RING,     new Rectangle(212, 570, 88, 88));
-        equipRects.put(EquipType.ARTIFACT, new Rectangle(326, 570, 88, 88));
+        equipRects.put(EquipType.HEAD,     new Rectangle(286, 218, 88, 88));
+        equipRects.put(EquipType.WEAPON,   new Rectangle(176, 328, 88, 88));
+        equipRects.put(EquipType.CHEST,    new Rectangle(286, 328, 88, 88));
+        equipRects.put(EquipType.SHIELD,   new Rectangle(396, 328, 88, 88));
+        equipRects.put(EquipType.GAUNTLET, new Rectangle(176, 438, 88, 88));
+        equipRects.put(EquipType.BOOTS,    new Rectangle(396, 438, 88, 88));
+        equipRects.put(EquipType.RING,     new Rectangle(229, 548, 88, 88));
+        equipRects.put(EquipType.ARTIFACT, new Rectangle(343, 548, 88, 88));
 
         equipBgs.put(EquipType.HEAD,     theme.slotHelmet);
         equipBgs.put(EquipType.WEAPON,   theme.slotWeapon);
@@ -73,11 +78,13 @@ public class EquipmentPanel {
         hoverGridIndex = -1;
         hoveringEquipSlot = null;
 
-        for (int i = 0; i < player.inventory.maxCapacity; i++) {
-            Rectangle slotRect = getGridSlotRect(i);
-            if (slotRect.contains(mx, my)) {
-                hoverGridIndex = i;
-                return;
+        if (!showStatsModal) {
+            for (int i = 0; i < player.inventory.maxCapacity; i++) {
+                Rectangle slotRect = getGridSlotRect(i);
+                if (slotRect.contains(mx, my)) {
+                    hoverGridIndex = i;
+                    return;
+                }
             }
         }
 
@@ -90,6 +97,20 @@ public class EquipmentPanel {
     }
 
     public void handleMouseClick(int mx, int my) {
+        if (statsBtnRect.contains(mx, my)) {
+            showStatsModal = !showStatsModal;
+            gp.playSound(18);
+            return;
+        }
+
+        if (showStatsModal) {
+            if (statsCloseRect.contains(mx, my) || !statsModalRect.contains(mx, my)) {
+                showStatsModal = false;
+                gp.playSound(18);
+            }
+            return;
+        }
+
         if (equipFilterRect.contains(mx, my)) {
             player.inventory.cycleFilter(Item.ItemType.EQUIP);
             gp.playSound(18);
@@ -101,16 +122,14 @@ public class EquipmentPanel {
             return;
         }
 
-        // Xử lý click nút Delete
         if (deleteButtonRect.contains(mx, my)) {
             if (selectedGridIndex >= 0 && selectedGridIndex < player.inventory.items.size()) {
                 Item itemToRemove = player.inventory.items.get(selectedGridIndex);
-                
-                // NGĂN CHẶN XÓA RESOURCE: Chỉ xóa khi item KHÔNG phải là MATERIAL
+
                 if (itemToRemove.type != Item.ItemType.MATERIAL) {
                     player.inventory.removeItem(itemToRemove);
-                    selectedGridIndex = -1; // Reset selection sau khi xóa
-                    gp.playSound(18); // Phát âm thanh vứt đồ
+                    selectedGridIndex = -1;
+                    gp.playSound(18);
                 }
             }
             return;
@@ -146,6 +165,17 @@ public class EquipmentPanel {
                 return;
             }
         }
+    }
+
+    public int getTotalGearScore() {
+        int total = 0;
+        for (EquipType type : EquipType.values()) {
+            Equipment eq = getEquippedByType(type);
+            if (eq != null) {
+                total += eq.gearScore;
+            }
+        }
+        return total;
     }
 
     public void draw(Graphics2D g2d, int mx, int my) {
@@ -213,7 +243,8 @@ public class EquipmentPanel {
         drawFilterButton(g2d, consumableFilterRect, "Auto Consumable: ",
                 player.inventory.autoCollectConsumable, player.inventory.minConsumableRarity, mx, my);
 
-        // Kiểm tra xem item hiện tại có phải là Resource không để vô hiệu hóa nút Delete
+        drawGearScoreAndHpBar(g2d, mx, my);
+
         boolean canDelete = false;
         if (selectedGridIndex >= 0 && selectedGridIndex < player.inventory.items.size()) {
             Item selectedItem = player.inventory.items.get(selectedGridIndex);
@@ -223,9 +254,13 @@ public class EquipmentPanel {
         }
         drawDeleteButton(g2d, deleteButtonRect, "Delete Item", canDelete, mx, my);
 
+        if (showStatsModal) {
+            drawDetailedStatsModal(g2d, mx, my);
+        }
+
         Item hoveredItem = null;
         boolean isEquipped = false;
-        if (hoverGridIndex >= 0 && hoverGridIndex < player.inventory.items.size()) {
+        if (!showStatsModal && hoverGridIndex >= 0 && hoverGridIndex < player.inventory.items.size()) {
             hoveredItem = player.inventory.items.get(hoverGridIndex);
         } else if (hoveringEquipSlot != null) {
             hoveredItem = getEquippedByType(hoveringEquipSlot);
@@ -238,13 +273,123 @@ public class EquipmentPanel {
         }
     }
 
+    private void drawGearScoreAndHpBar(Graphics2D g2d, int mx, int my) {
+        if (theme.button1 != null) {
+            theme.draw9Slice(g2d, theme.button1, statsSummaryRect.x, statsSummaryRect.y,
+                    statsSummaryRect.width, statsSummaryRect.height, 8);
+        } else {
+            g2d.setColor(new Color(18, 20, 30, 230));
+            g2d.fillRoundRect(statsSummaryRect.x, statsSummaryRect.y, statsSummaryRect.width, statsSummaryRect.height, 6, 6);
+        }
+
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        String gsTxt = "GS: " + getTotalGearScore();
+        String hpTxt = "HP: " + player.stats.hp + "/" + player.stats.basemaxhp;
+        String atkTxt = "ATK: " + player.stats.basedamage;
+
+        theme.drawStylizedText(g2d, gsTxt, statsSummaryRect.x + 14, statsSummaryRect.y + 21, new Color(255, 215, 70), 1);
+        theme.drawStylizedText(g2d, hpTxt, statsSummaryRect.x + 135, statsSummaryRect.y + 21, new Color(115, 240, 135), 1);
+        theme.drawStylizedText(g2d, atkTxt, statsSummaryRect.x + 295, statsSummaryRect.y + 21, new Color(255, 145, 120), 1);
+
+        boolean hoverBtn = statsBtnRect.contains(mx, my);
+        BufferedImage btnImg = showStatsModal
+                ? (theme.btnAmber != null ? theme.btnAmber : theme.btnRedWide)
+                : (theme.btnDark != null ? theme.btnDark : theme.button1);
+        theme.draw9SliceButton(g2d, statsBtnRect, "STATS", btnImg, hoverBtn,
+                showStatsModal ? new Color(255, 245, 160) : Color.WHITE, 12f, 1);
+    }
+
+    private void drawDetailedStatsModal(Graphics2D g2d, int mx, int my) {
+        EntityStats s = player.stats;
+        BufferedImage modalBg = (theme.sectionBoxBg != null) ? theme.sectionBoxBg : theme.tooltipBg;
+        if (modalBg != null) {
+            theme.draw9Slice(g2d, modalBg, statsModalRect.x, statsModalRect.y, statsModalRect.width, statsModalRect.height, 28);
+        } else {
+            g2d.setColor(new Color(14, 16, 26, 245));
+            g2d.fillRoundRect(statsModalRect.x, statsModalRect.y, statsModalRect.width, statsModalRect.height, 10, 10);
+        }
+
+        int x = statsModalRect.x + 24;
+        int y = statsModalRect.y + 34;
+
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 20f));
+        theme.drawStylizedText(g2d, "CHARACTER STATS (BASE -> FINAL)", x, y, new Color(255, 220, 110), 4);
+
+        theme.draw9SliceButton(g2d, statsCloseRect, "X", theme.btnRed, statsCloseRect.contains(mx, my), Color.WHITE, 12f, 1);
+
+        if (theme.divider != null) {
+            g2d.drawImage(theme.divider, x, y + 10, statsModalRect.width - 48, 3, null);
+        }
+
+        int col1 = x;
+        int col2 = statsModalRect.x + 275;
+        int rowY = y + 36;
+        int step = 22;
+
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        theme.drawStylizedText(g2d, "[CORE ATTRIBUTES]", col1, rowY, new Color(255, 205, 100), 1);
+        theme.drawStylizedText(g2d, "[OFFENSE]", col2, rowY, new Color(255, 135, 125), 1);
+
+        g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "ATK", s.rawBaseDamage + " -> " + s.basedamage, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Haste", String.format("%.0f%%", s.haste * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "DEF", s.rawBaseDefense + " -> " + s.defense, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Crit Rate", String.format("%.1f%%", s.critRate * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Max HP", s.rawBaseMaxHp + " -> " + s.basemaxhp, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Crit DMG", String.format("%.0f%%", s.critSeverity * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Shield", s.rawMaxEnergyShield + " -> " + s.maxenergyshield, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Armor Pen", String.format("+%d / %.1f%%", s.armorPen, s.armorPenPercent * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Stamina", s.rawBaseStamina + " -> " + s.basestamina, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Cooldown", String.format("%.1f%%", s.skillRecovery * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Soul", (int) s.rawMaxSoulEnergy + " -> " + (int) s.maxsoulEnergy, Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "CC Power", String.format("%.1f%%", s.controlPower * 100), Color.WHITE);
+
+        rowY += step + 12;
+        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        theme.drawStylizedText(g2d, "[DEFENSE]", col1, rowY, new Color(125, 225, 255), 1);
+        theme.drawStylizedText(g2d, "[UTILITY & SUMMARY]", col2, rowY, new Color(145, 240, 165), 1);
+
+        g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "HP Regen", String.format("%.1f/s", s.hpRegen), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Mobility", String.format("%.0f%%", s.mobility * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Block Rate", String.format("%.1f%%", s.blockRate * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "EXP Gain", String.format("%.0f%%", s.expGain * 100), Color.WHITE);
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "Block Power", String.format("%.0f%%", s.blockSeverity * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Gear Score", String.valueOf(getTotalGearScore()), new Color(255, 215, 70));
+
+        rowY += step;
+        drawStatRow(g2d, col1, rowY, "CC Resist", String.format("%.1f%%", s.controlResist * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Level", String.valueOf(s.level), new Color(185, 235, 255));
+    }
+
+    private void drawStatRow(Graphics2D g2d, int x, int y, String label, String val, Color valColor) {
+        theme.drawStylizedText(g2d, label + ":", x, y, new Color(195, 200, 215), 1);
+        theme.drawStylizedText(g2d, val, x + 98, y, valColor, 1);
+    }
+
     private void drawFilterButton(Graphics2D g2d, Rectangle rect, String label, boolean enabled, rarity minRarity, int mx, int my) {
         boolean hovered = rect.contains(mx, my);
         Color stateColor = enabled ? theme.getRarityColor(minRarity) : new Color(150, 155, 165);
         String statusText = enabled ? (minRarity.name() + "+") : "OFF";
 
         BufferedImage btnImg = enabled
-                ? (theme.btnDarkWide != null ? theme.btnDarkWide : theme.button1)
+                ? (theme.button1 != null ? theme.button1 : theme.btnDarkWide)
                 : (theme.btnRedWide != null ? theme.btnRedWide : theme.btnDark);
 
         theme.draw9SliceButton(g2d, rect, label + statusText, btnImg, hovered, stateColor, 13f, 1);
@@ -252,11 +397,11 @@ public class EquipmentPanel {
 
     private void drawDeleteButton(Graphics2D g2d, Rectangle rect, String label, boolean canDelete, int mx, int my) {
         boolean hovered = rect.contains(mx, my);
-        Color textColor = canDelete ? Color.WHITE : new Color(150, 155, 165); 
-        
+        Color textColor = canDelete ? Color.WHITE : new Color(150, 155, 165);
+
         BufferedImage btnImg = canDelete
                 ? (theme.btnRedWide != null ? theme.btnRedWide : theme.btnDark)
-                : (theme.btnDarkWide != null ? theme.btnDarkWide : theme.button1); 
+                : (theme.button1 != null ? theme.button1 : theme.btnDarkWide);
 
         theme.draw9SliceButton(g2d, rect, label, btnImg, (hovered && canDelete), textColor, 13f, 1);
     }

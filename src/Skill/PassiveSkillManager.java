@@ -151,7 +151,7 @@ public class PassiveSkillManager {
         addMinor(57, "Aegis Barrier", "+25 Max Energy Shield", new int[] { 56 }, 1022, 134).setBonusMaxEnergyShield(25);
         // KEYSTONE 3: Emergency Aegis
         KeyStone key1 = new EmergencyShieldKeyStone(player, 58, new int[] { 57 }, 1060, 114);
-        key1.unlocked = false;
+        key1.unlocked = true;
         addKeystone(key1);
 
         // Ray 2: Up-Vertical Fork

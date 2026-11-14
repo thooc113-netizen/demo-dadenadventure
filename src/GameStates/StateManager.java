@@ -12,6 +12,7 @@ public class StateManager {
     public SpotifyState spotifyState;
     public BlackSmithState blacksmithstate;
     public MenuState menuState;
+    public JeweryState jeweryState;
     
     gamepanel gp;
 
@@ -24,6 +25,8 @@ public class StateManager {
         inventoryState = new InventoryState(this, gp, ((PlayState)playstate).player);
         blacksmithstate = new BlackSmithState(this, gp);
         menuState = new MenuState(this, gp);
+        jeweryState = new JeweryState(this , gp);
+
         
         // Bắt đầu game ở màn hình Menu
         changeState(menuState);

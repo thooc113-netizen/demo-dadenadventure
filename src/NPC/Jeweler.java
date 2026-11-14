@@ -20,7 +20,7 @@ public class Jeweler extends Npc {
 
     @Override
     public void triggerState() {
-        System.out.println("Mở giao diện khảm ngọc!");
+        gp.smg.changeState(gp.smg.jeweryState);
     }
 
     @Override 

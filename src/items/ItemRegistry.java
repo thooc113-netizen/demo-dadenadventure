@@ -9,6 +9,8 @@ import java.io.InputStream;
 import java.util.HashMap;
 import javax.imageio.ImageIO;
 
+import entities.StatModifier.StatType;
+
 public class ItemRegistry {
         private static HashMap<Integer, Item> itemTemplates = new HashMap<>();
 
@@ -508,7 +510,8 @@ public class ItemRegistry {
                                 "Raw scrap metal used for repairing gear.");
                 ironScrap.image = loadMaterialImage("Code_Generated_Image (24).png");
 
-                // 54: Enhancement Stone -> Code_Generated_Image (25).png (Đá cường hóa khắc cổ tự vàng cam)
+                // 54: Enhancement Stone -> Code_Generated_Image (25).png (Đá cường hóa khắc cổ
+                // tự vàng cam)
                 Material enhanceStone = new Material(54, "Enhancement Stone", rarity.UNCOMMON,
                                 "Forging stone used to upgrade equipment (+1 to +15).");
                 enhanceStone.image = loadMaterialImage("Code_Generated_Image (25).png");
@@ -518,17 +521,20 @@ public class ItemRegistry {
                                 "Arcane powder used to reforge equipment substats.");
                 magicDust.image = loadMaterialImage("Code_Generated_Image (26).png");
 
-                // 56: Runic Lock Crystal -> Code_Generated_Image (27).png (Tinh thể pha lê xanh ngọc)
+                // 56: Runic Lock Crystal -> Code_Generated_Image (27).png (Tinh thể pha lê xanh
+                // ngọc)
                 Material lockCrystal = new Material(56, "Runic Lock Crystal", rarity.EPIC,
                                 "Locks desired substats during reforging.");
                 lockCrystal.image = loadMaterialImage("Code_Generated_Image (27).png");
 
-                // 57: Ancient Soul Core -> Code_Generated_Image (28).png (Lõi linh hồn lửa đỏ cam)
+                // 57: Ancient Soul Core -> Code_Generated_Image (28).png (Lõi linh hồn lửa đỏ
+                // cam)
                 Material soulCore = new Material(57, "Ancient Soul Core", rarity.LEGENDARY,
                                 "Syncs low-level equipment to your current level.");
                 soulCore.image = loadMaterialImage("Code_Generated_Image (28).png");
 
-                // 58: Protection Scroll -> Hỗ trợ cả ảnh riêng hoặc dùng chung biểu tượng cổ tự bảo hộ (25)
+                // 58: Protection Scroll -> Hỗ trợ cả ảnh riêng hoặc dùng chung biểu tượng cổ tự
+                // bảo hộ (25)
                 Material protectScroll = new Material(58, "Protection Scroll", rarity.LEGENDARY,
                                 "Prevents downgrade on high-tier upgrade failure.");
                 protectScroll.image = loadMaterialImage("Code_Generated_Image (25).png");
@@ -539,14 +545,96 @@ public class ItemRegistry {
                 registry(56, lockCrystal);
                 registry(57, soulCore);
                 registry(58, protectScroll);
+                Gem gem59 = new Gem(59, "Chipped Crimson Shard", StatType.DAMAGE, rarity.UNCOMMON);
+                gem59.image = loadMaterialImage("ItemAndResources/gems/gem_1.png");
+                registry(59, gem59);
+
+                Gem gem60 = new Gem(60, "Faceted Blood Ruby", StatType.DAMAGE, rarity.RARE);
+                gem60.image = loadMaterialImage("ItemAndResources/gems/gem_2.png");
+                registry(60, gem60);
+
+                Gem gem61 = new Gem(61, "Octagonal Fury Ruby", StatType.DAMAGE, rarity.EPIC);
+                gem61.image = loadMaterialImage("ItemAndResources/gems/gem_3.png");
+                registry(61, gem61);
+
+                Gem gem62 = new Gem(62, "Star-Cut Warlord Ruby", StatType.DAMAGE, rarity.LEGENDARY);
+                gem62.image = loadMaterialImage("ItemAndResources/gems/gem_4.png");
+                registry(62, gem62);
+
+                Gem gem63 = new Gem(63, "Heart of the Crimson Abyss", StatType.DAMAGE, rarity.MYTHIC);
+                gem63.image = loadMaterialImage("ItemAndResources/gems/gem_5.png");
+                registry(63, gem63);
+
+                // Defense Gems (gem_6 -> gem_10)
+                Gem gem64 = new Gem(64, "Rough Cobalt Chunk", StatType.DEFENSE, rarity.UNCOMMON);
+                gem64.image = loadMaterialImage("ItemAndResources/gems/gem_6.png");
+                registry(64, gem64);
+
+                Gem gem65 = new Gem(65, "Shield-Cut Azure Sapphire", StatType.DEFENSE, rarity.RARE);
+                gem65.image = loadMaterialImage("ItemAndResources/gems/gem_7.png");
+                registry(65, gem65);
+
+                Gem gem66 = new Gem(66, "Bastion Prism Sapphire", StatType.DEFENSE, rarity.EPIC);
+                gem66.image = loadMaterialImage("ItemAndResources/gems/gem_8.png");
+                registry(66, gem66);
+
+                Gem gem67 = new Gem(67, "Twelvefold Sentinel Sapphire", StatType.DEFENSE, rarity.LEGENDARY);
+                gem67.image = loadMaterialImage("ItemAndResources/gems/gem_9.png");
+                registry(67, gem67);
+
+                Gem gem68 = new Gem(68, "Aegis of the Eternal Citadel", StatType.DEFENSE, rarity.MYTHIC);
+                gem68.image = loadMaterialImage("ItemAndResources/gems/gem_10.png");
+                registry(68, gem68);
+
+                // Max Health Gems (gem_11 -> gem_15)
+                Gem gem69 = new Gem(69, "Mossy Jade Pebble", StatType.HEALTH, rarity.COMMON);
+                gem69.image = loadMaterialImage("ItemAndResources/gems/gem_11.png");
+                registry(69, gem69);
+
+                Gem gem70 = new Gem(70, "Lozenge Verdant Gem", StatType.HEALTH, rarity.UNCOMMON);
+                gem70.image = loadMaterialImage("ItemAndResources/gems/gem_12.png");
+                registry(70, gem70);
+
+                Gem gem71 = new Gem(71, "Hexagonal Emerald of Life", StatType.HEALTH, rarity.RARE);
+                gem71.image = loadMaterialImage("ItemAndResources/gems/gem_13.png");
+                registry(71, gem71);
+
+                Gem gem72 = new Gem(72, "Royal Step-Cut Emerald", StatType.HEALTH, rarity.EPIC);
+                gem72.image = loadMaterialImage("ItemAndResources/gems/gem_14.png");
+                registry(72, gem72);
+
+                Gem gem73 = new Gem(73, "Relic Seed of Immortality", StatType.HEALTH, rarity.LEGENDARY);
+                gem73.image = loadMaterialImage("ItemAndResources/gems/gem_15.png");
+                registry(73, gem73);
+
+                // Critical Rate Gems (gem_16 -> gem_20)
+                Gem gem74 = new Gem(74, "Cracked Amber Splinter", StatType.CRITICAL_RATE, rarity.COMMON);
+                gem74.image = loadMaterialImage("ItemAndResources/gems/gem_16.png");
+                registry(74, gem74);
+
+                Gem gem75 = new Gem(75, "Four-Point Amber Spark", StatType.CRITICAL_RATE, rarity.UNCOMMON);
+                gem75.image = loadMaterialImage("ItemAndResources/gems/gem_17.png");
+                registry(75, gem75);
+
+                Gem gem76 = new Gem(76, "Six-Star Topaz of Focus", StatType.CRITICAL_RATE, rarity.RARE);
+                gem76.image = loadMaterialImage("ItemAndResources/gems/gem_18.png");
+                registry(76, gem76);
+
+                Gem gem77 = new Gem(77, "Eight-Point Sunburst Amber", StatType.CRITICAL_RATE, rarity.EPIC);
+                gem77.image = loadMaterialImage("ItemAndResources/gems/gem_19.png");
+                registry(77, gem77);
+
+                Gem gem78 = new Gem(78, "Radiant Nova of Precision", StatType.CRITICAL_RATE, rarity.LEGENDARY);
+                gem78.image = loadMaterialImage("ItemAndResources/gems/gem_20.png");
+                registry(78, gem78);
         }
 
         private static BufferedImage loadMaterialImage(String fileName) {
                 String[] candidatePaths = {
-                        "/" + fileName,
-                        "/ItemAndResources/" + fileName,
-                        "/Inventory/" + fileName,
-                        "/Items/" + fileName
+                                "/" + fileName,
+                                "/ItemAndResources/" + fileName,
+                                "/Inventory/" + fileName,
+                                "/Items/" + fileName
                 };
                 for (String path : candidatePaths) {
                         try (InputStream is = ItemRegistry.class.getResourceAsStream(path)) {
@@ -608,6 +696,10 @@ public class ItemRegistry {
                                 return item;
                         } else if (mold instanceof SkillBook) {
                                 return new SkillBook((SkillBook) mold);
+                        } else if (mold instanceof Gem) {
+                                Gem gem = new Gem((Gem) mold);
+                                gem.count = Math.max(1, level);
+                                return gem;
                         } else if (mold instanceof Material) {
                                 Material mat = new Material((Material) mold);
                                 mat.count = Math.max(1, level);

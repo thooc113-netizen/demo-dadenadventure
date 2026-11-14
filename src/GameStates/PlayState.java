@@ -135,7 +135,9 @@ public class PlayState extends GameState {
                     if (!p.canHit(enemy))
                         continue;
                     if (p.hitbox.intersects(enemy.collisionbox)) {
-                        int dmg = DamageCal.dmgCalFunc(player, enemy) * p.dmgmulti;
+                        int dmg = Math.max(1,
+                                (int) Math.round(DamageCal.dmgCalFunc(player, enemy) * (p.dmgmulti / 100.0)));
+                        player.psmng.notifyOnHitEnemy(enemy, dmg, DamageCal.lastHitCrit);
                         dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, DamageCal.lastHitCrit,
                                 DamageCal.lastHitBlocked, gp));
                         enemy.takeDamage(dmg, player, true, true);

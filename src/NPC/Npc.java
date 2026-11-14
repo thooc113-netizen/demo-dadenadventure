@@ -34,7 +34,7 @@ public class Npc extends VFXDraw{
     }
 
     public boolean checkPlayerDistance(){
-        return ((p.centerX-this.drawx)*(p.centerX-this.drawx) + (p.centerY-this.drawy)*(p.centerY-this.drawy)) < 500*500;
+        return ((p.centerX-this.drawx)*(p.centerX-this.drawx) + (p.centerY-this.drawy)*(p.centerY-this.drawy)) < 150*150;
     }
     @Override
     public void draw(Graphics g){

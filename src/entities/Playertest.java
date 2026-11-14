@@ -7,11 +7,13 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.awt.image.BufferedImage;
 
 import GameStates.PlayState;
 import Skill.ActiveSkillManager;
 import Skill.PassiveSkillManager;
+import font.Fonts;
 import items.Inventory;
 import items.ItemRegistry;
 import main.gamepanel;
@@ -43,6 +45,20 @@ public class Playertest extends Entity {
     private static final java.awt.BasicStroke RING_INNER_STROKE = new java.awt.BasicStroke(2f);
     private static final Color RING_GOLD = new Color(255, 220, 90, 210);
     private static final Color RING_CYAN = new Color(80, 255, 230, 190);
+    public java.util.ArrayList<Skill.KeyStone> activeKeystones = new java.util.ArrayList<>();
+    private static BufferedImage keystoneFrameImg;
+    private static final java.awt.Font KEYSTONE_TIMER_FONT = Fonts.font1;
+
+    private static void initKeystoneFrame() {
+        if (keystoneFrameImg != null)
+            return;
+        try (java.io.InputStream is = Playertest.class
+                .getResourceAsStream("/Keystone_Icons/00_keystone_diamond_frame.png")) {
+            if (is != null)
+                keystoneFrameImg = javax.imageio.ImageIO.read(is);
+        } catch (Exception ignored) {
+        }
+    }
 
     private static void initZaWarudoCache() {
         if (zaWarudoSphereCache != null)
@@ -73,7 +89,7 @@ public class Playertest extends Entity {
         this.expandphase = 10;
         this.maxexpandradius = 1500;
         this.expandradius = 1;
-
+        initKeystoneFrame();
         BufferedImage[] playerIdleFrames = imageLoader.loadPlayerIdle();
         BufferedImage[] playerWalkFrames = imageLoader.loadPlayerWalk();
         BufferedImage[] idletowalkFrames = imageLoader.loadPlayerIdleToWalk();
@@ -173,6 +189,12 @@ public class Playertest extends Entity {
         inventory.addItem(ItemRegistry.createItem(2, 15));
         inventory.addItem(ItemRegistry.createItem(43, 1));
         inventory.addItem(ItemRegistry.createItem(52, 1));
+        inventory.addItem(ItemRegistry.createItem(60, 3)); // 3x Faceted Blood Ruby (Rare, ATK)
+        inventory.addItem(ItemRegistry.createItem(66, 2)); // 2x Bastion Prism Sapphire (Epic, DEF)
+        inventory.addItem(ItemRegistry.createItem(72, 2)); // 2x Royal Step-Cut Emerald (Epic, Max HP)
+        inventory.addItem(ItemRegistry.createItem(77, 2)); // 2x Eight-Point Sunburst Amber (Epic, Crit Rate)
+        inventory.addItem(ItemRegistry.createItem(63, 1)); // 1x Heart of the Crimson Abyss (Mythic, ATK)
+        inventory.coin += 10000;
         stats.updatePlayerStats(this);
         this.stats.haste = 2;
     }
@@ -264,9 +286,21 @@ public class Playertest extends Entity {
         return gp.keyHandler.backdodge;
     }
 
+    public void updateActiveKeystones() {
+        activeKeystones.clear();
+        if (psmng == null || psmng.nodes == null)
+            return;
+        for (int i = 0; i < psmng.MAX_NODES; i++) {
+            if (psmng.nodes[i] instanceof Skill.KeyStone ks && ks.unlocked && ks.active && ks.activetime > 0) {
+                activeKeystones.add(ks);
+            }
+        }
+    }
+
     @Override
     public void update() {
         super.update();
+        updateActiveKeystones();
         if (gp.smg.currentstate instanceof PlayState ps && ps.timestop) {
             expandage++;
             if (expandage <= expandphase) {
@@ -322,10 +356,10 @@ public class Playertest extends Entity {
     @Override
     public void draw(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
+        drawActiveKeystones(g2d);
         int screenX = centerX - gp.cameraX;
         int screenY = centerY - gp.cameraY;
 
-        // 1. Phủ màu không gian ngưng đọng sau khi quả cầu đã sập vào tâm
         if (gp.smg.currentstate instanceof PlayState ps && ps.timestop && expandage > expandphase) {
             g2d.setColor(FROZEN_SPACE_TINT);
             g2d.fillRect(0, 0, gp.width, gp.height);
@@ -369,6 +403,59 @@ public class Playertest extends Entity {
 
     public boolean wantToUseNo3Skill() {
         return gp.keyHandler.Skillno3;
+    }
+
+    public void drawActiveKeystones(Graphics2D g2d) {
+        if (activeKeystones.isEmpty())
+            return;
+
+        int startX = 78;
+        int startY = 114;
+        int frameSize = 48;
+        int iconSize = 24;
+        int gap = 8;
+
+        Composite oldComp = g2d.getComposite();
+        java.awt.Font oldFont = g2d.getFont();
+
+        for (int i = 0; i < activeKeystones.size(); i++) {
+            Skill.KeyStone ks = activeKeystones.get(i);
+            int x = startX + i * (frameSize + gap);
+            int y = startY;
+
+            boolean expiring = ks.activetime <= 60;
+            float blinkAlpha = expiring
+                    ? (0.45f + 0.55f * (float) Math.abs(Math.sin(System.currentTimeMillis() * 0.012)))
+                    : 1.0f;
+            g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, blinkAlpha));
+
+            if (keystoneFrameImg != null) {
+                g2d.drawImage(keystoneFrameImg, x, y, frameSize, frameSize, null);
+            }
+
+            int iconX = x + (frameSize - iconSize) / 2;
+            int iconY = y + (frameSize - iconSize) / 2;
+            if (ks.icon != null) {
+                g2d.drawImage(ks.icon, iconX, iconY, iconSize, iconSize, null);
+            } else {
+                g2d.setColor(ks.themeColor);
+                g2d.fillOval(iconX + 4, iconY + 4, iconSize - 8, iconSize - 8);
+            }
+
+            String secText = String.format("%.1fs", ks.activetime / 60.0);
+            g2d.setFont(KEYSTONE_TIMER_FONT);
+            int tw = g2d.getFontMetrics().stringWidth(secText);
+            int tx = x + (frameSize - tw) / 2;
+            int ty = y + frameSize + 12;
+
+            g2d.setColor(Color.BLACK);
+            g2d.drawString(secText, tx + 1, ty + 1);
+            g2d.setColor(expiring ? new Color(255, 110, 95) : Color.WHITE);
+            g2d.drawString(secText, tx, ty);
+        }
+
+        g2d.setComposite(oldComp);
+        g2d.setFont(oldFont);
     }
 
 }

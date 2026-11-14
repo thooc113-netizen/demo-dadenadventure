@@ -15,7 +15,7 @@ public class EmergencyShieldKeyStone extends KeyStone {
             "Emergency Aegis",
             "Below 20% HP, trigger Barrier for 3s reduces damage by 90% restores 35% Shield. (Cooldown: 30s)",
             parentIds, drawX, drawY,
-            1,  // 3s duration (3 * 60 FPS)
+            180,  // 3s duration (3 * 60 FPS)
             180  // 30s cooldown (30 * 60 FPS)
         );
         this.themeColor = new Color(60, 160, 255);
