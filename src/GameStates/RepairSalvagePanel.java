@@ -180,7 +180,7 @@ public class RepairSalvagePanel {
                 salvageSingleEquipment(selectedEquip);
                 selectedEquip = null;
                 gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
-                statusMessage = String.format("Smelted! +%d Coin, +%d Scrap, +%d Stone, +%d Dust, +%d Core",
+                statusMessage = String.format(java.util.Locale.ROOT, "Smelted! +%d Coin, +%d Scrap, +%d Stone, +%d Dust, +%d Core",
                         yield[4], yield[0], yield[1], yield[2], yield[3]);
                 statusColor = new Color(120, 235, 255);
             }
@@ -250,7 +250,7 @@ public class RepairSalvagePanel {
         eq.calculateStats();
         player.stats.updatePlayerStats(player);
         gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
-        statusMessage = String.format("Repaired +%d Durability (%d/%d)!", pts, eq.Durability, eq.MaxDurability);
+        statusMessage = String.format(java.util.Locale.ROOT, "Repaired +%d Durability (%d/%d)!", pts, eq.Durability, eq.MaxDurability);
         statusColor = new Color(110, 255, 140);
     }
 
@@ -316,7 +316,7 @@ public class RepairSalvagePanel {
 
         if (count > 0) {
             gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
-            statusMessage = String.format("Bulk Smelted %d items! (+%d Scrap, +%d Stone, +%d Dust)",
+            statusMessage = String.format(java.util.Locale.ROOT, "Bulk Smelted %d items! (+%d Scrap, +%d Stone, +%d Dust)",
                     count, totalScrap, totalStone, totalDust);
             statusColor = new Color(110, 255, 140);
         } else {
@@ -398,7 +398,7 @@ public class RepairSalvagePanel {
             g2d.drawRoundRect(infoX, 198, barW, barH, 6, 6);
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
-            String durText = String.format("Durability: %d / %d (+%d)",
+            String durText = String.format(java.util.Locale.ROOT, "Durability: %d / %d (+%d)",
                     selectedEquip.Durability, selectedEquip.MaxDurability, ptsToRestore);
             int dtw = g2d.getFontMetrics().stringWidth(durText);
             theme.drawStylizedText(g2d, durText, infoX + (barW - dtw) / 2, 214, Color.WHITE, 2);
@@ -406,11 +406,11 @@ public class RepairSalvagePanel {
             int cCost = getRepairCoinCost(selectedEquip, ptsToRestore);
             int sCost = getRepairScrapCost(ptsToRestore);
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
-            theme.drawStylizedText(g2d, String.format("Repair Cost (%s): %d Coin  +  %d Iron Scrap",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Repair Cost (%s): %d Coin  +  %d Iron Scrap",
                     REPAIR_LABELS[repairRatioIndex], cCost, sCost), rx, 246, new Color(255, 220, 110), 1);
 
             int[] y = getSalvageYield(selectedEquip);
-            theme.drawStylizedText(g2d, String.format("Smelt Yield: +%d Scrap | +%d Stone | +%d Dust | +%d Core",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Smelt Yield: +%d Scrap | +%d Stone | +%d Dust | +%d Core",
                     y[0], y[1], y[2], y[3]), rx, 268, new Color(130, 225, 255), 1);
         } else {
             if (theme.forgePedestal != null) {

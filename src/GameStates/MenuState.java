@@ -26,7 +26,7 @@ public class MenuState extends GameState {
     private static final String BTN_AMETHYST_PATH = "/Menu/btn_amethyst_music.png";
     private static final String BTN_CRIMSON_PATH  = "/Menu/btn_crimson_quit.png";
 
-    private final String[] mainOptions = { "PLAY", "SETTINGS", "MUSIC", "QUIT" };
+    private final String[] mainOptions = { "PLAY", "NEW GAME", "SETTINGS", "MUSIC", "QUIT" };
     private int selected = 0;
 
     private boolean inSettings = false;
@@ -109,6 +109,8 @@ public class MenuState extends GameState {
     @Override
     public void enter() {
         inSettings = false;
+        selected = 0;
+        mainOptions[0] = smg.canResume() ? "CONTINUE" : "PLAY";
         antidoubleclick = gp.mouseHandler.mouseClicked;
     }
 
@@ -194,6 +196,7 @@ public class MenuState extends GameState {
             gp.playSound(entities.SoundURL.UI_CLICK);
         }
         if (confirm) activateOption(selected);
+        if (back && smg.canResume()) smg.resume();
     }
 
     private void activateOption(int index) {
@@ -210,10 +213,11 @@ public class MenuState extends GameState {
         }
 
         switch (index) {
-            case 0 -> smg.changeState(smg.playstate);
-            case 1 -> { inSettings = true; settingsSelected = 0; }
-            case 2 -> smg.changeState(smg.spotifyState);
-            case 3 -> System.exit(0);
+            case 0 -> { if (smg.canResume()) smg.resume(); else smg.newGame(); }
+            case 1 -> smg.newGame();
+            case 2 -> { inSettings = true; settingsSelected = 0; }
+            case 3 -> smg.changeState(smg.spotifyState);
+            case 4 -> System.exit(0);
         }
     }
 
@@ -234,8 +238,8 @@ public class MenuState extends GameState {
             return switch (index) {
                 case 0 -> (btnEmeraldImg != null) ? btnEmeraldImg : btnNavyImg;
                 case 1 -> btnNavyImg;
-                case 2 -> (btnAmethystImg != null) ? btnAmethystImg : btnNavyImg;
-                case 3 -> (btnCrimsonImg != null) ? btnCrimsonImg : btnNavyImg;
+                case 3 -> (btnAmethystImg != null) ? btnAmethystImg : btnNavyImg;
+                case 4 -> (btnCrimsonImg != null) ? btnCrimsonImg : btnNavyImg;
                 default -> btnNavyImg;
             };
         } else {

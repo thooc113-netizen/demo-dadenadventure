@@ -18,6 +18,7 @@ public class Soul extends Particle {
 
     public Playertest owner;
     public boolean prereleasestatus;
+    private int barrageCooldown;
     private static final Color[] SOUL_LUT = {
             new Color (0 , 0 , 0),
             new Color(10 ,10 , 10),
@@ -54,7 +55,7 @@ public class Soul extends Particle {
     public final double[] trailY;
 
     public int maxLightRadius = 320; // Bán kính đục lỗ sáng tối đa trên Lightmap
-    public int minLightRadius = 75; // Bán kính đục lỗ sáng tối thiểu khi cạn kiệt
+    public int minLightRadius = 180; // Bán kính đục lỗ sáng tối thiểu khi cạn kiệt
     public double pulseRadius = 0.0; // Độ phình sáng tức thời khi vừa hút mảnh hồn
     public double maxPulseRadius = 95.0; // Giới hạn phình sáng tối đa
     public double pulseDecay = 0.88; // Tốc độ xẹp về bình thường sau khi phình
@@ -96,6 +97,7 @@ public class Soul extends Particle {
     }
 
     public int getCurrentRawLightRadius() {
+        if (!owner.SoulReleased) return minLightRadius;
         double ratio = getEnergyRatio();
         double baseRadius = minLightRadius + (maxLightRadius - minLightRadius) * ratio;
         double breathAmp = (ratio < 0.25) ? 18.0 : 25.0;
@@ -105,31 +107,20 @@ public class Soul extends Particle {
 
     @Override
     public void update() {
-        if (owner == null)
-            return;
+        if (owner == null || !owner.isAlive()) return;
+        if (barrageCooldown > 0) barrageCooldown--;
         updateCheckUsingSkill();
         if(this.state == State.LIGHTBARRET){
             soulatk.LightBarretUpdate();
             return;
         }
-        if(owner.SoulReleased && owner.gp.keyHandler.wannaturnsoulon && owner.stats.soulEnergy > 0){
+        if (owner.gp.keyHandler.wannaturnsoulon && owner.SoulReleased) {
             owner.SoulReleased = false;
             owner.gp.keyHandler.wannaturnsoulon = false;
             soulCollapse();
         }
-        prereleasestatus = owner.gp.keyHandler.wannaturnsoulon;
-        
-        
-        if (owner.stats.soulEnergy >= 0 && owner.stats.soulDecayRate > 0 && owner.SoulReleased) {
-            if(owner.Soulaccumulate != 0) soulRelease();
-            owner.Soulaccumulate = 0;
-            owner.stats.soulEnergy = Math.max(0.0, owner.stats.soulEnergy - owner.stats.soulDecayRate);
-        }
-        else if(!owner.SoulReleased){
-            owner.Soulaccumulate += owner.stats.soulEnergy;
-            owner.stats.soulEnergy = 0;
-        }
-
+        // Energy is retained while stowed. No passive drain while learning/exploring.
+        owner.Soulaccumulate = 0;
         double ratio = getEnergyRatio();
 
         
@@ -228,11 +219,17 @@ public class Soul extends Particle {
             ((PlayState)gp.smg.currentstate).particlelist.add(frag);
         }
     }
-    public void updateCheckUsingSkill(){
-        if(owner.gp.keyHandler.soulbarret){
-           state = State.LIGHTBARRET;
-           owner.gp.keyHandler.soulbarret = false;
-        }
+    public void updateCheckUsingSkill() {
+        if (!owner.gp.keyHandler.soulbarret) return;
+        owner.gp.keyHandler.soulbarret = false;
+        if (!owner.canStartSkill() || state != State.NORMAL) { owner.showCombatMessage("Finish your current action first"); return; }
+        if (barrageCooldown > 0) { owner.showCombatMessage("Soul barrage is cooling down"); return; }
+        if (!owner.SoulReleased) { owner.showCombatMessage("Release your Soul with R first"); return; }
+        if (!soulatk.hasTarget()) { owner.showCombatMessage("No target in Soul barrage range"); return; }
+        if (owner.stats.soulEnergy < 30) { owner.showCombatMessage("Soul barrage requires 30 Soul"); return; }
+        owner.stats.soulEnergy -= 30;
+        barrageCooldown = 480;
+        state = State.LIGHTBARRET;
     }
 
     public void soulRelease(){
@@ -255,8 +252,9 @@ public class Soul extends Particle {
 
 
     public void onAbsorbFragment(double energyAmount) {
+        if (owner == null || !owner.isAlive()) return;
         if (owner != null) {
-            owner.stats.soulEnergy = Math.min(owner.stats.maxsoulEnergy, owner.stats.soulEnergy + energyAmount);
+            restoreEnergy(energyAmount);
             gp.playSound(26);
         }
         this.pulseRadius = Math.min(maxPulseRadius, this.pulseRadius + 18.0);
@@ -278,15 +276,22 @@ public class Soul extends Particle {
     }
 
     
+    public void restoreEnergy(double amount) {
+        if (owner != null && owner.isAlive()) owner.stats.soulEnergy = Math.min(owner.stats.maxsoulEnergy,
+                Math.max(0, owner.stats.soulEnergy + Math.max(0, amount)));
+    }
+    public void showCast(int durationTicks, Color skillColor) {
+        castTimer = durationTicks;
+        castOverrideColor = skillColor;
+        pulseRadius = Math.min(maxPulseRadius, pulseRadius + 35);
+    }
     public boolean consumeAndLunge(double energyCost, int durationTicks, Color skillColor) {
         if (owner == null || owner.stats.soulEnergy < energyCost) {
             this.pulseRadius = 15.0;
             return false;
         }
         owner.stats.soulEnergy = Math.max(0.0, owner.stats.soulEnergy - energyCost);
-        this.castTimer = durationTicks;
-        this.castOverrideColor = skillColor;
-        this.pulseRadius = Math.min(maxPulseRadius, this.pulseRadius + 35.0);
+        showCast(durationTicks, skillColor);
         return true;
     }
     public void spawnSoulFragments(double spawnX, double spawnY,PlayState ps , double ammount){
@@ -349,6 +354,7 @@ public class Soul extends Particle {
 
     @Override
     public void draw(Graphics g) {
+        if (owner == null || !owner.SoulReleased) return;
         Graphics2D g2d = (Graphics2D) g;
         Composite oldComp = g2d.getComposite();
         Stroke oldStroke = g2d.getStroke();

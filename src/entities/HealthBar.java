@@ -50,31 +50,31 @@ public class HealthBar {
         }
 
         try {
-            try (InputStream s1 = HealthBar.class.getResourceAsStream("/statusbar/RPG Style (1).png")) {
+            try (InputStream s1 = HealthBar.class.getResourceAsStream("/Statusbar/RPG Style (1).png")) {
                 BufferedImage sheet = ImageIO.read(s1);
                 uiaui[0] = copySubImage(sheet, 1, 41, 90, 16);
                 uiaui[1] = copySubImage(sheet, 15, 19, 74, 8);
             }
-            try (InputStream s2 = HealthBar.class.getResourceAsStream("/statusbar/HeartSpriteSheet.png")) {
+            try (InputStream s2 = HealthBar.class.getResourceAsStream("/Statusbar/HeartSpriteSheet.png")) {
                 BufferedImage sheet = ImageIO.read(s2);
                 uiaui[2] = copySubImage(sheet, 0, 0, 90, 28);
                 uiaui[3] = copySubImage(sheet, 90, 0, 90, 28);
             }
-            try (InputStream s3 = HealthBar.class.getResourceAsStream("/statusbar/Health Bar Empty.png")) {
+            try (InputStream s3 = HealthBar.class.getResourceAsStream("/Statusbar/Health Bar Empty.png")) {
                 BufferedImage sheet = ImageIO.read(s3);
                 uiaui[4] = copySubImage(sheet, 26, 6, 62, 20);
             }
-            try (InputStream s4 = HealthBar.class.getResourceAsStream("/statusbar/Health Bar Full.png")) {
+            try (InputStream s4 = HealthBar.class.getResourceAsStream("/Statusbar/Health Bar Full.png")) {
                 BufferedImage sheet = ImageIO.read(s4);
                 uiaui[5] = copySubImage(sheet, 26, 6, 62, 10);
                 uiaui[6] = copySubImage(sheet, 26, 16, 62, 10);
             }
-            try (InputStream s5 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Empty.png")) {
+            try (InputStream s5 = HealthBar.class.getResourceAsStream("/Statusbar/EnergyShield Bar Empty.png")) {
                 if (s5 != null) {
                     uiaui[7] = ImageIO.read(s5);
                 }
             }
-            try (InputStream s6 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Full.png")) {
+            try (InputStream s6 = HealthBar.class.getResourceAsStream("/Statusbar/EnergyShield Bar Full.png")) {
                 if (s6 != null) {
                     uiaui[8] = ImageIO.read(s6);
                 }
@@ -126,8 +126,6 @@ public class HealthBar {
             g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
             g2d.setFont(fontSoul14Bold);
-            String soulText = "Soul: " + (int) e.stats.soulEnergy + "/" + (int) e.stats.maxsoulEnergy;
-            drawStylizedText(g2d, soulText, 274, 24, Color.CYAN, 4);
 
             String lvText = "Lv." + e.stats.level;
             drawStylizedText(g2d, lvText, 14, 105, new Color(255, 225, 110), 4);

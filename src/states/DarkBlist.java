@@ -15,6 +15,7 @@ public class DarkBlist extends State {
 
     public DarkBlist(Entity e, BufferedImage[] frames, BufferedImage[] darkBlisterFrames) {
         super(e);
+        this.staminaConsume = 10;
         currentframes = frames;
         this.darkBlisterFrames = darkBlisterFrames;
         this.shakeintensity = 10;
@@ -25,10 +26,7 @@ public class DarkBlist extends State {
 
     @Override
     public void enter() {
-        this.staminaConsume = 10;
-        if (e instanceof Playertest p && p.soul != null) {
-            abletouse = p.soul.consumeAndLunge(12.0, 28, new java.awt.Color(165, 55, 255));
-        }
+        abletouse = e.isAlive();
         e.gp.shakehorizontally = false;
         e.gp.shakevertically = false;
         currentframe = 0;

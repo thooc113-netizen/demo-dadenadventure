@@ -350,8 +350,8 @@ public class PassiveSkillPanel {
         if (node instanceof KeyStone ks && ks.unlocked && (ks.active || ks.cooldowntime > 0)) {
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 10f));
             String badge = ks.active
-                    ? String.format("ON %.1fs", ks.activetime / 60.0)
-                    : String.format("CD %ds", ks.cooldowntime / 60);
+                    ? String.format(java.util.Locale.ROOT, "ON %.1fs", ks.activetime / 60.0)
+                    : String.format(java.util.Locale.ROOT, "CD %ds", ks.cooldowntime / 60);
             Color badgeCol = ks.active ? new Color(110, 255, 150) : new Color(255, 180, 90);
             int tw = g2d.getFontMetrics().stringWidth(badge);
             theme.drawStylizedText(g2d, badge, x - tw / 2, y + r + 11, badgeCol, 1);

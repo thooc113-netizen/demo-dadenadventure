@@ -48,7 +48,7 @@ public class BlackSmithState extends GameState {
 
     @Override
     public void enter() {
-        if (player.inventory.getMaterialCount(53) == 0 && player.inventory.getMaterialCount(54) == 0) {
+        if (Boolean.getBoolean("daden.debugLoadout") && player.inventory.getMaterialCount(53) == 0 && player.inventory.getMaterialCount(54) == 0) {
             player.inventory.addItem(items.ItemRegistry.createItem(53, 25)); // 25 Iron Scrap
             player.inventory.addItem(items.ItemRegistry.createItem(54, 15)); // 15 Enhancement Stone
             player.inventory.addItem(items.ItemRegistry.createItem(55, 10)); // 10 Magic Dust

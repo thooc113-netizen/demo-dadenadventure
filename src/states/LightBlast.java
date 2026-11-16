@@ -13,6 +13,7 @@ public class LightBlast extends State {
 
     public LightBlast(Entity e, BufferedImage[] frames, BufferedImage[] NecroFrames) {
         super(e);
+        this.staminaConsume = 10;
         currentframes = frames;
         this.NecroFrames = NecroFrames;
         this.shakeintensity = 10;
@@ -23,7 +24,6 @@ public class LightBlast extends State {
 
     @Override
     public void enter() {
-        this.staminaConsume = 10;
         
         e.gp.shakehorizontally = false;
         e.gp.shakevertically = false;

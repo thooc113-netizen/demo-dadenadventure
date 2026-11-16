@@ -15,6 +15,11 @@ public class NecroBall extends Projectile {
         this.dmgmulti = 120; 
         this.pierce = 3;    
         this.color = Color.MAGENTA;
+        if (owner instanceof Playertest player && player.smng != null) {
+            Skill.ActiveSkill skill = player.smng.skillDatabase.get(2);
+            dmgmulti = skill.syncedDmgPercent;
+            pierce = skill.syncedPierce;
+        }
     }
 
     @Override

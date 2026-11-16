@@ -37,8 +37,8 @@ public class AbyssalPactKeystone extends KeyStone {
     @Override
     public void damageTriggerChecker(Entity attacker, int incomingDmg) {
         if (canTrigger() && p.stats.basemaxhp > 0) {
-            boolean shieldBroken = (p.stats.energyshield <= incomingDmg);
-            boolean lowHp = ((double) (p.stats.hp - Math.max(0, incomingDmg - p.stats.energyshield)) / p.stats.basemaxhp) <= 0.50;
+            boolean shieldBroken = (p.stats.energyshield == 0);
+            boolean lowHp = ((double) p.stats.hp / p.stats.basemaxhp) <= 0.50;
             if (shieldBroken || lowHp) {
                 trigger();
             }

@@ -45,7 +45,7 @@ public abstract class KeyStone extends PassiveNode {
     }
 
     public boolean canTrigger() {
-        return this.unlocked && !this.active && this.cooldowntime <= 0 && p != null && p.stats != null;
+        return this.unlocked && !this.active && this.cooldowntime <= 0 && p != null && p.isAlive();
     }
 
     public void trigger() {

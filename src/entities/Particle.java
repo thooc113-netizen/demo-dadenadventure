@@ -11,6 +11,8 @@ import main.gamepanel;
 import tiles.TileManager;
 
 public class Particle {
+    public DamageCal.Attack damageAttack;
+
     public double x;
     public double y;
     public double vx, vy;
@@ -471,10 +473,8 @@ public class Particle {
 
         if (gp.smg.currentstate instanceof PlayState ps) {
             Playertest player = ps.player;
-            int dmg = Math.max(1, (int) (DamageCal.dmgCalFunc(player, e) * 0.05));
-            ps.dmgtext.add(new DamageText((int) this.x, (int) this.y - 40, dmg,
-                    DamageCal.lastHitCrit, DamageCal.lastHitBlocked, gp));
-            e.takeDamage(dmg, player, false, false);
+            if (!Combat.strike(player, e, damageAttack != null ? damageAttack
+                    : DamageCal.Attack.capture(player, 0.05)).accepted()) return;
 
             for (int i = 0; i < 1; i++) {
                 double angle = Math.random() * Math.PI * 2;

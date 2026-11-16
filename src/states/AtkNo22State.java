@@ -17,6 +17,7 @@ public class AtkNo22State extends GroundedState {
 
     public AtkNo22State(Entity e, BufferedImage[] frames) {
         super(e);
+        this.staminaConsume = 5;
         currentframes = frames;
         this.shakeintensity = 4;
         this.dmgmulti = 1.1f;
@@ -25,7 +26,6 @@ public class AtkNo22State extends GroundedState {
 
     @Override
     public void enter() {
-        e.stats.stamina -= 5;
         e.gp.shakehorizontally = false;
         e.gp.shakevertically = false;
         nextatk = false;

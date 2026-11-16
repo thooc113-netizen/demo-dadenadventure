@@ -39,6 +39,32 @@ public class PlayState extends GameState {
     private final int lightMapW = gp.width / LIGHT_SCALE;
     private final int lightMapH = gp.height / LIGHT_SCALE;
     public boolean timestop;
+    private final ArrayList<Entity> completionTargets = new ArrayList<>();
+    private String objective = "Defeat the Rat to clear the training grounds";
+
+    /** Only explicitly registered enemies count; loot/dummies never block victory. */
+    public void setCompletionTargets(String objective, java.util.Collection<? extends Entity> targets) {
+        if (targets.isEmpty()) throw new IllegalArgumentException("At least one target required");
+        completionTargets.clear();
+        for (Entity target : targets) {
+            if (!(target instanceof Enemy) && !(target instanceof FlyingEnemy))
+                throw new IllegalArgumentException("Completion target must be an enemy");
+            completionTargets.add(target);
+        }
+        this.objective = objective;
+    }
+
+    private boolean checkOutcome() {
+        if (player.stats.hp <= 0 || !player.active || player.y > tmg.maxWorldRow * tmg.tilesize + 200) {
+            smg.lose();
+            return true;
+        }
+        if (!completionTargets.isEmpty() && completionTargets.stream().allMatch(e -> !e.active)) {
+            smg.completeLevel();
+            return true;
+        }
+        return false;
+    }
 
     BufferedImage Darkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
     BufferedImage baseDarkness = new BufferedImage(lightMapW, lightMapH, BufferedImage.TYPE_INT_ARGB);
@@ -65,6 +91,7 @@ public class PlayState extends GameState {
         tmg.loadLayerFromTMX(tmxPath, "Tile Layer 4", 0); // Đồ trang trí lớp trước -> để vào số 3
 
         currentmap.spawnMob();
+        setCompletionTargets(objective, enemyList.stream().filter(e -> e instanceof Enemy || e instanceof FlyingEnemy).toList());
     }
 
     public void triggerHitstop(int frames, boolean isCrit) {
@@ -77,6 +104,7 @@ public class PlayState extends GameState {
     }
 
     public void update() {
+        if (checkOutcome()) return;
         if (hitstopCooldown > 0) {
             hitstopCooldown--;
         }
@@ -105,7 +133,9 @@ public class PlayState extends GameState {
             smg.changeState(smg.inventoryState);
             return;
         }
-        Rectangle playerhitbox = player.currentstate.hitbox;
+        State attackState = player.currentstate;
+        Rectangle playerhitbox = attackState.hitbox;
+        DamageCal.Attack meleeAttack = DamageCal.Attack.capture(player, attackState.dmgmulti);
 
         enemyList.removeIf(enemy -> !enemy.active);
 
@@ -114,77 +144,39 @@ public class PlayState extends GameState {
         for (int i = enemyList.size() - 1; i >= 0; i--) {
             Entity enemy = enemyList.get(i);
             enemy.update();
-            if (playerhitbox != null && enemy.collisionbox != null) {
-                if (playerhitbox.intersects(enemy.collisionbox)) {
-                    int totaldmg = DamageCal.dmgCalFunc(player, enemy);
-                    if (enemy.currentstate != enemy.deadstate && !player.hitlist.contains(enemy)
-                            && !(enemy instanceof DropItem)) {
-
-                        player.psmng.notifyOnHitEnemy(enemy, Math.max(1, totaldmg), DamageCal.lastHitCrit);
-
-                        player.hitlist.add(enemy);
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
-                                DamageCal.lastHitBlocked, gp));
-                        enemy.takeDamage(totaldmg, player, true, true);
-                        if (DamageCal.lastHitCrit) gp.playSound(SoundURL.CRIT_HIT);
-                        if (DamageCal.lastHitBlocked) gp.playSound(SoundURL.SHIELD_BLOCK);
-                        hitstopcounter = 0;
-                        triggerHitstop(DamageCal.lastHitCrit ? 3 : 2, DamageCal.lastHitCrit);
-                    }
+            if (playerhitbox != null && player.currentstate == attackState && player.isAlive() && enemy.collisionbox != null
+                    && playerhitbox.intersects(enemy.collisionbox) && !player.hitlist.contains(enemy)) {
+                if (Combat.strike(player, enemy, meleeAttack).accepted()) {
+                    player.hitlist.add(enemy);
+                    if (enemy instanceof Enemy || enemy instanceof FlyingEnemy) player.soul.restoreEnergy(4);
                 }
             }
-            if (player.collisionbox != null && enemy.currentstate.hitbox != null) {
-                if (enemy.currentstate.hitbox.intersects(player.collisionbox)) {
-                    int totaldmg = DamageCal.dmgCalFunc(enemy, player);
-                    if (player.currentstate != player.deadstate && !enemy.hitlist.contains(player)
-                            && !(enemy instanceof DropItem)) {
-                        enemy.hitlist.add(player);
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
-                                DamageCal.lastHitBlocked, gp));
-                        player.takeDamage(totaldmg, enemy, true, true);
-                        if (DamageCal.lastHitBlocked) gp.playSound(SoundURL.SHIELD_BLOCK);
-                        hitstopcounter = 0;
-                    }
-                }
+            if (checkOutcome()) return;
+            if (enemy.currentstate != null && enemy.currentstate.hitbox != null
+                    && enemy.currentstate.hitbox.intersects(player.collisionbox) && !enemy.hitlist.contains(player)) {
+                if (Combat.strike(enemy, player, DamageCal.Attack.capture(enemy, enemy.currentstate.dmgmulti)).accepted())
+                    enemy.hitlist.add(player);
             }
-
+            if (checkOutcome()) return;
         }
         for (int i = projectiles.size() - 1; i >= 0; i--) {
             Projectile p = projectiles.get(i);
             p.update();
-
             if (p.owner == player) {
-                for (Entity enemy : enemyList) {
-                    if (!p.canHit(enemy))
-                        continue;
-                    if (p.hitbox.intersects(enemy.collisionbox)) {
-                        int dmg = Math.max(1,
-                                (int) Math.round(DamageCal.dmgCalFunc(player, enemy) * (p.dmgmulti / 100.0)));
-                        player.psmng.notifyOnHitEnemy(enemy, dmg, DamageCal.lastHitCrit);
-                        dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, DamageCal.lastHitCrit,
-                                DamageCal.lastHitBlocked, gp));
-                        enemy.takeDamage(dmg, player, true, true);
-                        if (DamageCal.lastHitCrit) {
-                            triggerHitstop(2, true);
-                        }
+                // Passives may spawn loot/entities; iterate over a stable view.
+                for (Entity enemy : new ArrayList<>(enemyList)) {
+                    if (p.canHit(enemy) && p.hitbox.intersects(enemy.collisionbox)
+                            && Combat.strike(p.owner, enemy, p.attack()).accepted()) {
                         p.onHit(enemy);
-                        if (!p.active)
-                            break;
+                        if (!p.active) break;
                     }
                 }
-            } else if (p.canHit(player)) {
-                if (p.hitbox.intersects(player.collisionbox)) {
-                    int dmg = DamageCal.dmgCalFunc(p.owner, player) * p.dmgmulti / 100;
-                    dmgtext.add(new DamageText(player.x, player.y - 100, dmg, DamageCal.lastHitCrit,
-                            DamageCal.lastHitBlocked, gp));
-                    player.takeDamage(dmg, p.owner, true, true);
-                    p.onHit(player);
-                }
-            }
-
-            if (!p.active)
-                projectiles.remove(i);
+            } else if (p.canHit(player) && p.hitbox.intersects(player.collisionbox)
+                    && Combat.strike(p.owner, player, p.attack()).accepted()) p.onHit(player);
+            if (!p.active) projectiles.remove(i);
+            if (checkOutcome()) return;
         }
+        if (checkOutcome()) return;
         // update and remove vfx
         for (int i = vfxlist.size() - 1; i >= 0; i--) {
             if (vfxlist.get(i).isfinished == true) {
@@ -217,6 +209,7 @@ public class PlayState extends GameState {
         else if (hitstopcounter > 0) {
             hitstopcounter--;
         }
+        checkOutcome();
 
     }
 
@@ -255,6 +248,14 @@ public class PlayState extends GameState {
             DamageText text = dmgtext.get(i);
             text.draw(g);
         }
+        player.drawCombatHUD((Graphics2D) g);
+        g.setColor(new Color(8, 12, 24, 210));
+        g.fillRect(15, gp.height - 77, gp.width - 30, 65);
+        g.setColor(Color.WHITE);
+        g.setFont(font.Fonts.bold(18));
+        g.drawString(objective, 25, gp.height - 55);
+        g.setFont(font.Fonts.body(14));
+        g.drawString("A/D  Move    Space  Jump    J  Attack    Q  Dodge    U  Dark Blister    R  Soul    B  Inventory    E  Interact    Esc  Pause", 25, gp.height - 28);
     }
 
 }

@@ -26,17 +26,20 @@ public class DeadState extends GroundedState {
         if (this.e instanceof Playertest) e.gp.playSound(SoundURL.PLAYER_DEATH);
         currentframe = 0;
         framecount = 0;
+        hitbox = null;
+        e.hitlist.clear();
     }
 
     @Override
     public void update() {
+        if (!e.active) return;
         e.facingleft = facing;
         e.verticalvelocity = 0;
         framecount++;
         if (framecount >= 4) {
             if (currentframe == currentframes.length - 1) {
                 e.active = false;
-                if (!(this.e instanceof Playertest) && e.gp.smg.currentstate instanceof PlayState) {
+                if ((e instanceof Enemy || e instanceof FlyingEnemy) && e.gp.smg.currentstate instanceof PlayState) {
                     PlayState ps = (PlayState) e.gp.smg.currentstate;
                     e.gp.playSound(SoundURL.ENEMY_DEATH);
                     Enemy.EnemyTier tier = (e instanceof Enemy en) ? en.tier : Enemy.EnemyTier.NORMAL;

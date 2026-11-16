@@ -99,14 +99,19 @@ public abstract class FlyingEnemy extends Entity {
             || currentStateEnum == FlyingState.DEAD;
     }
 
+    @Override protected boolean isDeathTransition(State next) {
+        return next == deadstate || next == flyToFallState || next == fallingState;
+    }
+    @Override protected void onDeath() { transitionState(FlyingState.FLY_TO_FALL); }
+
+    @Override public boolean canReceiveDamage() { return super.canReceiveDamage() && !isDying(); }
+
     @Override
     public void takeDamage(int damage, Entity attacker , boolean spark , boolean needvfx) {
-        if (!active || stats.hp <= 0 || attacker == null || isDying()) return;
+        if (!canReceiveDamage() || damage <= 0) return;
         super.takeDamage(damage, attacker, spark, needvfx);
 
-        if (stats.hp <= 0) {
-            transitionState(FlyingState.FLY_TO_FALL);
-        } else {
+        if (stats.hp > 0) {
             currentStateEnum = FlyingState.HURT;
         }
     }
@@ -224,8 +229,7 @@ public abstract class FlyingEnemy extends Entity {
         Playertest player = getPlayer();
         if (player == null || !player.active || player.collisionbox == null) return false;
         if (!attackHitbox.intersects(player.collisionbox)) return false;
-        player.takeDamage(DamageCal.dmgCalFunc(this, player), this , true , true);
-        return true;
+        return Combat.strike(this, player, DamageCal.Attack.capture(this, currentstate.dmgmulti)).accepted();
     }
 
     protected void applyKnockback() {

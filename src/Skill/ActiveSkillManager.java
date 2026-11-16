@@ -79,14 +79,12 @@ public class ActiveSkillManager {
         for (ActiveSkill skill : skillDatabase.values()) {
             skill.update();
         }
-        if (player.gp.keyHandler.Skillno1 && equippedSlots[0] != null) {
-            equippedSlots[0].activate(player);
-        }
-        if (player.gp.keyHandler.Skillno2 && equippedSlots[1] != null) {
-            equippedSlots[1].activate(player);
-        }
-        if (player.gp.keyHandler.Skillno3 && equippedSlots[2] != null) {
-            equippedSlots[2].activate(player);
+        boolean[] requested = {player.gp.keyHandler.Skillno1, player.gp.keyHandler.Skillno2, player.gp.keyHandler.Skillno3};
+        player.gp.keyHandler.Skillno1 = player.gp.keyHandler.Skillno2 = player.gp.keyHandler.Skillno3 = false;
+        for (int i = 0; i < requested.length; i++) {
+            if (!requested[i]) continue;
+            if (equippedSlots[i] == null) player.showCombatMessage("No skill equipped in this slot");
+            else equippedSlots[i].activate(player);
         }
     }
 }

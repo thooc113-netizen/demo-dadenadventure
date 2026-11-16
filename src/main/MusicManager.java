@@ -25,6 +25,10 @@ public class MusicManager {
         searchResults.addAll(allSongs);
     }
 
+    /** Stable English UI labels; original filenames remain untouched on disk. */
+    public String trackLabel(File file) {
+        return String.format(java.util.Locale.ROOT, "Track %02d", allSongs.indexOf(file) + 1);
+    }
     public void search(String keyword) {
         searchResults.clear();
         if (keyword.isEmpty()) {
@@ -33,7 +37,7 @@ public class MusicManager {
         }
         
         for (File file : allSongs) {
-            if (file.getName().toLowerCase().contains(keyword.toLowerCase())) {
+            if (trackLabel(file).toLowerCase(java.util.Locale.ROOT).contains(keyword.toLowerCase(java.util.Locale.ROOT))) {
                 searchResults.add(file);
             }
         }

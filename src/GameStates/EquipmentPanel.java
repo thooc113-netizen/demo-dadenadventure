@@ -333,27 +333,27 @@ public class EquipmentPanel {
         g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
         rowY += step;
         drawStatRow(g2d, col1, rowY, "ATK", s.rawBaseDamage + " -> " + s.basedamage, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Haste", String.format("%.0f%%", s.haste * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Haste", String.format(java.util.Locale.ROOT, "%.0f%%", s.haste * 100), Color.WHITE);
 
         rowY += step;
         drawStatRow(g2d, col1, rowY, "DEF", s.rawBaseDefense + " -> " + s.defense, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Crit Rate", String.format("%.1f%%", s.critRate * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Crit Rate", String.format(java.util.Locale.ROOT, "%.1f%%", s.critRate * 100), Color.WHITE);
 
         rowY += step;
         drawStatRow(g2d, col1, rowY, "Max HP", s.rawBaseMaxHp + " -> " + s.basemaxhp, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Crit DMG", String.format("%.0f%%", s.critSeverity * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Crit DMG", String.format(java.util.Locale.ROOT, "%.0f%%", s.critSeverity * 100), Color.WHITE);
 
         rowY += step;
         drawStatRow(g2d, col1, rowY, "Shield", s.rawMaxEnergyShield + " -> " + s.maxenergyshield, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Armor Pen", String.format("+%d / %.1f%%", s.armorPen, s.armorPenPercent * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Armor Pen", String.format(java.util.Locale.ROOT, "+%d / %.1f%%", s.armorPen, s.armorPenPercent * 100), Color.WHITE);
 
         rowY += step;
         drawStatRow(g2d, col1, rowY, "Stamina", s.rawBaseStamina + " -> " + s.basestamina, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Cooldown", String.format("%.1f%%", s.skillRecovery * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Cooldown", String.format(java.util.Locale.ROOT, "%.1f%%", s.skillRecovery * 100), Color.WHITE);
 
         rowY += step;
         drawStatRow(g2d, col1, rowY, "Soul", (int) s.rawMaxSoulEnergy + " -> " + (int) s.maxsoulEnergy, Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "CC Power", String.format("%.1f%%", s.controlPower * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "CC Power", String.format(java.util.Locale.ROOT, "%.1f%%", s.controlPower * 100), Color.WHITE);
 
         rowY += step + 12;
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
@@ -362,19 +362,19 @@ public class EquipmentPanel {
 
         g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
         rowY += step;
-        drawStatRow(g2d, col1, rowY, "HP Regen", String.format("%.1f/s", s.hpRegen), Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "Mobility", String.format("%.0f%%", s.mobility * 100), Color.WHITE);
+        drawStatRow(g2d, col1, rowY, "HP Regen", String.format(java.util.Locale.ROOT, "%.1f/s", s.hpRegen), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "Mobility", String.format(java.util.Locale.ROOT, "%.0f%%", s.mobility * 100), Color.WHITE);
 
         rowY += step;
-        drawStatRow(g2d, col1, rowY, "Block Rate", String.format("%.1f%%", s.blockRate * 100), Color.WHITE);
-        drawStatRow(g2d, col2, rowY, "EXP Gain", String.format("%.0f%%", s.expGain * 100), Color.WHITE);
+        drawStatRow(g2d, col1, rowY, "Block Rate", String.format(java.util.Locale.ROOT, "%.1f%%", s.blockRate * 100), Color.WHITE);
+        drawStatRow(g2d, col2, rowY, "EXP Gain", String.format(java.util.Locale.ROOT, "%.0f%%", s.expGain * 100), Color.WHITE);
 
         rowY += step;
-        drawStatRow(g2d, col1, rowY, "Block Power", String.format("%.0f%%", s.blockSeverity * 100), Color.WHITE);
+        drawStatRow(g2d, col1, rowY, "Block Power", String.format(java.util.Locale.ROOT, "%.0f%%", s.blockSeverity * 100), Color.WHITE);
         drawStatRow(g2d, col2, rowY, "Gear Score", String.valueOf(getTotalGearScore()), new Color(255, 215, 70));
 
         rowY += step;
-        drawStatRow(g2d, col1, rowY, "CC Resist", String.format("%.1f%%", s.controlResist * 100), Color.WHITE);
+        drawStatRow(g2d, col1, rowY, "CC Resist", String.format(java.util.Locale.ROOT, "%.1f%%", s.controlResist * 100), Color.WHITE);
         drawStatRow(g2d, col2, rowY, "Level", String.valueOf(s.level), new Color(185, 235, 255));
     }
 

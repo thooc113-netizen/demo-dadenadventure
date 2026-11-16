@@ -112,7 +112,9 @@ public class Equipment extends Item {
         this.Durability = MaxDurability / 2;
     }
 
-    public Equipment(Equipment item) {
+    public Equipment(Equipment item) { this(item, true); }
+
+    private Equipment(Equipment item, boolean reroll) {
         super(item);
         this.level = item.level;
         this.upgradelevel = item.upgradelevel;
@@ -149,7 +151,23 @@ public class Equipment extends Item {
                     : new GemSlot();
         }
 
-        rollSubstats();
+        if (reroll) rollSubstats();
+    }
+
+    /** Exact checkpoint copy; unlike template creation, never rerolls modifiers. */
+    public Equipment copyExact() {
+        Equipment copy = new Equipment(this, false);
+        copy.directExtraStaminaRegen = directExtraStaminaRegen;
+        copy.rarestatus = new Rarity(rarestatus.rare);
+        copy.substats.clear();
+        for (StatModifier modifier : substats) {
+            StatModifier next = new StatModifier(null, modifier.type, copy);
+            next.baseRollValue = modifier.baseRollValue;
+            next.recalculate();
+            copy.substats.add(next);
+        }
+        copy.calculateStats();
+        return copy;
     }
 
     private int getRarityOrd(Rarity r) {

@@ -4,6 +4,10 @@ Game hành động nhập vai 2D nhìn ngang, viết bằng Java với Swing/AWT
 
 Bộ tài liệu này được viết sau khi khảo sát mã nguồn ngày **16/11/2026**, cho **nhóm 5 người, mục tiêu hoàn thành trước hết tháng 11**. Mốc lập kế hoạch là **30/11/2026**; yêu cầu môn học được cung cấp là dùng Java. Các phần ghi “đề xuất” chưa được triển khai trong code.
 
+**Cập nhật triển khai người A:** đã thêm phiên mới, pause/resume, kết quả, retry checkpoint RAM và script build/test/đóng gói. Xem [bàn giao người A](docs/README-NGUOI-A.md) để chạy bản hiện tại và nối nội dung của B/C/D/E. Phần khảo sát và ánh xạ phím bên dưới phản ánh bản ban đầu; hiện `Esc` hoặc `S` trong màn chơi sẽ pause vào menu.
+
+**Cập nhật triển khai người B:** đã thống nhất damage/i-frame/stamina, skill cast và chu trình Soul; giao diện chuyển sang tiếng Anh. Các màn dùng lại phông chữ cũ; mục tiêu/hướng dẫn góc trái phía dưới màn chơi dùng cùng phông với bảng Soul góc trên phải. Xem [bàn giao người B](docs/README-NGUOI-B.md) cho luật chiến đấu, API tích hợp và kiểm thử. Kỹ năng Dark Blister có sẵn ở `U`, kiếm hồi Soul khi đánh trúng quái.
+
 ## Đọc theo thứ tự nào?
 
 1. [Hiện trạng repo](docs/README-HIEN-TRANG.md): đã có gì, thiếu gì, các điểm cần xử lý trước khi thêm nội dung.

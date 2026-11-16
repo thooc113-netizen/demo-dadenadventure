@@ -15,11 +15,16 @@ public class AirDashState extends AirBorneState {
 
     public AirDashState(Entity e, BufferedImage[] frames) {
         super(e);
+        this.staminaConsume = 15;
         currentframes = frames;
     }
 
     @Override
     public void enter() {
+        if (e instanceof Playertest) {
+            e.dodgeInvulnerabilityTicks = 12;
+            e.abletoairdash = false;
+        }
         e.verticalvelocity = 0;
         dashspeed = 30;
         currentframe = 0;
@@ -64,6 +69,8 @@ public class AirDashState extends AirBorneState {
             framecount = 0;
         }
     }
+
+    @Override public void exit() { e.dodgeInvulnerabilityTicks = 0; }
 
     @Override
     public BufferedImage getCurrentFrame() {

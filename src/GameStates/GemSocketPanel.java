@@ -181,7 +181,7 @@ public class GemSocketPanel {
                 statusColor = new Color(110, 255, 140);
             } else {
                 gp.playSound(entities.SoundURL.UI_ERROR);
-                statusMessage = String.format("Need %d Coin + %d Magic Dust to Socket!",
+                statusMessage = String.format(java.util.Locale.ROOT, "Need %d Coin + %d Magic Dust to Socket!",
                         selectedEquip.getSocketCoinCost(selectedGem),
                         selectedEquip.getSocketDustCost(selectedGem));
                 statusColor = new Color(255, 95, 95);
@@ -202,11 +202,11 @@ public class GemSocketPanel {
             if (selectedEquip.unsocketGem(selectedSlotIndex, player.inventory)) {
                 player.stats.updatePlayerStats(player);
                 gp.playSound(entities.SoundURL.UI_CLICK);
-                statusMessage = String.format("Unsocketed! (-%d Coin, -%d Magic Dust)", uCoin, uDust);
+                statusMessage = String.format(java.util.Locale.ROOT, "Unsocketed! (-%d Coin, -%d Magic Dust)", uCoin, uDust);
                 statusColor = new Color(130, 225, 255);
             } else {
                 gp.playSound(entities.SoundURL.UI_ERROR);
-                statusMessage = String.format("Need %d Coin + %d Dust (and bag space) to Unsocket!", uCoin, uDust);
+                statusMessage = String.format(java.util.Locale.ROOT, "Need %d Coin + %d Dust (and bag space) to Unsocket!", uCoin, uDust);
                 statusColor = new Color(255, 95, 95);
             }
             return;
@@ -230,11 +230,11 @@ public class GemSocketPanel {
                 if (selectedGem.count <= 0) selectedGem = null;
                 player.stats.updatePlayerStats(player);
                 gp.playSound(entities.SoundURL.JEWELER_SOCKET);
-                statusMessage = String.format("Infused %s! (Total Infuses: %d)", bonusTxt, selectedEquip.infuseCount);
+                statusMessage = String.format(java.util.Locale.ROOT, "Infused %s! (Total Infuses: %d)", bonusTxt, selectedEquip.infuseCount);
                 statusColor = new Color(220, 155, 255);
             } else {
                 gp.playSound(entities.SoundURL.UI_ERROR);
-                statusMessage = String.format("Need %d Coin, %d Dust, %d Core to Infuse!",
+                statusMessage = String.format(java.util.Locale.ROOT, "Need %d Coin, %d Dust, %d Core to Infuse!",
                         selectedEquip.getInfuseCoinCost(selectedGem),
                         selectedEquip.getInfuseDustCost(selectedGem),
                         selectedEquip.getInfuseCoreCost(selectedGem));
@@ -311,7 +311,7 @@ public class GemSocketPanel {
                     theme.getRarityColor(selectedEquip.rarestatus.rare), 4);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
-            theme.drawStylizedText(g2d, String.format("Lv.%d  |  GS: %d  |  %s  |  Infused: %d",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Lv.%d  |  GS: %d  |  %s  |  Infused: %d",
                     selectedEquip.level, selectedEquip.gearScore, selectedEquip.rarestatus.rare.name(), selectedEquip.infuseCount),
                     infoX, 192, new Color(210, 215, 225), 1);
 
@@ -364,14 +364,14 @@ public class GemSocketPanel {
                 int matId = selectedEquip.getUnlockSlotMaterialId(selectedSlotIndex);
                 int matNeed = selectedEquip.getUnlockSlotMaterialCount(selectedSlotIndex);
                 String costLine = (matId == -1)
-                        ? String.format("Unlock Slot #%d: %d Coin", selectedSlotIndex + 1, coinCost)
-                        : String.format("Unlock Slot #%d: %d Coin + %dx %s",
+                        ? String.format(java.util.Locale.ROOT, "Unlock Slot #%d: %d Coin", selectedSlotIndex + 1, coinCost)
+                        : String.format(java.util.Locale.ROOT, "Unlock Slot #%d: %d Coin + %dx %s",
                                 selectedSlotIndex + 1, coinCost, matNeed, getMaterialShortName(matId));
                 boolean canPay = selectedEquip.canUnlockGemSlot(selectedSlotIndex, player.inventory);
                 theme.drawStylizedText(g2d, costLine, rx, 346,
                         canPay ? new Color(125, 245, 165) : new Color(255, 120, 110), 1);
             } else if (activeSlot.gem != null) {
-                String sockLine = String.format("%s (%s)  |  Unsocket: %dC + %dD",
+                String sockLine = String.format(java.util.Locale.ROOT, "%s (%s)  |  Unsocket: %dC + %dD",
                         activeSlot.gem.name, activeSlot.gem.getFormattedBonus(),
                         selectedEquip.getUnsocketCoinCost(activeSlot.gem),
                         selectedEquip.getUnsocketDustCost(activeSlot.gem));
@@ -385,14 +385,14 @@ public class GemSocketPanel {
             if (selectedGem != null) {
                 g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
                 String gemLine = selectedEquip.isGemRarityAllowedForInfuse(selectedGem)
-                        ? String.format("Socket: %dC+%dD  |  Infuse #%d: %dC+%dD+%dCore",
+                        ? String.format(java.util.Locale.ROOT, "Socket: %dC+%dD  |  Infuse #%d: %dC+%dD+%dCore",
                                 selectedEquip.getSocketCoinCost(selectedGem),
                                 selectedEquip.getSocketDustCost(selectedGem),
                                 selectedEquip.infuseCount + 1,
                                 selectedEquip.getInfuseCoinCost(selectedGem),
                                 selectedEquip.getInfuseDustCost(selectedGem),
                                 selectedEquip.getInfuseCoreCost(selectedGem))
-                        : String.format("Socket: %dC+%dD  |  Infuse Blocked (Gem > %s)",
+                        : String.format(java.util.Locale.ROOT, "Socket: %dC+%dD  |  Infuse Blocked (Gem > %s)",
                                 selectedEquip.getSocketCoinCost(selectedGem),
                                 selectedEquip.getSocketDustCost(selectedGem),
                                 selectedEquip.rarestatus.rare.name());

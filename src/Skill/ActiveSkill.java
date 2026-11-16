@@ -50,13 +50,16 @@ public abstract class ActiveSkill {
         if (cooldownTimer > 0) cooldownTimer--;
     }
 
-    public boolean conditionChecker(Playertest p) {
-        if (p == null || !isUnlocked || cooldownTimer > 0) return false;
-        State target = getTargetState(p);
-        if (target != null && p.currentstate == target) return false;
-        return p.stats.stamina >= syncedStaminaCost
-                && p.stats.soulEnergy >= syncedSoulCost;
+    public String failureReason(Playertest player) {
+        if (player == null || !player.isAlive()) return "Cannot cast while defeated";
+        if (!isUnlocked) return "Skill locked";
+        if (!player.canStartSkill()) return "Finish your current action first";
+        if (cooldownTimer > 0) return "Skill is cooling down";
+        if (player.stats.stamina < syncedStaminaCost) return "Not enough stamina";
+        if (player.stats.soulEnergy < syncedSoulCost) return "Not enough Soul - land sword hits to recover";
+        return "";
     }
+    public boolean conditionChecker(Playertest player) { return failureReason(player).isEmpty(); }
 
     public int getRequiredSkillPoints() {
         if (!isUnlocked) return unlockCost;
@@ -109,14 +112,16 @@ public abstract class ActiveSkill {
         }
     }
 
-    protected void triggerStateAndConsumeResources(Playertest p) {
-        if (!conditionChecker(p)) return;
-        State target = getTargetState(p);
-        if (target == null) return;
-
-        syncSkillToState(p);
-        p.stats.soulEnergy = Math.max(0, p.stats.soulEnergy - this.syncedSoulCost);
-        p.changeState(target);
-        this.cooldownTimer = this.syncedCooldownTicks;
+    public boolean tryActivate(Playertest player) {
+        syncSkillToState(player);
+        String reason = failureReason(player);
+        if (!reason.isEmpty()) { if (player != null) player.showCombatMessage(reason); return false; }
+        State target = getTargetState(player);
+        if (target == null || !player.tryChangeState(target)) return false;
+        player.stats.soulEnergy -= syncedSoulCost;
+        cooldownTimer = syncedCooldownTicks;
+        if (player.soul != null) player.soul.showCast(24, themeColor);
+        return true;
     }
+    protected void triggerStateAndConsumeResources(Playertest player) { tryActivate(player); }
 }

@@ -46,7 +46,7 @@ public class SpotifyState extends GameState {
 
         g.setColor(new Color(30, 215, 96));
         g.setFont(gameFont.deriveFont(Font.PLAIN , 20));
-        g.drawString("Spotify Offline", 80, 100);
+        g.drawString("Music Library", 80, 100);
 
         g.setColor(Color.WHITE);
         g.setFont(gameFont.deriveFont(Font.PLAIN , 20));
@@ -61,10 +61,10 @@ public class SpotifyState extends GameState {
             int yPos = 210 + (i * 35);
             if (i == selectedIndex) {
                 g.setColor(new Color(30, 215, 96));
-                g.drawString("> " + musicManager.searchResults.get(i).getName(), 80, yPos);
+                g.drawString("> " + musicManager.trackLabel(musicManager.searchResults.get(i)), 80, yPos);
             } else {
                 g.setColor(Color.LIGHT_GRAY);
-                g.drawString("  " + musicManager.searchResults.get(i).getName(), 80, yPos);
+                g.drawString("  " + musicManager.trackLabel(musicManager.searchResults.get(i)), 80, yPos);
             }
         }
     }

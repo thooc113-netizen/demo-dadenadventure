@@ -17,6 +17,7 @@ public class AirAtkNo1State extends AirBorneState {
 
     public AirAtkNo1State(Entity e, BufferedImage[] frames) {
         super(e);
+        this.staminaConsume = 10;
         currentframes = frames;
         this.shakeintensity = 4;
         this.knockbackintensity = 10;
@@ -24,7 +25,6 @@ public class AirAtkNo1State extends AirBorneState {
 
     @Override
     public void enter() {
-        e.stats.stamina -= 10;
         hitbox = null;
         e.verticalvelocity = 0;
         nextatk = false;

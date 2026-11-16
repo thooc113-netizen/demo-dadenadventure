@@ -49,8 +49,8 @@ public class EmergencyShieldKeyStone extends KeyStone {
     @Override
     public void damageTriggerChecker(Entity attacker, int incomingDmg) {
         if (canTrigger() && p.stats.basemaxhp > 0) {
-            int predictedHp = p.stats.hp + p.stats.energyshield - incomingDmg;
-            if ((double) predictedHp / p.stats.basemaxhp <= 0.20 || (double) p.stats.hp / p.stats.basemaxhp <= 0.20) {
+            int remainingHp = p.stats.hp;
+            if ((double) remainingHp / p.stats.basemaxhp <= 0.20 || (double) p.stats.hp / p.stats.basemaxhp <= 0.20) {
                 trigger();
             }
         }

@@ -242,7 +242,7 @@ public class DropItemGenerate {
     }
 
     public static void grantMonsterExp(int monsterLevel, Playertest player) {
-        if (player == null) return;
+        if (player == null || !player.isAlive()) return;
 
         double baseExp = 15.0 * Math.pow(monsterLevel, 1.35);
         double randomVariance = 0.9 + (rand.nextDouble() * 0.2);

@@ -13,6 +13,7 @@ public class NecroBlaster extends State {
 
     public NecroBlaster(Entity e, BufferedImage[] frames, BufferedImage[] NecroFrames) {
         super(e);
+        this.staminaConsume = 10;
         currentframes = frames;
         this.NecroFrames = NecroFrames;
         this.shakeintensity = 10;
@@ -23,7 +24,6 @@ public class NecroBlaster extends State {
 
     @Override
     public void enter() {
-        this.staminaConsume = 10;
         e.gp.shakehorizontally = false;
         e.gp.shakevertically = false;
         currentframe = 0;

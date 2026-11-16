@@ -27,6 +27,15 @@ public class Playertest extends Entity {
     int collisionboxY;
     int collisionboxWidth;
     int collisionboxHeight;
+    private String combatMessage = "";
+    private int combatMessageTicks;
+    public void showCombatMessage(String message) { combatMessage = message; combatMessageTicks = 100; }
+    public boolean canStartSkill() {
+        if (!isAlive()) return false;
+        return currentstate == idlestate || currentstate == walkstate || currentstate == runstate
+            || currentstate == idletowalkstate || currentstate == walktoidlestate || currentstate == runstartstate
+            || currentstate == runstopstate || currentstate == runturnstate || currentstate == fallstate;
+    }
     public State pastatk;
     public Inventory inventory;
     int regencount;
@@ -203,6 +212,11 @@ public class Playertest extends Entity {
         inventory = new Inventory();
         smng = new ActiveSkillManager(this);
         psmng = new PassiveSkillManager(this);
+        Skill.ActiveSkill starterSkill = smng.skillDatabase.get(1);
+        starterSkill.isUnlocked = true;
+        starterSkill.rank = 1;
+        smng.equippedSlots[0] = starterSkill;
+        SoulReleased = true;
         this.stats.maxsoulEnergy = 100;
         this.stats.soulEnergy = 60;
         this.soul = new Soul(this, gp);
@@ -225,17 +239,25 @@ public class Playertest extends Entity {
         this.stats.maxenergyshield = 100;
         this.stats.energyshield = 50;
         this.stats.critRate = 0.05;
-        inventory.addItem(ItemRegistry.createItem(1, 100));
-        inventory.addItem(ItemRegistry.createItem(2, 15));
-        inventory.addItem(ItemRegistry.createItem(43, 1));
-        inventory.addItem(ItemRegistry.createItem(52, 1));
-        inventory.addItem(ItemRegistry.createItem(60, 3)); // 3x Faceted Blood Ruby (Rare, ATK)
-        inventory.addItem(ItemRegistry.createItem(66, 2)); // 2x Bastion Prism Sapphire (Epic, DEF)
-        inventory.addItem(ItemRegistry.createItem(72, 2)); // 2x Royal Step-Cut Emerald (Epic, Max HP)
-        inventory.addItem(ItemRegistry.createItem(77, 2)); // 2x Eight-Point Sunburst Amber (Epic, Crit Rate)
-        inventory.addItem(ItemRegistry.createItem(63, 1)); // 1x Heart of the Crimson Abyss (Mythic, ATK)
-        inventory.coin += 10000;
+        if (Boolean.getBoolean("daden.debugLoadout")) {
+            inventory.addItem(ItemRegistry.createItem(1, 100));
+            inventory.addItem(ItemRegistry.createItem(2, 15));
+            inventory.addItem(ItemRegistry.createItem(43, 1));
+            inventory.addItem(ItemRegistry.createItem(52, 1));
+            inventory.addItem(ItemRegistry.createItem(60, 3)); // 3x Faceted Blood Ruby (Rare, ATK)
+            inventory.addItem(ItemRegistry.createItem(66, 2)); // 2x Bastion Prism Sapphire (Epic, DEF)
+            inventory.addItem(ItemRegistry.createItem(72, 2)); // 2x Royal Step-Cut Emerald (Epic, Max HP)
+            inventory.addItem(ItemRegistry.createItem(77, 2)); // 2x Eight-Point Sunburst Amber (Epic, Crit Rate)
+            inventory.addItem(ItemRegistry.createItem(63, 1)); // 1x Heart of the Crimson Abyss (Mythic, ATK)
+            inventory.coin += 10000;
+        } else {
+            inventory.currentWeapon = (items.Equipment) ItemRegistry.createItem(1, 1);
+            inventory.currentWeapon.Durability = inventory.currentWeapon.MaxDurability;
+        }
         stats.updatePlayerStats(this);
+        this.stats.hp = this.stats.basemaxhp;
+        this.stats.energyshield = this.stats.maxenergyshield;
+        this.stats.stamina = this.stats.basestamina;
     }
 
     public void ableToMove() {
@@ -252,8 +274,9 @@ public class Playertest extends Entity {
 
     @Override
     public void takeDamage(int dmg, Entity attacker, boolean spark, boolean needvfx) {
+        if (dmg <= 0 || !canReceiveDamage()) return;
         super.takeDamage(dmg, attacker, spark, needvfx);
-        psmng.handleIncomingDamage(attacker, dmg);
+        if (isAlive()) psmng.handleIncomingDamage(attacker, dmg);
 
         items.Equipment[] equippedItems = {
                 inventory.currentWeapon,
@@ -340,6 +363,8 @@ public class Playertest extends Entity {
     @Override
     public void update() {
         super.update();
+        if (combatMessageTicks > 0) combatMessageTicks--;
+        if (!isAlive()) return;
         updateActiveKeystones();
         hudCurrencyTick++;
         if (hudCurrencyTick >= 6) {
@@ -449,6 +474,37 @@ public class Playertest extends Entity {
 
     public boolean wantToUseNo3Skill() {
         return gp.keyHandler.Skillno3;
+    }
+
+    public void drawCombatHUD(Graphics2D g) {
+        int x = gp.width - 340, y = 60;
+        g.setColor(new Color(8, 12, 24, 220));
+        g.fillRoundRect(x, y, 315, 114, 12, 12);
+        g.setFont(Fonts.bold(14));
+        g.setColor(new Color(145, 225, 245));
+        g.drawString("SOUL  " + (int) stats.soulEnergy + " / " + (int) stats.maxsoulEnergy
+                + (SoulReleased ? "   ACTIVE" : "   STOWED"), x + 16, y + 25);
+        g.setColor(new Color(40, 52, 70));
+        g.fillRect(x + 16, y + 35, 280, 5);
+        g.setColor(new Color(115, 215, 240));
+        g.fillRect(x + 16, y + 35, (int) (280 * soul.getEnergyRatio()), 5);
+        g.setFont(Fonts.body(14));
+        Skill.ActiveSkill skill = smng.equippedSlots[0];
+        g.setColor(Color.WHITE);
+        String status = skill == null ? "No skill equipped" : skill.cooldownTimer > 0
+                ? String.format(java.util.Locale.ROOT, "%.1fs", skill.cooldownTimer / 60.0) : "Ready";
+        g.drawString("[U] " + (skill == null ? "Empty slot" : skill.name) + "   " + status, x + 16, y + 63);
+        g.setColor(new Color(185, 198, 215));
+        g.drawString("Sword hits restore Soul.  [R] Stow / release", x + 16, y + 89);
+        if (combatMessageTicks > 0) {
+            g.setFont(Fonts.bold(16));
+            int width = g.getFontMetrics().stringWidth(combatMessage) + 32;
+            int left = (gp.width - width) / 2;
+            g.setColor(new Color(8, 12, 24, 230));
+            g.fillRoundRect(left, gp.height - 128, width, 34, 8, 8);
+            g.setColor(new Color(245, 207, 137));
+            g.drawString(combatMessage, left + 16, gp.height - 105);
+        }
     }
 
     public void drawCurrencyHUD(Graphics2D g2d) {

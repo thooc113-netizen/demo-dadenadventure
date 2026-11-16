@@ -34,8 +34,11 @@ public class gamepanel extends JPanel implements Runnable {
     public SoundURL soundsource = new SoundURL();
     public Clip[] clipCache = new Clip[64];
 
-    public gamepanel() {
-        preloadSounds();
+    public gamepanel() { this(true); }
+
+    /** Audio can be disabled for headless integration checks. */
+    public gamepanel(boolean audioEnabled) {
+        if (audioEnabled) preloadSounds();
         Fonts f = new Fonts();
         f.loadFonts();
         ItemRegistry.loadData();
@@ -48,6 +51,15 @@ public class gamepanel extends JPanel implements Runnable {
         setFocusable(true);
         this.addMouseListener(mouseHandler);
         this.addMouseMotionListener(mouseHandler);
+        this.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override public void focusLost(java.awt.event.FocusEvent event) {
+                synchronized (gamepanel.this) {
+                    keyHandler.focusLost();
+                    mouseHandler.mouseClicked = false;
+                    if (smg.currentstate == smg.playstate) smg.changeState(smg.menuState);
+                }
+            }
+        });
         cameraX = ((PlayState) smg.playstate).player.x - (width / 2) + 100;
         cameraY = ((PlayState) smg.playstate).player.y - (height / 5) * 3 - 100;
     }
@@ -55,6 +67,8 @@ public class gamepanel extends JPanel implements Runnable {
     public synchronized void paintComponent(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
         g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
         super.paintComponent(g2d);
         smg.draw(g2d);
     }
@@ -62,6 +76,7 @@ public class gamepanel extends JPanel implements Runnable {
     boolean isrunning = false;
 
     public synchronized void update() {
+        keyHandler.processPending();
         smg.update();
         if (smg.currentstate instanceof PlayState) {
             cameraShakeIntensity = ((PlayState) smg.currentstate).player.currentstate.shakeintensity;

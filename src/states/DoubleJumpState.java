@@ -18,6 +18,7 @@ public class DoubleJumpState extends AirBorneState {
 
     @Override
     public void enter() {
+        if (e instanceof Playertest) e.gp.keyHandler.jump = false;
         e.verticalvelocity = 0;
         currentframe = 0;
         framecount = 0;

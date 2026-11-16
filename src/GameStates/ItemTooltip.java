@@ -204,7 +204,7 @@ public class ItemTooltip {
 
     private void addPercentLineIfPositive(List<String> lines, List<Color> colors, String label, double value) {
         if (value > 0) {
-            lines.add(String.format("%s: +%.1f%%", label, value * 100));
+            lines.add(String.format(java.util.Locale.ROOT, "%s: +%.1f%%", label, value * 100));
             colors.add(Color.WHITE);
         }
     }
@@ -217,19 +217,19 @@ public class ItemTooltip {
         if (mod.maxEnergyShield > 0) return "Shield: +" + Math.round(mod.maxEnergyShield);
         if (mod.maxMana > 0)         return "Stamina: +" + Math.round(mod.maxMana);
         if (mod.maxSoulEnergy > 0)   return "Soul: +" + Math.round(mod.maxSoulEnergy);
-        if (mod.hpRegen > 0)         return String.format("Sub HP Regen: +%.1f/s", mod.hpRegen);
-        if (mod.staminaRegen > 0)    return String.format("Stamina Regen: +%.1f/s", mod.staminaRegen);
-        if (mod.haste > 0)           return String.format("Haste: +%.1f%%", mod.haste * 100);
-        if (mod.armorPen > 0)        return String.format("Armor Pen: +%.1f%%", mod.armorPen * 100);
-        if (mod.critRate > 0)        return String.format("Crit Rate: +%.1f%%", mod.critRate * 100);
-        if (mod.critSeverity > 0)    return String.format("Crit DMG: +%.1f%%", mod.critSeverity * 100);
-        if (mod.skillRecovery > 0)   return String.format("Cooldown: +%.1f%%", mod.skillRecovery * 100);
-        if (mod.controlPower > 0)    return String.format("CC Power: +%.1f%%", mod.controlPower * 100);
-        if (mod.blockRate > 0)       return String.format("Block Rate: +%.1f%%", mod.blockRate * 100);
-        if (mod.blockSeverity > 0)   return String.format("Block Power: +%.1f%%", mod.blockSeverity * 100);
-        if (mod.controlResist > 0)   return String.format("CC Resist: +%.1f%%", mod.controlResist * 100);
-        if (mod.mobility > 0)        return String.format("Mobility: +%.1f%%", mod.mobility * 100);
-        if (mod.expGain > 0)         return String.format("EXP Gain: +%.1f%%", mod.expGain * 100);
+        if (mod.hpRegen > 0)         return String.format(java.util.Locale.ROOT, "Sub HP Regen: +%.1f/s", mod.hpRegen);
+        if (mod.staminaRegen > 0)    return String.format(java.util.Locale.ROOT, "Stamina Regen: +%.1f/s", mod.staminaRegen);
+        if (mod.haste > 0)           return String.format(java.util.Locale.ROOT, "Haste: +%.1f%%", mod.haste * 100);
+        if (mod.armorPen > 0)        return String.format(java.util.Locale.ROOT, "Armor Pen: +%.1f%%", mod.armorPen * 100);
+        if (mod.critRate > 0)        return String.format(java.util.Locale.ROOT, "Crit Rate: +%.1f%%", mod.critRate * 100);
+        if (mod.critSeverity > 0)    return String.format(java.util.Locale.ROOT, "Crit DMG: +%.1f%%", mod.critSeverity * 100);
+        if (mod.skillRecovery > 0)   return String.format(java.util.Locale.ROOT, "Cooldown: +%.1f%%", mod.skillRecovery * 100);
+        if (mod.controlPower > 0)    return String.format(java.util.Locale.ROOT, "CC Power: +%.1f%%", mod.controlPower * 100);
+        if (mod.blockRate > 0)       return String.format(java.util.Locale.ROOT, "Block Rate: +%.1f%%", mod.blockRate * 100);
+        if (mod.blockSeverity > 0)   return String.format(java.util.Locale.ROOT, "Block Power: +%.1f%%", mod.blockSeverity * 100);
+        if (mod.controlResist > 0)   return String.format(java.util.Locale.ROOT, "CC Resist: +%.1f%%", mod.controlResist * 100);
+        if (mod.mobility > 0)        return String.format(java.util.Locale.ROOT, "Mobility: +%.1f%%", mod.mobility * 100);
+        if (mod.expGain > 0)         return String.format(java.util.Locale.ROOT, "EXP Gain: +%.1f%%", mod.expGain * 100);
         return "";
     }
 }

@@ -444,24 +444,24 @@ public class ItemRegistry {
                 // 6. SKILL BOOKS (Continuous IDs 41 - 52)
                 // ==========================================
                 // Active Skill Books (41 - 46)
-                SkillBook activeCommon = new SkillBook(41, "Bí Kíp Tân Binh", booktype.ACTIVESKILL, rarity.COMMON);
-                SkillBook activeUncommon = new SkillBook(42, "Bí Kíp Chiến Binh", booktype.ACTIVESKILL,
+                SkillBook activeCommon = new SkillBook(41, "Recruit Manual", booktype.ACTIVESKILL, rarity.COMMON);
+                SkillBook activeUncommon = new SkillBook(42, "Warrior Manual", booktype.ACTIVESKILL,
                                 rarity.UNCOMMON);
-                SkillBook activeRare = new SkillBook(43, "Điển Tích Chiến Đấu", booktype.ACTIVESKILL, rarity.RARE);
-                SkillBook activeEpic = new SkillBook(44, "Điển Tích Anh Hùng", booktype.ACTIVESKILL, rarity.EPIC);
-                SkillBook activeLegendary = new SkillBook(45, "Thánh Thư Chiến Tranh", booktype.ACTIVESKILL,
+                SkillBook activeRare = new SkillBook(43, "Combat Codex", booktype.ACTIVESKILL, rarity.RARE);
+                SkillBook activeEpic = new SkillBook(44, "Heroic Codex", booktype.ACTIVESKILL, rarity.EPIC);
+                SkillBook activeLegendary = new SkillBook(45, "War Scripture", booktype.ACTIVESKILL,
                                 rarity.LEGENDARY);
-                SkillBook activeMythic = new SkillBook(46, "Cấm Thư Hủy Diệt", booktype.ACTIVESKILL, rarity.MYTHIC);
+                SkillBook activeMythic = new SkillBook(46, "Tome of Ruin", booktype.ACTIVESKILL, rarity.MYTHIC);
 
                 // Passive Skill Books (47 - 52)
-                SkillBook passiveCommon = new SkillBook(47, "Sổ Tay Thể Lực", booktype.PASSIVESKILL, rarity.COMMON);
-                SkillBook passiveUncommon = new SkillBook(48, "Sổ Tay Kháng Cự", booktype.PASSIVESKILL,
+                SkillBook passiveCommon = new SkillBook(47, "Endurance Handbook", booktype.PASSIVESKILL, rarity.COMMON);
+                SkillBook passiveUncommon = new SkillBook(48, "Resistance Handbook", booktype.PASSIVESKILL,
                                 rarity.UNCOMMON);
-                SkillBook passiveRare = new SkillBook(49, "Bản Thảo Nội Tiềm", booktype.PASSIVESKILL, rarity.RARE);
-                SkillBook passiveEpic = new SkillBook(50, "Bản Thảo Hộ Vệ", booktype.PASSIVESKILL, rarity.EPIC);
-                SkillBook passiveLegendary = new SkillBook(51, "Thánh Thư Khải Huyền", booktype.PASSIVESKILL,
+                SkillBook passiveRare = new SkillBook(49, "Potential Manuscript", booktype.PASSIVESKILL, rarity.RARE);
+                SkillBook passiveEpic = new SkillBook(50, "Guardian Manuscript", booktype.PASSIVESKILL, rarity.EPIC);
+                SkillBook passiveLegendary = new SkillBook(51, "Revelation Scripture", booktype.PASSIVESKILL,
                                 rarity.LEGENDARY);
-                SkillBook passiveMythic = new SkillBook(52, "Cấm Thư Sáng Thế", booktype.PASSIVESKILL, rarity.MYTHIC);
+                SkillBook passiveMythic = new SkillBook(52, "Tome of Creation", booktype.PASSIVESKILL, rarity.MYTHIC);
 
                 activeCommon.image = loadBookImage("/Items/Books/Active_Common.png",
                                 "/SkillBook/Common Active Tome — Manual of the Iron Edge.png");

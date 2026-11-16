@@ -10,6 +10,7 @@ import main.gamepanel;
 public class SoulAtk {
     public Soul soul;
     public Playertest player;
+    private Entity barrageTarget;
     public int tickphase = 120; 
     public gamepanel gp;
 
@@ -24,12 +25,13 @@ public class SoulAtk {
     public void LightBarretUpdate() {
         if (!(gp.smg.currentstate instanceof PlayState ps)) return;
 
-        if (!player.SoulReleased || player.stats.soulEnergy <= 0) {
+        if (!player.SoulReleased || !player.isAlive()) {
             resetState();
             return;
         }
 
         if (tickphase == 120) {
+            barrageTarget = findClosestEnemy(ps, 500);
             gp.playSound(20);
             soul.pulseRadius = soul.maxPulseRadius * 0.6;
         }
@@ -40,9 +42,10 @@ public class SoulAtk {
             return;
         }
 
-        Entity target = findClosestEnemy(ps, 500);
+        Entity target = barrageTarget != null && barrageTarget.isAlive() ? barrageTarget : null;
         if(target == null){
-            soul.state = State.NORMAL;
+            resetState();
+            return;
         }
 
         double targetX = player.centerX + (player.facingleft ? -25 : 25);
@@ -77,9 +80,10 @@ public class SoulAtk {
 
     LightMatrix matrix = new LightMatrix(matrixStartX, matrixStartY, player.facingleft, "/VFX/LightMatrix/ThisIsMain.csv");
 
+    int emitted = 0;
     for (int i = 0; i < 50; i++) {
         for (int j = 0; j <50 ; j++) {
-            if (matrix.lightmatrix[i][j].lit == 1) {
+            if (matrix.lightmatrix[i][j].lit == 1 && emitted++ < 48) {
                 double initVx = (Math.random() - 0.5) * 24.0;
                 double initVy = (Math.random() - 0.5) * 24.0;
 
@@ -96,6 +100,7 @@ public class SoulAtk {
                 p.targetX = matrix.lightmatrix[i][j].x;
                 p.targetY = matrix.lightmatrix[i][j].y;
                 p.enemy = target;
+                p.damageAttack = DamageCal.Attack.capture(player, 0.05);
 
                 p.burstPhaseTicks = 200 - j * 2 + (int) (Math.random() * 6);
                 p.vortexTangentFactor = ((i + j) % 2 == 0 ? 1 : -1) * 0.12;
@@ -107,12 +112,16 @@ public class SoulAtk {
     }
 
 
+    public boolean hasTarget() {
+        return gp.smg.currentstate instanceof PlayState ps && findClosestEnemy(ps, 500) != null;
+    }
+
     private Entity findClosestEnemy(PlayState ps, double maxRange) {
         Entity closest = null;
         double minDistSq = maxRange * maxRange;
 
         for (Entity enemy : ps.enemyList) {
-            if (!enemy.active || enemy.currentstate == enemy.deadstate || enemy instanceof DropItem) {
+            if (!enemy.isAlive() || enemy instanceof DropItem) {
                 continue;
             }
             double dx = enemy.centerX - soul.x;
@@ -129,6 +138,7 @@ public class SoulAtk {
     private void resetState() {
         soul.state = State.NORMAL;
         tickphase = 120;
+        barrageTarget = null;
         activeBarrageParticles.clear();
     }
 }

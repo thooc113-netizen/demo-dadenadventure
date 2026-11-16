@@ -6,7 +6,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.lang.foreign.PaddingLayout;
 import java.util.HashSet;
 import java.util.WeakHashMap;
 
@@ -34,7 +33,11 @@ public abstract class Entity {
     public int jumpforce = 25;
     public int knockbackVelocity = 0;
     public boolean knockedup = false;
+    /** Player damage grace period, separate from stagger resistance. */
     public int invinciblecounter;
+    public int staggerCounter;
+    public int dodgeInvulnerabilityTicks;
+    public static final int PLAYER_HURT_GRACE_TICKS = 30;
     public int hitFlashTimer = 0;
     private static final WeakHashMap<BufferedImage, BufferedImage> whiteSilhouetteCache = new WeakHashMap<>();
     public double lightTick = Math.random()*20;
@@ -120,6 +123,7 @@ public abstract class Entity {
         this.height = height;
         this.gp = gp;
         this.stats = new EntityStats();
+        this.stats.hp = this.stats.basemaxhp;
         changeState(fallstate);
         if (!(this instanceof DropItem))
             healthbar = new HealthBar(this, gp);
@@ -136,12 +140,20 @@ public abstract class Entity {
         return true; 
     }
 
+    public boolean isAlive() {
+        return active && stats.hp > 0 && (deadstate == null || currentstate != deadstate);
+    }
+    public boolean canReceiveDamage() {
+        return isAlive() && !isinvincible && dodgeInvulnerabilityTicks <= 0
+                && (!(this instanceof Playertest) || invinciblecounter <= 0);
+    }
     public void takeDamage(int dmg, Entity attacker , boolean spark , boolean needhitvfx) {
+        if (dmg <= 0 || !canReceiveDamage()) return;
         this.LastAtkTime = 0;
         this.stats.flashcounter = 4;
-        this.gp.shaketimer = attacker.currentstate.shaketime;
+        if (attacker != null && attacker.currentstate != null) this.gp.shaketimer = attacker.currentstate.shaketime;
 
-        if (attacker != null) {
+        if (attacker != null && attacker.currentstate != null) {
 
             if (fleshnotsolid)
                 gp.playSound(17);
@@ -180,25 +192,20 @@ public abstract class Entity {
             }
         }
         if (dmg > 0) this.hitFlashTimer = 6;
-        boolean shieldWasActive = this.stats.energyshield > 0;
-        int afterdmg = dmg - this.stats.energyshield;
-        if(afterdmg > 0){
-        if (shieldWasActive && gp != null) {
-            gp.playSound(SoundURL.SHIELD_BREAK);
-        }
-        this.stats.energyshield = 0;
-        this.stats.hp -= afterdmg;
-        }
-        else this.stats.energyshield -= dmg;
-        if (this.stats.hp <= 0) {
-            if (deadstate != null)
-                changeState(deadstate);
+        int shieldBefore = Math.max(0, stats.energyshield);
+        int shieldDamage = Math.min(shieldBefore, dmg);
+        stats.energyshield = shieldBefore - shieldDamage;
+        stats.hp = Math.max(0, stats.hp - (dmg - shieldDamage));
+        if (shieldBefore > 0 && stats.energyshield == 0 && gp != null) gp.playSound(SoundURL.SHIELD_BREAK);
+        if (this instanceof Playertest) invinciblecounter = PLAYER_HURT_GRACE_TICKS;
+        if (stats.hp <= 0) {
+            onDeath();
             return;
         }
-        if (invinciblecounter == 0 && !isAtkState(currentstate))
-            changeState(hitstate);
-        if (invinciblecounter == 0)
-            invinciblecounter = 120;
+        if (staggerCounter <= 0 && !isAtkState(currentstate)) {
+            if (hitstate != null) changeState(hitstate);
+            staggerCounter = 18;
+        }
     }
 
     public void generateSparkPartical(int ammount, double x, double y, boolean isfacingleft, int life,
@@ -257,7 +264,9 @@ public abstract class Entity {
     }
 
     public void update() {
-        stats.updateRegen();
+        if (stats.hp > 0) stats.updateRegen();
+        if (staggerCounter > 0) staggerCounter--;
+        if (dodgeInvulnerabilityTicks > 0) dodgeInvulnerabilityTicks--;
         lightTick += 0.1;
         LastAtkTime++;
         if(lightTick*lightspeed > Math.PI*2) lightTick = 0;
@@ -387,27 +396,30 @@ public abstract class Entity {
         return targetY;
     }
 
-    public void changeState(State newState) {
-        if (!staminaFunction(newState)) {
-            if (newState instanceof GroundedState && currentstate != idlestate) {
-                newState = idlestate;
-            } else if (newState instanceof AirBorneState && currentstate != newState && currentstate != fallstate) {
-                newState = fallstate;
-            } else {
-                return;
-            }
+    /** A rejected transition never charges resources or clears the current hit list. */
+    protected boolean isDeathTransition(State next) { return next == deadstate; }
+    protected void onDeath() { if (deadstate != null) changeState(deadstate); }
+
+    public boolean tryChangeState(State next) {
+        if (next == null || !active || (currentstate == deadstate && deadstate != null)) return false;
+        if (stats.hp <= 0 && !isDeathTransition(next)) return false;
+        if (currentstate == next) return false;
+        if (!staminaFunction(next)) return false;
+        if (currentstate != null) {
+            currentstate.exit();
+            currentstate.hitbox = null;
         }
         hitlist.clear();
-        if (currentstate == newState && currentstate != hitstate)
-            return;
-            
-        if (currentstate != null)
-            currentstate.exit();
-            
-        currentstate = newState;
-        
-        if (currentstate != null)
-            currentstate.enter();
+        currentstate = next;
+        next.hitbox = null;
+        next.enter();
+        return true;
+    }
+    public void changeState(State next) {
+        if (tryChangeState(next)) return;
+        // Exhausted combos recover instead of sticking on their final frame.
+        if (isAlive() && next != null && stats.stamina < next.staminaConsume)
+            tryChangeState(next instanceof AirBorneState ? fallstate : idlestate);
     }
 
     public void draw(Graphics g) {

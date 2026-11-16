@@ -6,8 +6,8 @@ import java.awt.event.MouseMotionListener;
 
 public class MouseHandler implements MouseListener, MouseMotionListener {
 
-    public int mouseX, mouseY;
-    public boolean mouseClicked;
+    public volatile int mouseX, mouseY;
+    public volatile boolean mouseClicked;
     @Override
     public void mouseMoved(MouseEvent e) {
         mouseX = e.getX();

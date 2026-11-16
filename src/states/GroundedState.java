@@ -32,6 +32,7 @@ public abstract class GroundedState extends State {
         }
         e.ableToMove();
         e.abletodoublejump = true;
+        e.abletoairdash = true;
         if (this.e.abletojump == true && e.wantToJump() == true) {
             e.changeState(e.jumpstate);
             return;

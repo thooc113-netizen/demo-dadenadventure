@@ -126,26 +126,22 @@ public class ActiveSkillPanel {
             theme.drawStylizedText(g2d, sel.name + tag, 129, 392, sel.themeColor, 4);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 14f));
-            theme.drawStylizedText(g2d, sel.description, 129, 424, Color.LIGHT_GRAY, 1);
+            theme.drawWrappedText(g2d, sel.description, 129, 424, 370, 19, Color.LIGHT_GRAY);
 
             int req = sel.getRequiredSkillPoints();
             boolean isMax = sel.isUnlocked && sel.rank >= sel.maxRank;
             boolean canPay = player.stats.activeSkillPoints >= req;
 
-            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 14f));
-            theme.drawStylizedText(g2d, String.format("• Damage: %.0f%%  |  Stamina: %d  |  Soul: %d",
-                    sel.getCurrentDmgMulti() * 100f, sel.getCurrentStaminaCost(), sel.soulCost),
-                    129, 465, new Color(110, 240, 130), 1);
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
-            theme.drawStylizedText(g2d, String.format("• DMG: %.0f%%  |  Pierce: %d  |  CD: %.1fs",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "• DMG: %.0f%%  |  Pierce: %d  |  CD: %.1fs",
                     sel.getCurrentDmgMulti() * 100f, sel.getCurrentPierce(), sel.getEffectiveCooldown(player) / 60f),
-                    129, 450, new Color(110, 240, 130), 1);
-            theme.drawStylizedText(g2d, String.format("• Cost: %d Stamina  |  %d Soul",
+                    129, 477, new Color(110, 240, 130), 1);
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "• Cost: %d Stamina  |  %d Soul",
                     sel.getCurrentStaminaCost(), sel.getCurrentSoulCost()),
-                    129, 480, new Color(135, 215, 255), 1);
+                    129, 503, new Color(135, 215, 255), 1);
 
             if (!isMax) {
-                theme.drawStylizedText(g2d, "Required Points: " + req + " SP", 129, 500,
+                theme.drawStylizedText(g2d, "Required Points: " + req + " SP", 129, 529,
                         canPay ? new Color(255, 215, 70) : new Color(255, 85, 85), 1);
             }
 

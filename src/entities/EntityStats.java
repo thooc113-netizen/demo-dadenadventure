@@ -1,6 +1,12 @@
 package entities;
 
-public class EntityStats {
+public class EntityStats implements Cloneable {
+    /** All fields are primitive values; no runtime object references are copied. */
+    public EntityStats copy() {
+        try { return (EntityStats) super.clone(); }
+        catch (CloneNotSupportedException ex) { throw new AssertionError(ex); }
+    }
+
     public int hp;
     public int energyshield;
     public int stamina;

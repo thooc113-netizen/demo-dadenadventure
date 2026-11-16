@@ -250,6 +250,19 @@ public class UITheme {
         g2d.drawString(text, x, y);
     }
 
+    public void drawWrappedText(Graphics2D g, String text, int x, int y, int maxWidth, int lineHeight, Color color) {
+        String line = "";
+        for (String word : text.split("\\s+")) {
+            String next = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && g.getFontMetrics().stringWidth(next) > maxWidth) {
+                drawStylizedText(g, line, x, y, color, 1);
+                y += lineHeight;
+                line = word;
+            } else line = next;
+        }
+        if (!line.isEmpty()) drawStylizedText(g, line, x, y, color, 1);
+    }
+
     public void draw9Slice(Graphics2D g, BufferedImage img, int x, int y, int width, int height, int edge) {
         if (img == null || width <= 0 || height <= 0)
             return;

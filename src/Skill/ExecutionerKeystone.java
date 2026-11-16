@@ -35,7 +35,7 @@ public class ExecutionerKeystone extends KeyStone {
 
     @Override
     public void onHitEnemy(Entity target, int damageDealt, boolean isCrit) {
-        if (target == null || target.stats == null || target.stats.basemaxhp <= 0) return;
+        if (target == null || !target.isAlive() || !target.canReceiveDamage() || target.stats == null || target.stats.basemaxhp <= 0) return;
 
         double enemyHpRatio = (double) target.stats.hp / target.stats.basemaxhp;
         if (canTrigger() && (enemyHpRatio <= 0.40 || (isCrit && enemyHpRatio <= 0.60))) {
@@ -44,7 +44,7 @@ public class ExecutionerKeystone extends KeyStone {
 
         if (this.active && damageDealt > 0) {
             int executeDmg = Math.max(1, (int) Math.round(damageDealt * 0.15));
-            target.stats.hp = Math.max(0, target.stats.hp - executeDmg);
+            target.takeDamage(executeDmg, p, false, false);
             if (p.gp.smg.currentstate instanceof PlayState ps) {
                 ps.dmgtext.add(new DamageText(target.x, target.y - 125, executeDmg, true, false, p.gp));
             }

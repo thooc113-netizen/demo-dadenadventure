@@ -196,7 +196,7 @@ public class ReforgePanel {
         if (player.inventory.coin < coinCost
                 || player.inventory.getMaterialCount(MAT_MAGIC_DUST) < dustCost
                 || player.inventory.getMaterialCount(MAT_LOCK_CRYSTAL) < lockCrystalCost) {
-            statusMessage = String.format("Need %d Coin, %d Magic Dust & %d Lock Crystal!",
+            statusMessage = String.format(java.util.Locale.ROOT, "Need %d Coin, %d Magic Dust & %d Lock Crystal!",
                     coinCost, dustCost, lockCrystalCost);
             statusColor = new Color(255, 95, 95);
             return;
@@ -232,7 +232,7 @@ public class ReforgePanel {
         int diffGs = eq.gearScore - oldGs;
         String sign = diffGs >= 0 ? "+" : "";
         String modeName = valuesOnlyMode ? "Divined Values!" : ("Reforged (" + POOL_LABELS[selectedPoolIndex] + ")!");
-        statusMessage = String.format("%s New Gear Score: %d (%s%d)", modeName, eq.gearScore, sign, diffGs);
+        statusMessage = String.format(java.util.Locale.ROOT, "%s New Gear Score: %d (%s%d)", modeName, eq.gearScore, sign, diffGs);
         statusColor = diffGs >= 0 ? new Color(110, 255, 140) : new Color(210, 150, 255);
     }
 
@@ -286,20 +286,20 @@ public class ReforgePanel {
             case HEALTH -> "+" + (int) mod.maxHp + " Max Health";
             case ENERGY_SHIELD -> "+" + (int) mod.maxEnergyShield + " Energy Shield";
             case MANA -> "+" + (int) mod.maxMana + " Max Stamina";
-            case STAMINA_REGEN -> String.format("+%.1f Stamina Regen/s", mod.staminaRegen);
+            case STAMINA_REGEN -> String.format(java.util.Locale.ROOT, "+%.1f Stamina Regen/s", mod.staminaRegen);
             case SOUL_ENERGY -> "+" + (int) mod.maxSoulEnergy + " Max Soul Energy";
-            case HEALTH_REGEN -> String.format("+%.1f HP Regen/s", mod.hpRegen);
-            case HASTE -> String.format("+%.1f%% Attack Haste", mod.haste * 100);
-            case ARMOR_PENETRATION -> String.format("+%.1f%% Armor Penetration", mod.armorPen * 100);
-            case CRITICAL_RATE -> String.format("+%.1f%% Critical Rate", mod.critRate * 100);
-            case CRITICAL_SEVERITY -> String.format("+%.1f%% Crit Severity", mod.critSeverity * 100);
-            case SKILL_RECOVERY -> String.format("+%.1f%% Cooldown Recovery", mod.skillRecovery * 100);
-            case CONTROL_POWER -> String.format("+%.1f%% Control Power", mod.controlPower * 100);
-            case BLOCK_RATE -> String.format("+%.1f%% Block Rate", mod.blockRate * 100);
-            case BLOCK_SEVERITY -> String.format("+%.1f%% Block Mitigation", mod.blockSeverity * 100);
-            case CONTROL_RESISTANCE -> String.format("+%.1f%% Control Resist", mod.controlResist * 100);
-            case MOBILITY -> String.format("+%.1f%% Move Speed", mod.mobility * 100);
-            case EXP_GAIN -> String.format("+%.1f%% Bonus EXP", mod.expGain * 100);
+            case HEALTH_REGEN -> String.format(java.util.Locale.ROOT, "+%.1f HP Regen/s", mod.hpRegen);
+            case HASTE -> String.format(java.util.Locale.ROOT, "+%.1f%% Attack Haste", mod.haste * 100);
+            case ARMOR_PENETRATION -> String.format(java.util.Locale.ROOT, "+%.1f%% Armor Penetration", mod.armorPen * 100);
+            case CRITICAL_RATE -> String.format(java.util.Locale.ROOT, "+%.1f%% Critical Rate", mod.critRate * 100);
+            case CRITICAL_SEVERITY -> String.format(java.util.Locale.ROOT, "+%.1f%% Crit Severity", mod.critSeverity * 100);
+            case SKILL_RECOVERY -> String.format(java.util.Locale.ROOT, "+%.1f%% Cooldown Recovery", mod.skillRecovery * 100);
+            case CONTROL_POWER -> String.format(java.util.Locale.ROOT, "+%.1f%% Control Power", mod.controlPower * 100);
+            case BLOCK_RATE -> String.format(java.util.Locale.ROOT, "+%.1f%% Block Rate", mod.blockRate * 100);
+            case BLOCK_SEVERITY -> String.format(java.util.Locale.ROOT, "+%.1f%% Block Mitigation", mod.blockSeverity * 100);
+            case CONTROL_RESISTANCE -> String.format(java.util.Locale.ROOT, "+%.1f%% Control Resist", mod.controlResist * 100);
+            case MOBILITY -> String.format(java.util.Locale.ROOT, "+%.1f%% Move Speed", mod.mobility * 100);
+            case EXP_GAIN -> String.format(java.util.Locale.ROOT, "+%.1f%% Bonus EXP", mod.expGain * 100);
         };
     }
 
@@ -368,7 +368,7 @@ public class ReforgePanel {
                 theme.drawStylizedText(g2d, prefix + formatSubstatLine(mod),
                         rowRect.x + 14, rowRect.y + 21, textCol, 2);
 
-                String gradeStr = String.format("[%s %d%%]", grade, qualityPct);
+                String gradeStr = String.format(java.util.Locale.ROOT, "[%s %d%%]", grade, qualityPct);
                 int gw = g2d.getFontMetrics().stringWidth(gradeStr);
                 theme.drawStylizedText(g2d, gradeStr, rowRect.x + rowRect.width - gw - 14, rowRect.y + 21, qualCol, 2);
             }
@@ -386,7 +386,7 @@ public class ReforgePanel {
             int coinCost = getCoinCost(selectedEquip);
             int lockCost = getLockedCount(selectedEquip) * CRYSTALS_PER_LOCKED_LINE;
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
-            theme.drawStylizedText(g2d, String.format("Cost: %d Coin  |  %d Magic Dust  |  %d Lock Crystal",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Cost: %d Coin  |  %d Magic Dust  |  %d Lock Crystal",
                     coinCost, dustCost, lockCost), rx, 437, new Color(230, 210, 255), 1);
         } else {
             if (theme.forgePedestal != null) {

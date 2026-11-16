@@ -31,12 +31,49 @@ public class KeyHandler implements KeyListener {
         this.gp = gp;
     }
 
-    @Override
-    public void keyPressed(KeyEvent e) {
+    private final java.util.Queue<KeyEvent> pending = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final java.util.Set<Integer> held = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @Override public void keyPressed(KeyEvent e) {
+        if (held.add(e.getKeyCode())) pending.add(e);
+    }
+    @Override public void keyReleased(KeyEvent e) {
+        held.remove(e.getKeyCode());
+        pending.add(e);
+    }
+    public void processPending() {
+        java.util.Set<Integer> pressedThisTick = new java.util.HashSet<>();
+        KeyEvent event;
+        while ((event = pending.peek()) != null) {
+            // Preserve even a very short tap for at least one gameplay update.
+            if (event.getID() == KeyEvent.KEY_RELEASED && pressedThisTick.contains(event.getKeyCode())) break;
+            pending.poll();
+            if (event.getID() == KeyEvent.KEY_PRESSED) {
+                pressedThisTick.add(event.getKeyCode());
+                applyPressed(event);
+            } else applyReleased(event);
+        }
+    }
+    public void reset() {
+        pending.clear();
+        jump = moveleft = moveright = run = airslam = dash = backdodge = atk = false;
+        inventory = Skillno1 = Skillno2 = Skillno3 = sportify = esc = false;
+        wannaturnsoulon = soulbarret = interact = menustate = false;
+    }
+    public void focusLost() {
+        held.clear();
+        reset();
+    }
+
+    private void applyPressed(KeyEvent e) {
         int n = e.getKeyCode();
         int code = e.getKeyCode();
         char keyChar = e.getKeyChar();
         
+        if (gp.smg.currentstate instanceof GameStates.ResultState result) {
+            result.handleKey(code);
+            return;
+        }
         if (gp.smg.currentstate instanceof GameStates.MenuState) {
             ((GameStates.MenuState) gp.smg.currentstate).handleKey(code);
             return;
@@ -70,8 +107,7 @@ public class KeyHandler implements KeyListener {
         if (n == KeyEvent.VK_E) interact = true;
     }
 
-    @Override
-    public void keyReleased(KeyEvent e) {
+    private void applyReleased(KeyEvent e) {
         int n = e.getKeyCode();
         
         if (n == KeyEvent.VK_SPACE) jump = false;

@@ -141,7 +141,7 @@ public class PassiveSkillManager {
                 .setBonusDefense(10).setBonusMaxHp(35);
 
         // Upper-left branch from 49
-        addMinor(52, "Soul Preservation I", "Reduces Soul decay", new int[] { 49 }, 850, 186).setBonusSoulDecayReduction(0.001);
+        addMinor(52, "Soul Preservation I", "+5 maximum Soul", new int[] { 49 }, 850, 186).setBonusMaxSoulEnergy(5);
         addMinor(53, "Soul Preservation II", "+10 Max Soul Energy", new int[] { 52 }, 832, 160).setBonusMaxSoulEnergy(10);
         addMinor(54, "Soul Preservation III", "+3% Skill Recovery", new int[] { 53 }, 814, 134).setBonusSkillRecovery(0.03);
 
@@ -232,7 +232,7 @@ public class PassiveSkillManager {
         addMinor(104, "Heart Apex", "+12 Max Soul Energy", new int[] { 103 }, 752, 424).setBonusMaxSoulEnergy(12);
         addMinor(105, "Heart Pulse IV", "+2.5% Skill Recovery", new int[] { 104 }, 786, 398).setBonusSkillRecovery(0.025);
         addMinor(106, "Heart Pulse V", "+20 Max HP", new int[] { 105 }, 786, 368).setBonusMaxHp(20);
-        addMinor(107, "Heart Pulse VI", "Reduces Soul decay", new int[] { 106 }, 764, 348).setBonusSoulDecayReduction(0.001);
+        addMinor(107, "Heart Pulse VI", "+5 maximum Soul", new int[] { 106 }, 764, 348).setBonusMaxSoulEnergy(5);
         addMajor(108, "Heart of Radiance", "+45 Max HP, +20 Max Soul Energy", new int[] { 102, 105 }, 752, 384)
                 .setBonusMaxHp(45).setBonusMaxSoulEnergy(20);
 

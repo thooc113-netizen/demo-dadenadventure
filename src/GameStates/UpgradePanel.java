@@ -262,7 +262,7 @@ public class UpgradePanel {
         int coreCost = Math.max(1, (int) Math.ceil((double) levelsToGain / LEVELS_PER_SOUL_CORE));
 
         if (player.inventory.coin < coinCost || player.inventory.getMaterialCount(MAT_SOUL_CORE) < coreCost) {
-            statusMessage = String.format("Need %d Soul Core & %d Coin to upgrade to Lv.%d!", coreCost, coinCost, targetSyncLevel);
+            statusMessage = String.format(java.util.Locale.ROOT, "Need %d Soul Core & %d Coin to upgrade to Lv.%d!", coreCost, coinCost, targetSyncLevel);
             statusColor = new Color(255, 95, 95);
             return;
         }
@@ -294,21 +294,21 @@ public class UpgradePanel {
         eq.upgradelevel = previewPlus;
         eq.calculateStats();
 
-        lines.add(String.format("Gear Score:   %d  ->  %d (+%d)", curGs, eq.gearScore, eq.gearScore - curGs));
+        lines.add(String.format(java.util.Locale.ROOT, "Gear Score:   %d  ->  %d (+%d)", curGs, eq.gearScore, eq.gearScore - curGs));
         if (curAtk > 0 || eq.finalatkBonus > 0)
-            lines.add(String.format("Attack:       %d  ->  %d (+%d)", curAtk, eq.finalatkBonus, eq.finalatkBonus - curAtk));
+            lines.add(String.format(java.util.Locale.ROOT, "Attack:       %d  ->  %d (+%d)", curAtk, eq.finalatkBonus, eq.finalatkBonus - curAtk));
         if (curDef > 0 || eq.finaldefBonus > 0)
-            lines.add(String.format("Defense:      %d  ->  %d (+%d)", curDef, eq.finaldefBonus, eq.finaldefBonus - curDef));
+            lines.add(String.format(java.util.Locale.ROOT, "Defense:      %d  ->  %d (+%d)", curDef, eq.finaldefBonus, eq.finaldefBonus - curDef));
         if (curHp > 0 || eq.finalhpBonus > 0)
-            lines.add(String.format("Max Health:   %d  ->  %d (+%d)", curHp, eq.finalhpBonus, eq.finalhpBonus - curHp));
+            lines.add(String.format(java.util.Locale.ROOT, "Max Health:   %d  ->  %d (+%d)", curHp, eq.finalhpBonus, eq.finalhpBonus - curHp));
         if (curHaste > 0 || eq.finalHasteBonus > 0)
-            lines.add(String.format("Attack Haste: %.1f%% -> %.1f%%", curHaste * 100, eq.finalHasteBonus * 100));
+            lines.add(String.format(java.util.Locale.ROOT, "Attack Haste: %.1f%% -> %.1f%%", curHaste * 100, eq.finalHasteBonus * 100));
         if (curCrit > 0 || eq.finalCritRateBonus > 0)
-            lines.add(String.format("Crit Rate:    %.1f%% -> %.1f%%", curCrit * 100, eq.finalCritRateBonus * 100));
+            lines.add(String.format(java.util.Locale.ROOT, "Crit Rate:    %.1f%% -> %.1f%%", curCrit * 100, eq.finalCritRateBonus * 100));
         if (curBlock > 0 || eq.finalBlockRateBonus > 0)
-            lines.add(String.format("Block Rate:   %.1f%% -> %.1f%%", curBlock * 100, eq.finalBlockRateBonus * 100));
+            lines.add(String.format(java.util.Locale.ROOT, "Block Rate:   %.1f%% -> %.1f%%", curBlock * 100, eq.finalBlockRateBonus * 100));
         if (curMob > 0 || eq.finalMobilityBonus > 0)
-            lines.add(String.format("Move Speed:   %.1f%% -> %.1f%%", curMob * 100, eq.finalMobilityBonus * 100));
+            lines.add(String.format(java.util.Locale.ROOT, "Move Speed:   %.1f%% -> %.1f%%", curMob * 100, eq.finalMobilityBonus * 100));
 
         eq.upgradelevel = origPlus;
         eq.calculateStats();
@@ -363,13 +363,13 @@ public class UpgradePanel {
             int scrapCost = getScrapCost(selectedEquip);
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
-            String rateStr = String.format("Success Rate: %d%% (Bonus Stone +%d%% | Pity +%d%%)",
+            String rateStr = String.format(java.util.Locale.ROOT, "Success Rate: %d%% (Bonus Stone +%d%% | Pity +%d%%)",
                     rate, bonusStones * EXTRA_RATE_PER_BONUS_STONE, pityBonusRate);
             theme.drawStylizedText(g2d, rateStr, rx, 292,
                     rate >= 80 ? new Color(110, 255, 140) : (rate >= 50 ? new Color(255, 195, 80) : new Color(255, 95, 95)), 1);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
-            theme.drawStylizedText(g2d, String.format("Enhance Cost: %d Coin | %d Stone | %d Scrap",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Enhance Cost: %d Coin | %d Stone | %d Scrap",
                     coinCost, stoneCost, scrapCost), rx, 313, new Color(215, 220, 235), 1);
 
             // Hàng tùy chỉnh 1: Thêm/bớt Đá Cường Hóa phụ trợ
@@ -383,7 +383,7 @@ public class UpgradePanel {
             // Hàng tùy chỉnh 2: Chọn mức Level muốn nâng
             int lvGain = Math.max(0, targetSyncLevel - selectedEquip.level);
             int syncCores = lvGain > 0 ? Math.max(1, (int) Math.ceil((double) lvGain / LEVELS_PER_SOUL_CORE)) : 0;
-            theme.drawStylizedText(g2d, String.format("Target Lv: %d -> %d (%d Core)",
+            theme.drawStylizedText(g2d, String.format(java.util.Locale.ROOT, "Target Lv: %d -> %d (%d Core)",
                     selectedEquip.level, targetSyncLevel, syncCores), rx, 379, new Color(130, 225, 255), 1);
 
             RepairSalvagePanel.drawActionButton(g2d, theme, btnLvMinus5, "-5", mx, my, theme.btnDark, Color.WHITE, 12f);

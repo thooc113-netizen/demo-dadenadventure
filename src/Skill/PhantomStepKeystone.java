@@ -33,7 +33,7 @@ public class PhantomStepKeystone extends KeyStone {
     @Override
     public void damageTriggerChecker(Entity attacker, int incomingDmg) {
         if (canTrigger() && p.stats.basemaxhp > 0) {
-            if ((double) (p.stats.hp - incomingDmg) / p.stats.basemaxhp <= 0.60) {
+            if ((double) p.stats.hp / p.stats.basemaxhp <= 0.60) {
                 trigger();
             }
         }

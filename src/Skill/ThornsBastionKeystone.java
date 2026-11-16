@@ -40,7 +40,7 @@ public class ThornsBastionKeystone extends KeyStone {
         if (canTrigger()) {
             trigger();
         }
-        if (this.active && attacker != null && attacker != p && attacker.active) {
+        if (this.active && attacker != null && attacker != p && attacker.canReceiveDamage()) {
             int reflectDmg = Math.max(1, (int) Math.round(p.stats.defense * 1.5 + incomingDmg * 0.25));
             attacker.takeDamage(reflectDmg, p, true, false);
             if (p.gp.smg.currentstate instanceof PlayState ps) {

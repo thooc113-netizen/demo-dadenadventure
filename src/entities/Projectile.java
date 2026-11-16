@@ -13,6 +13,7 @@ public class Projectile {
     public int width, height;
     public boolean facingleft;
     public Entity owner;
+    private final DamageCal.Attack attack;
     public gamepanel gp;
     public boolean lit = true;
     public int lightradius = 120;
@@ -39,9 +40,12 @@ public class Projectile {
         this.vx = facingleft ? -speed : speed;
         this.frames = frames;
         this.owner = owner;
+        this.attack = DamageCal.Attack.capture(owner, owner.currentstate == null ? 1 : owner.currentstate.dmgmulti);
         this.gp = gp;
         this.hitbox = new Rectangle(x, y, width, height);
     }
+
+    public DamageCal.Attack attack() { return attack.scaled(dmgmulti / 100.0); }
 
     public void syncHitbox() {
         hitbox.x = (int) x;
@@ -67,7 +71,8 @@ public class Projectile {
     public boolean canHit(Entity target) {
         return active
                 && target != owner
-                && target.active
+                && owner.isAlive()
+                && target.canReceiveDamage()
                 && target.collisionbox != null
                 && target.currentstate != target.deadstate
                 && !(target instanceof DropItem)

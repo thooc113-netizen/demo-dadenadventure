@@ -28,6 +28,7 @@ public class BloodParticle extends Particle {
     }
 
     public void updateSoulFragmentHoming(Entity e) {
+        if (e == null || !e.isAlive()) { life = 0; return; }
         age++;
 
         if (age <= burstPhaseTicks) {
@@ -75,7 +76,7 @@ public class BloodParticle extends Particle {
     public void onHitEnemy(Entity e) {
         this.life = 0;
 
-        if (gp.smg.currentstate instanceof PlayState ps) {
+        if (e != null && e.isAlive() && gp.smg.currentstate instanceof PlayState ps) {
             e.stats.hp = Math.min(e.stats.basemaxhp , e.stats.hp + regenammount);
             for (int i = 0; i < 1; i++) {
                 double angle = Math.random() * Math.PI * 2;

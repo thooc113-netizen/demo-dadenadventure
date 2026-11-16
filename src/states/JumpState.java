@@ -14,6 +14,7 @@ public class JumpState extends AirBorneState {
 
     @Override
     public void enter() {
+        if (e instanceof Playertest) e.gp.keyHandler.jump = false;
         currentframe = 0;
         framecount = 0;
         e.verticalvelocity = -e.jumpforce;

@@ -14,11 +14,15 @@ public class BackDodgeState extends GroundedState {
     boolean nextatk;
     public BackDodgeState(Entity e, BufferedImage[] frames) {
         super(e);
+        this.staminaConsume = 15;
         currentframes = frames;
     }
 
     @Override
     public void enter() {
+        if (e instanceof Playertest) {
+            e.dodgeInvulnerabilityTicks = 12;
+        }
         nextatk = false;
         currentfacing = e.facingleft;
         currentframe = 0;
@@ -54,6 +58,8 @@ public class BackDodgeState extends GroundedState {
             framecount = 0;
         }
     }
+
+    @Override public void exit() { e.dodgeInvulnerabilityTicks = 0; }
 
     @Override
     public BufferedImage getCurrentFrame() {
