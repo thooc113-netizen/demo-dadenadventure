@@ -15,6 +15,8 @@ Bộ tài liệu này được viết sau khi khảo sát mã nguồn ngày **16
 3. [Lộ trình đến 30/11](docs/README-LO-TRINH.md): phạm vi bắt buộc, phân việc 5 người, mốc nghiệm thu và cách cắt việc khi chậm.
 4. [Kiến trúc OOP](docs/README-KIEN-TRUC-OOP.md): tận dụng thiết kế đang có, tách trách nhiệm ở đúng chỗ, tránh viết lại toàn bộ.
 5. [Kiểm thử và demo](docs/README-KIEM-THU-VA-DEMO.md): kiểm tra luật game, thử với người mới và chuẩn bị bản nộp.
+6. [Hướng dẫn người C](docs/README-NGUOI-C.md): hoàn thiện Rat/Bat, đề xuất boss Mimic, nhịp đòn đánh, API tích hợp và tiêu chí bàn giao.
+7. [Hình ảnh và tài nguyên quái](docs/README-TAI-NGUYEN-QUAI.md): sprite sẵn có, tạo hình, frame mapping, nguồn asset/âm thanh và cách ghi công.
 
 **Nếu nhóm chỉ họp được một buổi:** đọc định hướng và lộ trình, chốt một người tích hợp, rồi làm luồng `vào chơi → đánh quái → chết/chơi lại → thắng` trước.
 
