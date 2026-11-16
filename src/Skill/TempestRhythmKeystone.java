@@ -35,7 +35,7 @@ public class TempestRhythmKeystone extends KeyStone {
     protected void onActivate() {
         comboHits = 0;
         p.stats.stamina = Math.min(p.stats.basestamina, p.stats.stamina + 25);
-        p.gp.playSound(10);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_TEMPEST);
         p.generateSparkPartical(22, p.centerX, p.centerY, p.facingleft, 28, false, new Color(255, 235, 110));
     }
 

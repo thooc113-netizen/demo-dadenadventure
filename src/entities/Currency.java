@@ -74,9 +74,12 @@ public class Currency extends DropItem {
             } else if (this.currtype == currencytype.gold) {
                 sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/gold.png"));
             }
-            // else if (this.currtype == currencytype.gem) {
-            //     sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/gem.png"));
-            // }
+            else if (this.currtype == currencytype.gem) {
+                for (int i = 0; i < 6; i++) {
+                    coinidle[i] = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+                }
+                return coinidle;
+            }
 
             if (sheet != null) {
                 int cols = 6;

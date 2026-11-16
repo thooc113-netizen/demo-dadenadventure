@@ -30,6 +30,8 @@ public class PlayState extends GameState {
     public ArrayList<VFXDraw> vfxlist = new ArrayList<>();
     public ArrayList<VFXDraw> forevfx = new ArrayList<>();
     public int hitstopcounter;
+    public int hitstopFrames = 0;
+    public int hitstopCooldown = 0;
     public DamageCal dmgcal;
     public TileManager tmg = new TileManager(this.gp);
     public Playertest player = new Playertest(this.gp, 400, 1120, 200, 200);
@@ -65,7 +67,23 @@ public class PlayState extends GameState {
         currentmap.spawnMob();
     }
 
+    public void triggerHitstop(int frames, boolean isCrit) {
+        if (frames <= 0) return;
+        int minCooldownGate = isCrit ? 6 : 0;
+        if (hitstopCooldown <= minCooldownGate) {
+            this.hitstopFrames = Math.max(this.hitstopFrames, frames);
+            this.hitstopCooldown = 16;
+        }
+    }
+
     public void update() {
+        if (hitstopCooldown > 0) {
+            hitstopCooldown--;
+        }
+        if (hitstopFrames > 0) {
+            hitstopFrames--;
+            return;
+        }
         if (timestop) {
             player.update();
             for (int i = 0; i < particlelist.size(); i++) {
@@ -83,6 +101,7 @@ public class PlayState extends GameState {
 
         if (gp.keyHandler.inventory) {
             gp.keyHandler.inventory = false;
+            gp.playSound(SoundURL.INVENTORY_OPEN);
             smg.changeState(smg.inventoryState);
             return;
         }
@@ -107,7 +126,10 @@ public class PlayState extends GameState {
                         dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
                                 DamageCal.lastHitBlocked, gp));
                         enemy.takeDamage(totaldmg, player, true, true);
+                        if (DamageCal.lastHitCrit) gp.playSound(SoundURL.CRIT_HIT);
+                        if (DamageCal.lastHitBlocked) gp.playSound(SoundURL.SHIELD_BLOCK);
                         hitstopcounter = 0;
+                        triggerHitstop(DamageCal.lastHitCrit ? 3 : 2, DamageCal.lastHitCrit);
                     }
                 }
             }
@@ -120,6 +142,7 @@ public class PlayState extends GameState {
                         dmgtext.add(new DamageText(enemy.x, enemy.y - 100, totaldmg, DamageCal.lastHitCrit,
                                 DamageCal.lastHitBlocked, gp));
                         player.takeDamage(totaldmg, enemy, true, true);
+                        if (DamageCal.lastHitBlocked) gp.playSound(SoundURL.SHIELD_BLOCK);
                         hitstopcounter = 0;
                     }
                 }
@@ -141,6 +164,9 @@ public class PlayState extends GameState {
                         dmgtext.add(new DamageText(enemy.x, enemy.y - 100, dmg, DamageCal.lastHitCrit,
                                 DamageCal.lastHitBlocked, gp));
                         enemy.takeDamage(dmg, player, true, true);
+                        if (DamageCal.lastHitCrit) {
+                            triggerHitstop(2, true);
+                        }
                         p.onHit(enemy);
                         if (!p.active)
                             break;

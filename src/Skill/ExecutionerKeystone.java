@@ -22,7 +22,7 @@ public class ExecutionerKeystone extends KeyStone {
 
     @Override
     protected void onActivate() {
-        p.gp.playSound(20);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_EXECUTIONER);
         p.generateSparkPartical(24, p.centerX, p.centerY, p.facingleft, 32, false, new Color(255, 60, 90));
     }
 

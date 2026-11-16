@@ -45,6 +45,7 @@ public class StateManager {
 
         if (currentstate instanceof SpotifyState) {
             if (gp.keyHandler.esc) {
+                gp.playSound(entities.SoundURL.UI_CLOSE);
                 changeState(previousstate == null ? playstate : previousstate);
                 gp.keyHandler.esc = false;
             }

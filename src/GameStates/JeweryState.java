@@ -99,7 +99,7 @@ public class JeweryState extends GameState {
     private void handleMouseClick(int mx, int my) {
         if (tabSocketRect.contains(mx, my)) {
             state = JeweryTabState.SOCKET_GEM;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 

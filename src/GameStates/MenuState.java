@@ -165,39 +165,39 @@ public class MenuState extends GameState {
             String[] opts = settingsOptions();
             if (up) {
                 settingsSelected = (settingsSelected - 1 + opts.length) % opts.length;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
             }
             if (down) {
                 settingsSelected = (settingsSelected + 1) % opts.length;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
             }
             if (settingsSelected == 0) {
-                if (left)  { volume = Math.max(0, volume - 10); gp.playSound(18); }
-                if (right) { volume = Math.min(100, volume + 10); gp.playSound(18); }
+                if (left)  { volume = Math.max(0, volume - 10); gp.playSound(entities.SoundURL.UI_CLICK); }
+                if (right) { volume = Math.min(100, volume + 10); gp.playSound(entities.SoundURL.UI_CLICK); }
             } else if ((left || right) && (settingsSelected == 1 || settingsSelected == 2)) {
                 activateOption(settingsSelected);
             }
             if (confirm) activateOption(settingsSelected);
             if (back) {
                 inSettings = false;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
             }
             return;
         }
 
         if (up) {
             selected = (selected - 1 + mainOptions.length) % mainOptions.length;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
         }
         if (down) {
             selected = (selected + 1) % mainOptions.length;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
         }
         if (confirm) activateOption(selected);
     }
 
     private void activateOption(int index) {
-        gp.playSound(18);
+        gp.playSound(entities.SoundURL.UI_CLICK);
         if (inSettings) {
             switch (index) {
                 case 0 -> volume = (volume + 10) % 110;

@@ -60,6 +60,7 @@ public class Equipment extends Item {
     public double directExtraSkillRecovery;
     public double directExtraControlPower;
     public double directExtraHpRegen;
+    public double directExtraStaminaRegen;
     public double directExtraBlockSeverity;
     public double directExtraControlResist;
     public double directExtraExpGain;
@@ -79,6 +80,7 @@ public class Equipment extends Item {
     public double finalSkillRecoveryBonus;
     public double finalControlPowerBonus;
     public double finalHpRegenBonus;
+    public double finalStaminaRegenBonus;
     public double finalBlockRateBonus;
     public double finalBlockSeverityBonus;
     public double finalControlResistBonus;
@@ -158,17 +160,17 @@ public class Equipment extends Item {
         if (this.rarestatus == null || this.rarestatus.rare == null) return 1.0;
         return switch (this.rarestatus.rare) {
             case COMMON    -> 1.0;
-            case UNCOMMON  -> 1.5;
-            case RARE      -> 2.2;
-            case EPIC      -> 3.2;
-            case LEGENDARY -> 4.8;
-            case MYTHIC    -> 7.0;
+            case UNCOMMON  -> 1.3;
+            case RARE      -> 1.7;
+            case EPIC      -> 2.2;
+            case LEGENDARY -> 3.0;
+            case MYTHIC    -> 4.0;
         };
     }
 
     public int getUnlockSlotCoinCost(int slotIndex) {
         if (slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return 0;
-        int[] baseSlotCoins = { 200, 500, 1200, 2800, 6000 };
+        int[] baseSlotCoins = { 120, 300, 700, 1500, 3000 };
         return (int) Math.round(baseSlotCoins[slotIndex] * getRarityUnlockMultiplier());
     }
 
@@ -229,7 +231,7 @@ public class Equipment extends Item {
 
     public int getSocketCoinCost(Gem gem) {
         if (gem == null) return 0;
-        return (getRarityOrd(gem.rarestatus) + 1) * 50;
+        return (getRarityOrd(gem.rarestatus) + 1) * 35;
     }
 
     public int getUnsocketDustCost(Gem gem) {
@@ -239,24 +241,18 @@ public class Equipment extends Item {
 
     public int getUnsocketCoinCost(Gem gem) {
         if (gem == null) return 0;
-        return (getRarityOrd(gem.rarestatus) + 1) * 100;
+        return (getRarityOrd(gem.rarestatus) + 1) * 75;
     }
 
     public boolean canSocketGem(int slotIndex, Gem gem, Inventory inv) {
         if (gem == null || inv == null || slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return false;
-        if (!gemSlots[slotIndex].unlocked) return false;
+        if (!gemSlots[slotIndex].unlocked || gemSlots[slotIndex].gem != null) return false;
         return inv.coin >= getSocketCoinCost(gem)
                 && inv.getMaterialCount(MAT_MAGIC_DUST) >= getSocketDustCost(gem);
     }
 
     public boolean socketGem(int slotIndex, Gem gemFromBag, Inventory inv) {
         if (!canSocketGem(slotIndex, gemFromBag, inv)) return false;
-
-        if (gemSlots[slotIndex].gem != null) {
-            Gem oldGem = new Gem(gemSlots[slotIndex].gem);
-            oldGem.count = 1;
-            if (!inv.addItem(oldGem)) return false;
-        }
 
         inv.coin -= getSocketCoinCost(gemFromBag);
         inv.consumeMaterial(MAT_MAGIC_DUST, getSocketDustCost(gemFromBag));
@@ -306,13 +302,13 @@ public class Equipment extends Item {
     public int getInfuseCoinCost(Gem gem) {
         if (gem == null) return 0;
         int gemTier = getRarityOrd(gem.rarestatus) + 1;
-        return (int) Math.round(250 * gemTier * Math.pow(1.85, infuseCount));
+        return (int) Math.round(150 * gemTier * Math.pow(1.55, infuseCount));
     }
 
     public int getInfuseDustCost(Gem gem) {
         if (gem == null) return 0;
-        int baseDust = 2 + getRarityOrd(gem.rarestatus) * 2;
-        return (int) Math.ceil(baseDust * Math.pow(1.6, infuseCount));
+        int baseDust = 1 + getRarityOrd(gem.rarestatus);
+        return (int) Math.ceil(baseDust * Math.pow(1.45, infuseCount));
     }
 
     public int getInfuseCoreCost(Gem gem) {
@@ -369,6 +365,7 @@ public class Equipment extends Item {
             case SKILL_RECOVERY     -> this.directExtraSkillRecovery += amount;
             case CONTROL_POWER      -> this.directExtraControlPower += amount;
             case HEALTH_REGEN       -> this.directExtraHpRegen += amount;
+            case STAMINA_REGEN      -> this.directExtraStaminaRegen += amount;
             case BLOCK_SEVERITY     -> this.directExtraBlockSeverity += amount;
             case CONTROL_RESISTANCE -> this.directExtraControlResist += amount;
             case EXP_GAIN           -> this.directExtraExpGain += amount;
@@ -429,7 +426,7 @@ public class Equipment extends Item {
         int gemShield = 0, gemMana = 0, gemSoul = 0;
         double gemHaste = 0, gemMobility = 0, gemCritRate = 0, gemBlockRate = 0;
         double gemCritSev = 0, gemArmorPen = 0, gemSkillRec = 0, gemCtrlPow = 0;
-        double gemHpRegen = 0, gemBlockSev = 0, gemCtrlRes = 0, gemExp = 0;
+        double gemHpRegen = 0, gemStaminaRegen = 0, gemBlockSev = 0, gemCtrlRes = 0, gemExp = 0;
 
         if (this.gemSlots != null) {
             for (GemSlot slot : this.gemSlots) {
@@ -443,6 +440,7 @@ public class Equipment extends Item {
                         case MANA               -> gemMana += (int) Math.round(v);
                         case SOUL_ENERGY        -> gemSoul += (int) Math.round(v);
                         case HEALTH_REGEN       -> gemHpRegen += v;
+                        case STAMINA_REGEN      -> gemStaminaRegen += v;
                         case HASTE              -> gemHaste += v;
                         case MOBILITY           -> gemMobility += v;
                         case CRITICAL_RATE      -> gemCritRate += v;
@@ -477,6 +475,7 @@ public class Equipment extends Item {
         this.finalSkillRecoveryBonus = (this.directExtraSkillRecovery + gemSkillRec) * percentScale;
         this.finalControlPowerBonus  = (this.directExtraControlPower + gemCtrlPow) * percentScale;
         this.finalHpRegenBonus       = (this.directExtraHpRegen + gemHpRegen) * (1.0 + (safeLevel - 1) * 0.12) * rarityMult * (1.0 + upgradelevel * 0.08);
+        this.finalStaminaRegenBonus  = (this.directExtraStaminaRegen + gemStaminaRegen) * (1.0 + (safeLevel - 1) * 0.12) * rarityMult * (1.0 + upgradelevel * 0.08);
         this.finalBlockSeverityBonus = (this.directExtraBlockSeverity + gemBlockSev) * percentScale;
         this.finalControlResistBonus = (this.directExtraControlResist + gemCtrlRes) * percentScale;
         this.finalExpGainBonus       = (this.directExtraExpGain + gemExp) * percentScale;
@@ -500,6 +499,7 @@ public class Equipment extends Item {
                 this.finalSkillRecoveryBonus += mod.skillRecovery;
                 this.finalControlPowerBonus  += mod.controlPower;
                 this.finalHpRegenBonus       += mod.hpRegen;
+                this.finalStaminaRegenBonus  += mod.staminaRegen;
                 this.finalBlockRateBonus     += mod.blockRate;
                 this.finalBlockSeverityBonus += mod.blockSeverity;
                 this.finalControlResistBonus += mod.controlResist;
@@ -519,6 +519,7 @@ public class Equipment extends Item {
         this.finalControlResistBonus = Math.min(0.40, round3(this.finalControlResistBonus));
         this.finalExpGainBonus       = Math.min(0.50, round3(this.finalExpGainBonus));
         this.finalHpRegenBonus       = round3(this.finalHpRegenBonus);
+        this.finalStaminaRegenBonus  = round3(this.finalStaminaRegenBonus);
 
         double flatWeight = (this.finalatkBonus * 2.5)
                 + (this.finaldefBonus * 2.0)
@@ -526,7 +527,8 @@ public class Equipment extends Item {
                 + (this.finalEnergyShieldBonus * 0.8)
                 + (this.finalManaBonus * 0.4)
                 + (this.finalSoulEnergyBonus * 1.2)
-                + (this.finalHpRegenBonus * 3.0);
+                + (this.finalHpRegenBonus * 3.0)
+                + (this.finalStaminaRegenBonus * 2.5);
 
         double percentWeight = (this.finalHasteBonus * 100 * 3.0)
                 + (this.finalMobilityBonus * 100 * 2.5)
@@ -559,6 +561,7 @@ public class Equipment extends Item {
             this.finalSkillRecoveryBonus = 0.0;
             this.finalControlPowerBonus = 0.0;
             this.finalHpRegenBonus = 0.0;
+            this.finalStaminaRegenBonus = 0.0;
             this.finalBlockRateBonus = 0.0;
             this.finalBlockSeverityBonus = 0.0;
             this.finalControlResistBonus = 0.0;

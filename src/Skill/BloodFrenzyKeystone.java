@@ -31,7 +31,7 @@ public class BloodFrenzyKeystone extends KeyStone {
 
     @Override
     protected void onActivate() {
-        p.gp.playSound(20);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_BLOOD_FRENZY);
         VFXDraw trigger = new VFXDraw( +39 , -90 , p.centerX , p.centerY + 80 , imageloader.loadBloodFrenzy() , p  , p.gp );
         trigger.followentity = true;
          ((PlayState)p.gp.smg.currentstate).vfxlist.add(trigger);

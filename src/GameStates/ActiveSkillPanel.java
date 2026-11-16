@@ -61,14 +61,14 @@ public class ActiveSkillPanel {
         for (int i = 0; i < ids.size(); i++) {
             if (getSkillCardRect(i).contains(mx, my)) {
                 selectedSkillId = ids.get(i);
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
 
         if (upgradeBtnRect.contains(mx, my)) {
             boolean ok = player.smng.unlockOrUpgradeSkill(selectedSkillId);
-            gp.playSound(ok ? 25 : 16);
+            gp.playSound(ok ? entities.SoundURL.JEWELER_SOCKET : entities.SoundURL.UI_ERROR);
             return;
         }
 
@@ -77,9 +77,9 @@ public class ActiveSkillPanel {
                 ActiveSkill chosen = player.smng.skillDatabase.get(selectedSkillId);
                 if (chosen != null && chosen.isUnlocked) {
                     player.smng.equipToSlot(s, selectedSkillId);
-                    gp.playSound(18);
+                    gp.playSound(entities.SoundURL.UI_CLICK);
                 } else {
-                    gp.playSound(16);
+                    gp.playSound(entities.SoundURL.UI_ERROR);
                 }
                 return;
             }

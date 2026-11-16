@@ -20,7 +20,7 @@ public class SoulCritKeystone extends KeyStone {
 
     @Override
     protected void onActivate() {
-        p.gp.playSound(25);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_SOUL_CRIT);
         p.generateSparkPartical(20, p.centerX, p.centerY, p.facingleft, 30, false, Color.CYAN);
     }
 

@@ -345,7 +345,7 @@ public class PassiveSkillManager {
             target.unlocked = true;
 
             player.stats.updatePlayerStats(player);
-            player.gp.playSound(18);
+            player.gp.playSound(entities.SoundURL.NODE_UNLOCK);
             return true;
         }
         return false;

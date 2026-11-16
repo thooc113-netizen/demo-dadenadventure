@@ -23,7 +23,7 @@ public class AbyssalPactKeystone extends KeyStone {
         int shieldRestore = Math.max(10, (int) Math.round(p.stats.maxenergyshield * 0.25));
         p.stats.energyshield = Math.min(p.stats.maxenergyshield, p.stats.energyshield + shieldRestore);
         p.stats.soulEnergy = Math.min(p.stats.maxsoulEnergy, p.stats.soulEnergy + 20.0);
-        p.gp.playSound(27);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_ABYSSAL_PACT);
         p.generateSparkPartical(26, p.centerX, p.centerY, p.facingleft, 35, false, new Color(170, 50, 255));
     }
 

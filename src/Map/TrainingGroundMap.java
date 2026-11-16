@@ -39,6 +39,13 @@ public class TrainingGroundMap extends Map {
         playstate.vfxlist.add(flame);
         this.firefly = true;
         this.fireflytick = 20;
+        this.dropItemPool = new int[] {
+            1, 2, 3, 4, 5, 6,   // Common Starter Gear
+            9,                  // Uncommon Gale-Rune Longsword
+            41,                 // Common Active SkillBook
+            53, 54,             // Iron Scrap, Enhancement Stone
+            69, 74              // Common Jade & Amber Gems
+        };
         BlackSmith blacksmith = new BlackSmith(0 , 0 ,2119 , 1100+59 , playstate.player, gp );
         Jeweler thokimhoan = new Jeweler(0 , 0 ,2419 , 1100+59 , playstate.player, gp );
         playstate.vfxlist.add(blacksmith);
@@ -75,7 +82,7 @@ public class TrainingGroundMap extends Map {
         playstate.enemyList.add(new Dummy(gp, 2000, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2200, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2500, 800, 200, 200));
-        playstate.enemyList.add(new Bat(gp ,2000, 800, 200, 200, 20 ));
+        playstate.enemyList.add(new Rat(gp ,2000, 800, 200, 200, 1 ));
         //playstate.enemyList.add(new Rat(gp ,2000, 800, 200, 200, 20 ));
     }
 

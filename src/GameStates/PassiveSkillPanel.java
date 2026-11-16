@@ -88,7 +88,7 @@ public class PassiveSkillPanel {
         // 1. Unlock Button
         if (unlockBtnRect.contains(mx, my)) {
             if (!psm.unlockNode(selectedNodeId)) {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
             }
             return;
         }
@@ -117,7 +117,7 @@ public class PassiveSkillPanel {
                 psm.unlockNode(clickedId);
             } else {
                 selectedNodeId = clickedId;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
             }
         }
     }
@@ -138,9 +138,9 @@ public class PassiveSkillPanel {
         if (refunded > 0) {
             player.stats.passiveSkillPoints += refunded;
             player.stats.updatePlayerStats(player);
-            gp.playSound(25);
+            gp.playSound(entities.SoundURL.JEWELER_SOCKET);
         } else {
-            gp.playSound(16);
+            gp.playSound(entities.SoundURL.UI_ERROR);
         }
     }
 

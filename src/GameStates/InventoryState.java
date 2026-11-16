@@ -67,17 +67,17 @@ public class InventoryState extends GameState {
     private void handleMouseClick(int mx, int my) {
         if (tabEquipRect.contains(mx, my)) {
             state = InventoryTabState.EQUIPMENT;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (tabActiveRect.contains(mx, my)) {
             state = InventoryTabState.ACTIVE_SKILL;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (tabPassiveRect.contains(mx, my)) {
             state = InventoryTabState.PASSIVE_SKILL;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 

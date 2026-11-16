@@ -20,6 +20,7 @@ public class BlackSmith extends Npc {
 
     @Override
     public void triggerState() {
+        gp.playSound(entities.SoundURL.INVENTORY_OPEN);
         gp.smg.changeState(gp.smg.blacksmithstate);
         return;
     }

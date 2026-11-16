@@ -30,6 +30,8 @@ public class Map {
     public boolean firefly;
     public int currentfireflytick;
     public int fireflytick;
+    public int[] dropItemPool = new int[0];
+    public double dropQualityBonus = 1.0;
     protected PlayState playstate;
     protected gamepanel gp;
     double atmosphereTick;
@@ -47,6 +49,10 @@ public class Map {
     private static final Color MOON_COLOR = new Color(100, 100, 250);
     private static final Color PLAYER_LIGHT_COLOR = new Color(255, 50, 50);
     private static final Color BEAM_GROUND_TINT = new Color(185, 165, 255);
+    private static final Color COIN_LIGHT_COLOR = new Color(255, 210, 80);
+    private static final Color GEM_LIGHT_COLOR = new Color(100, 220, 255);
+    int coinRadius = Math.max(2, 42 / LIGHT_SCALE);
+    int gemRadius = Math.max(2, 52 / LIGHT_SCALE);
 
     // --- TỐI ƯU LIGHT BEAM: PRE-RENDER CACHE & BẢNG MÀU TĨNH (ZERO ALLOCATION) ---
     private static final int BEAM_ORIGIN_X = 160;
@@ -297,6 +303,18 @@ public class Map {
                 punchLightHole(g2, px, py, pRadius);
             }
         }
+        for (int i = playstate.enemyList.size() - 1; i >= 0; i--) {
+            entities.Entity en = playstate.enemyList.get(i);
+            if (!en.active || !(en instanceof entities.Currency))
+                continue;
+
+            int r = (en instanceof entities.Gem) ? gemRadius : coinRadius;
+            int cx = (en.centerX - gp.cameraX) / LIGHT_SCALE;
+            int cy = (en.centerY - gp.cameraY) / LIGHT_SCALE;
+            if (cx >= -r && cx <= lightMapW + r && cy >= -r && cy <= lightMapH + r) {
+                punchLightHole(g2, cx, cy, r);
+            }
+        }
         for (VFXDraw v : playstate.vfxlist) {
             int vRadius = v.lit && v.lightradius > 0 ? Math.max(1, v.lightradius / LIGHT_SCALE) : defaultPRadius;
             int px = ((int) v.drawx - gp.cameraX) / LIGHT_SCALE;
@@ -334,6 +352,19 @@ public class Map {
             if (px >= -p.lightradius && px <= lightMapW + p.lightradius && py >= -p.lightradius
                     && py <= lightMapH + p.lightradius) {
                 drawColorTint(g2, px + 1, py + 1, p.lightradius + (int) (Math.random() * 2), p.color);
+            }
+        }
+        for (int i = playstate.enemyList.size() - 1; i >= 0; i--) {
+            entities.Entity en = playstate.enemyList.get(i);
+            if (!en.active || !(en instanceof entities.Currency))
+                continue;
+
+            boolean isGem = (en instanceof entities.Gem);
+            int r = isGem ? gemRadius : coinRadius;
+            int cx = (en.centerX - gp.cameraX) / LIGHT_SCALE;
+            int cy = (en.centerY - gp.cameraY) / LIGHT_SCALE;
+            if (cx >= -r && cx <= lightMapW + r && cy >= -r && cy <= lightMapH + r) {
+                drawColorTint(g2, cx, cy, r, isGem ? GEM_LIGHT_COLOR : COIN_LIGHT_COLOR);
             }
         }
         for (VFXDraw v : playstate.vfxlist) {
@@ -474,7 +505,7 @@ public class Map {
             p.lit = true;
             p.exception = false;
             p.type = particletype.SPARK;
-            p.particlesize = 4;
+            p.particlesize = 6;
             p.thermalType = ThermalType.FIREFLY;
             playstate.particlelist.add(p);
             currentfireflytick = 0;

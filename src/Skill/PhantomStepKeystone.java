@@ -21,7 +21,7 @@ public class PhantomStepKeystone extends KeyStone {
     @Override
     protected void onActivate() {
         p.stats.stamina = Math.min(p.stats.basestamina, p.stats.stamina + 30);
-        p.gp.playSound(10);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_PHANTOM_STEP);
     }
 
     @Override

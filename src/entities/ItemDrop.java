@@ -50,7 +50,7 @@ public class ItemDrop extends DropItem {
     public void collectFuct(Playertest p) {
         if (this.collisionbox.intersects(p.collisionbox)) {
             if (p.inventory.addItem(itemData)) {
-                gp.playSound(18);
+                gp.playSound(SoundURL.ITEM_PICKUP);
                 remove();
             }
         }

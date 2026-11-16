@@ -99,26 +99,26 @@ public class EquipmentPanel {
     public void handleMouseClick(int mx, int my) {
         if (statsBtnRect.contains(mx, my)) {
             showStatsModal = !showStatsModal;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
         if (showStatsModal) {
             if (statsCloseRect.contains(mx, my) || !statsModalRect.contains(mx, my)) {
                 showStatsModal = false;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
             }
             return;
         }
 
         if (equipFilterRect.contains(mx, my)) {
             player.inventory.cycleFilter(Item.ItemType.EQUIP);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (consumableFilterRect.contains(mx, my)) {
             player.inventory.cycleFilter(Item.ItemType.CONSUMABLE);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
@@ -129,7 +129,7 @@ public class EquipmentPanel {
                 if (itemToRemove.type != Item.ItemType.MATERIAL) {
                     player.inventory.removeItem(itemToRemove);
                     selectedGridIndex = -1;
-                    gp.playSound(18);
+                    gp.playSound(entities.SoundURL.UI_CLICK);
                 }
             }
             return;
@@ -415,6 +415,7 @@ public class EquipmentPanel {
     }
 
     private void equipItem(Equipment eq) {
+        gp.playSound(entities.SoundURL.EQUIP_GEAR);
         player.inventory.removeItem(eq);
         Equipment oldEquipped = getEquippedByType(eq.equipType);
         if (oldEquipped != null) {
@@ -425,6 +426,7 @@ public class EquipmentPanel {
     }
 
     private void unequipItem(Equipment eq, EquipType type) {
+        gp.playSound(entities.SoundURL.EQUIP_GEAR);
         if (player.inventory.items.size() < player.inventory.maxCapacity) {
             player.inventory.addItem(eq);
             setEquippedByType(type, null);

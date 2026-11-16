@@ -88,17 +88,17 @@ public class BlackSmithState extends GameState {
     private void handleMouseClick(int mx, int my) {
         if (tabRepairRect.contains(mx, my)) {
             state = BlacksmithTabState.REPAIR_SALVAGE;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (tabUpgradeRect.contains(mx, my)) {
             state = BlacksmithTabState.UPGRADE;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (tabReforgeRect.contains(mx, my)) {
             state = BlacksmithTabState.REFORGE;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 

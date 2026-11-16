@@ -16,12 +16,12 @@ public class RepairSalvagePanel {
     // =========================================================================
     // 1. BẢNG CẤU HÌNH TÙY BIẾN (BALANCE & LAYOUT)
     // =========================================================================
-    public static double REPAIR_COIN_PER_DURABILITY = 0.5;
+    public static double REPAIR_COIN_PER_DURABILITY = 0.6;
     public static int DURABILITY_PER_IRON_SCRAP     = 40;
 
     public static int BASE_SCRAP_YIELD              = 2;
-    public static int SCRAP_PER_RARITY_TIER         = 3;
-    public static int SCRAP_REFUND_PER_PLUS         = 2;
+    public static int SCRAP_PER_RARITY_TIER         = 2;
+    public static int SCRAP_REFUND_PER_PLUS         = 1;
     public static int STONE_REFUND_DIVISOR          = 2;
 
     public static final double[] REPAIR_RATIOS      = { 0.25, 0.50, 0.75, 1.00 };
@@ -118,7 +118,7 @@ public class RepairSalvagePanel {
             if (r.contains(mx, my)) {
                 selectedEquip = equipped.get(i);
                 selectedFromEquipped = true;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -131,7 +131,7 @@ public class RepairSalvagePanel {
             if (r.contains(mx, my)) {
                 selectedEquip = bagEqs.get(i);
                 selectedFromEquipped = false;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -139,25 +139,25 @@ public class RepairSalvagePanel {
         for (int i = 0; i < 4; i++) {
             if (btnRepairSteps[i].contains(mx, my)) {
                 repairRatioIndex = i;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
 
         if (btnBulkTierMinus.contains(mx, my)) {
             maxBulkRarityIndex = Math.max(0, maxBulkRarityIndex - 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnBulkTierPlus.contains(mx, my)) {
             maxBulkRarityIndex = Math.min(rarity.values().length - 2, maxBulkRarityIndex + 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
         if (btnToggleProtectPlus.contains(mx, my)) {
             protectEnhancedInBulk = !protectEnhancedInBulk;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
@@ -179,9 +179,9 @@ public class RepairSalvagePanel {
                 int[] yield = getSalvageYield(selectedEquip);
                 salvageSingleEquipment(selectedEquip);
                 selectedEquip = null;
-                gp.playSound(16);
-                statusMessage = String.format("Smelted! +%d Scrap, +%d Stone, +%d Dust, +%d Core",
-                        yield[0], yield[1], yield[2], yield[3]);
+                gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
+                statusMessage = String.format("Smelted! +%d Coin, +%d Scrap, +%d Stone, +%d Dust, +%d Core",
+                        yield[4], yield[0], yield[1], yield[2], yield[3]);
                 statusColor = new Color(120, 235, 255);
             }
             return;
@@ -216,8 +216,9 @@ public class RepairSalvagePanel {
         int stoneGain = (tier >= 1 ? (1 + tier) : 0) + (plus / STONE_REFUND_DIVISOR);
         int dustGain  = (tier >= 2) ? (tier + (plus / 4)) : 0;
         int coreGain  = (tier >= 4 || plus >= 10) ? 1 : 0;
+        int coinGain  = 15 * (tier + 1) + (plus * 25);
 
-        return new int[]{ scrapGain, stoneGain, dustGain, coreGain };
+        return new int[]{ scrapGain, stoneGain, dustGain, coreGain, coinGain };
     }
 
     private boolean matchesBulkFilter(Equipment eq) {
@@ -248,7 +249,7 @@ public class RepairSalvagePanel {
         eq.Durability = Math.min(eq.MaxDurability, eq.Durability + pts);
         eq.calculateStats();
         player.stats.updatePlayerStats(player);
-        gp.playSound(16);
+        gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
         statusMessage = String.format("Repaired +%d Durability (%d/%d)!", pts, eq.Durability, eq.MaxDurability);
         statusColor = new Color(110, 255, 140);
     }
@@ -281,7 +282,7 @@ public class RepairSalvagePanel {
             eq.calculateStats();
         }
         player.stats.updatePlayerStats(player);
-        gp.playSound(16);
+        gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
         statusMessage = "Repaired all equipped items to 100% Durability!";
         statusColor = new Color(110, 255, 140);
     }
@@ -293,6 +294,7 @@ public class RepairSalvagePanel {
         if (yield[1] > 0) player.inventory.addItem(ItemRegistry.createItem(MAT_ENHANCE_STONE, yield[1]));
         if (yield[2] > 0) player.inventory.addItem(ItemRegistry.createItem(MAT_MAGIC_DUST, yield[2]));
         if (yield[3] > 0) player.inventory.addItem(ItemRegistry.createItem(MAT_SOUL_CORE, yield[3]));
+        if (yield[4] > 0) player.inventory.coin += yield[4];
     }
 
     private void bulkSalvageCustom() {
@@ -313,7 +315,7 @@ public class RepairSalvagePanel {
         }
 
         if (count > 0) {
-            gp.playSound(16);
+            gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
             statusMessage = String.format("Bulk Smelted %d items! (+%d Scrap, +%d Stone, +%d Dust)",
                     count, totalScrap, totalStone, totalDust);
             statusColor = new Color(110, 255, 140);

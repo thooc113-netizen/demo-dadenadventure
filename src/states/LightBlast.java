@@ -33,7 +33,7 @@ public class LightBlast extends State {
         if (e.facingleft) this.xOffset = -100; 
         else this.xOffset = 0;
         e.gp.shakehorizontally = true;
-        e.gp.playSound(19);
+        e.gp.playSound(SoundURL.SPELL_LIGHT_BLAST);
     }
 
     @Override

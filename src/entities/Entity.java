@@ -1,11 +1,14 @@
 package entities;
 
+import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.lang.foreign.PaddingLayout;
 import java.util.HashSet;
+import java.util.WeakHashMap;
 
 import GameStates.PlayState;
 import entities.Particle.particletype;
@@ -32,6 +35,8 @@ public abstract class Entity {
     public int knockbackVelocity = 0;
     public boolean knockedup = false;
     public int invinciblecounter;
+    public int hitFlashTimer = 0;
+    private static final WeakHashMap<BufferedImage, BufferedImage> whiteSilhouetteCache = new WeakHashMap<>();
     public double lightTick = Math.random()*20;
     public double lightspeed;
 
@@ -174,8 +179,13 @@ public abstract class Entity {
                 }
             }
         }
+        if (dmg > 0) this.hitFlashTimer = 6;
+        boolean shieldWasActive = this.stats.energyshield > 0;
         int afterdmg = dmg - this.stats.energyshield;
         if(afterdmg > 0){
+        if (shieldWasActive && gp != null) {
+            gp.playSound(SoundURL.SHIELD_BREAK);
+        }
         this.stats.energyshield = 0;
         this.stats.hp -= afterdmg;
         }
@@ -254,17 +264,19 @@ public abstract class Entity {
         int preX = this.x, preY = this.y;
         if (invinciblecounter > 0)
             invinciblecounter--;
+        if (hitFlashTimer > 0)
+            hitFlashTimer--;
         if (flip)
             finalfacing = !facingleft;
         else
             finalfacing = facingleft;
-        this.stats.staminarecoverspeed++;
-        if (this instanceof Playertest && this.stats.staminarecoverspeed == 10) {
-            this.stats.stamina++;
-            if (this.stats.stamina >= this.stats.basestamina) {
-                this.stats.stamina = this.stats.basestamina;
+        if (this instanceof Playertest && this.stats.stamina < this.stats.basestamina && this.stats.staminaRegen > 0) {
+            this.stats.staminaRegenAccum += this.stats.staminaRegen / 60.0;
+            if (this.stats.staminaRegenAccum >= 1.0) {
+                int gain = (int) this.stats.staminaRegenAccum;
+                this.stats.stamina = Math.min(this.stats.basestamina, this.stats.stamina + gain);
+                this.stats.staminaRegenAccum -= gain;
             }
-            this.stats.staminarecoverspeed = 0;
         }
         isFacingLeft();
         if (this.stats.flashcounter > 0)
@@ -422,16 +434,35 @@ public abstract class Entity {
         int drawX = (this.x - gp.cameraX) + (currentstate.xOffset * scale) + spriteOffsetX;
         int drawY = (this.y - gp.cameraY) - drawHeight + (currentstate.yOffset * scale) + spriteOffsetY;
 
+        BufferedImage renderImg = (hitFlashTimer > 0) ? getWhiteSilhouette(frameToDraw) : frameToDraw;
         if (finalfacing) {
-            g.drawImage(frameToDraw, drawX, drawY, drawWidth, drawHeight, null);
+            g.drawImage(renderImg, drawX, drawY, drawWidth, drawHeight, null);
         } else {
-            g.drawImage(frameToDraw, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
+            g.drawImage(renderImg, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
         }
 
         if (showcollisionbox)
             drawCollisionBox(g);
         if (showhitbox)
             drawHitBox(g);
+    }
+
+
+    private static BufferedImage getWhiteSilhouette(BufferedImage src) {
+        if (src == null) return null;
+        BufferedImage cached = whiteSilhouetteCache.get(src);
+        if (cached != null) return cached;
+
+        BufferedImage white = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = white.createGraphics();
+        g2.drawImage(src, 0, 0, null);
+        g2.setComposite(AlphaComposite.SrcIn);
+        g2.setColor(Color.WHITE);
+        g2.fillRect(0, 0, src.getWidth(), src.getHeight());
+        g2.dispose();
+
+        whiteSilhouetteCache.put(src, white);
+        return white;
     }
 
     public void drawCollisionBox(Graphics g) {

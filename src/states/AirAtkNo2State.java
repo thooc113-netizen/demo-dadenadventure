@@ -31,6 +31,7 @@ public class AirAtkNo2State extends AirBorneState {
         currentfacing = e.facingleft;
         if(e.facingleft) this.xOffset = -100;
         else this.xOffset = -25;
+        e.gp.playSound(SoundURL.SWORD_SLASH_5);
     }
 
     @Override

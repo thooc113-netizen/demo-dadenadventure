@@ -19,6 +19,7 @@ public class RollLandingState extends GroundedState {
     @Override
     public void enter() {
         currentframe = 0;
+        e.gp.playSound(SoundURL.JUMP_LAND);
         framecount = 0;
     }
 

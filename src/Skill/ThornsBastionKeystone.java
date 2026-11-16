@@ -24,7 +24,7 @@ public class ThornsBastionKeystone extends KeyStone {
     protected void onActivate() {
         int shieldHeal = Math.max(5, (int) Math.round(p.stats.maxenergyshield * 0.15));
         p.stats.energyshield = Math.min(p.stats.maxenergyshield, p.stats.energyshield + shieldHeal);
-        p.gp.playSound(16);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_THORNS);
         p.generateSparkPartical(24, p.centerX, p.centerY, p.facingleft, 30, false, new Color(255, 200, 90));
     }
 

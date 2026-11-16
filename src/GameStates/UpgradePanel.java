@@ -25,8 +25,8 @@ public class UpgradePanel {
     public static int EXTRA_RATE_PER_BONUS_STONE = 5;
     public static int MAX_BONUS_STONES = 5;
     public static int PITY_BONUS_PER_FAIL = 5;
-    public static int BASE_COIN_MULTIPLIER = 50;
-    public static int SYNC_COIN_PER_LEVEL = 120;
+    public static int BASE_COIN_MULTIPLIER = 25;
+    public static int SYNC_COIN_PER_LEVEL = 80;
     public static int LEVELS_PER_SOUL_CORE = 5;
 
     public static final int MAT_IRON_SCRAP     = 53;
@@ -111,7 +111,7 @@ public class UpgradePanel {
                 selectedEquip = allEqs.get(i);
                 bonusStones = 0;
                 targetSyncLevel = Math.max(selectedEquip.level, player.stats.level);
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -120,12 +120,12 @@ public class UpgradePanel {
 
         if (btnStoneMinus.contains(mx, my)) {
             bonusStones = Math.max(0, bonusStones - 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnStonePlus.contains(mx, my)) {
             bonusStones = Math.min(MAX_BONUS_STONES, bonusStones + 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
@@ -133,33 +133,33 @@ public class UpgradePanel {
         int maxTarget = Math.max(selectedEquip.level, player.stats.level);
         if (btnLvMinus5.contains(mx, my)) {
             targetSyncLevel = Math.max(minTarget, targetSyncLevel - 5);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnLvMinus1.contains(mx, my)) {
             targetSyncLevel = Math.max(minTarget, targetSyncLevel - 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnLvPlus1.contains(mx, my)) {
             targetSyncLevel = Math.min(maxTarget, targetSyncLevel + 1);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnLvPlus5.contains(mx, my)) {
             targetSyncLevel = Math.min(maxTarget, targetSyncLevel + 5);
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
         if (btnLvMax.contains(mx, my)) {
             targetSyncLevel = maxTarget;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
         if (btnToggleScroll.contains(mx, my)) {
             useProtectionScroll = !useProtectionScroll;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
@@ -182,7 +182,7 @@ public class UpgradePanel {
 
     private int getEnhanceCoinCost(Equipment eq) {
         int nextPlus = eq.upgradelevel + 1;
-        return nextPlus * BASE_COIN_MULTIPLIER * (eq.rarestatus.rare.ordinal() + 1);
+        return (nextPlus * nextPlus * 8 + nextPlus * BASE_COIN_MULTIPLIER) * (eq.rarestatus.rare.ordinal() + 1);
     }
 
     private int getTotalStoneCost(Equipment eq) {
@@ -232,7 +232,7 @@ public class UpgradePanel {
             pityBonusRate = 0;
             eq.calculateStats();
             player.stats.updatePlayerStats(player);
-            gp.playSound(25);
+            gp.playSound(entities.SoundURL.BLACKSMITH_FORGE);
             statusMessage = "SUCCESS! " + eq.name + " enhanced to +" + eq.upgradelevel + "!";
             statusColor = new Color(110, 255, 140);
         } else {
@@ -245,7 +245,7 @@ public class UpgradePanel {
             } else {
                 statusMessage = "FAILED! Gear safe (Pity Bonus +" + pityBonusRate + "%).";
             }
-            gp.playSound(16);
+            gp.playSound(entities.SoundURL.UI_ERROR);
             statusColor = new Color(255, 115, 95);
         }
     }
@@ -273,7 +273,7 @@ public class UpgradePanel {
         targetSyncLevel = Math.max(eq.level, player.stats.level);
         eq.calculateStats();
         player.stats.updatePlayerStats(player);
-        gp.playSound(25);
+        gp.playSound(entities.SoundURL.BLACKSMITH_FORGE);
         statusMessage = "LEVEL UP! " + eq.name + " upgraded to Level " + eq.level + "!";
         statusColor = new Color(120, 235, 255);
     }

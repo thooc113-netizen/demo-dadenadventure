@@ -101,7 +101,7 @@ public class GemSocketPanel {
                 selectedSlotIndex = 0;
                 statusMessage = "Selected " + selectedEquip.name + ". Choose a Gem Slot (#1-#5).";
                 statusColor = new Color(185, 225, 255);
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -115,7 +115,7 @@ public class GemSocketPanel {
                 selectedGem = gems.get(i);
                 statusMessage = "Gem Ready: " + selectedGem.name + " (" + selectedGem.getFormattedBonus() + ")";
                 statusColor = theme.getRarityColor(selectedGem.rarestatus.rare);
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -136,18 +136,18 @@ public class GemSocketPanel {
                     statusMessage = "Slot #" + (i + 1) + " is EMPTY. Pick a Gem & click SOCKET GEM.";
                     statusColor = new Color(185, 225, 255);
                 }
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
 
         if (btnUnlockSlot.contains(mx, my)) {
             if (selectedEquip.unlockGemSlot(selectedSlotIndex, player.inventory)) {
-                gp.playSound(25);
+                gp.playSound(entities.SoundURL.JEWELER_SOCKET);
                 statusMessage = "Unlocked Slot #" + (selectedSlotIndex + 1) + " on " + selectedEquip.name + "!";
                 statusColor = new Color(110, 255, 140);
             } else {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = "Cannot unlock Slot #" + (selectedSlotIndex + 1) + " (check previous slot / cost).";
                 statusColor = new Color(255, 95, 95);
             }
@@ -158,23 +158,29 @@ public class GemSocketPanel {
             if (selectedGem == null) {
                 statusMessage = "Select a Gem from your Gem Bag first!";
                 statusColor = new Color(255, 215, 100);
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 return;
             }
             if (!selectedEquip.gemSlots[selectedSlotIndex].unlocked) {
                 statusMessage = "Slot #" + (selectedSlotIndex + 1) + " must be unlocked first!";
                 statusColor = new Color(255, 95, 95);
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
+                return;
+            }
+            if (selectedEquip.gemSlots[selectedSlotIndex].gem != null) {
+                statusMessage = "Slot #" + (selectedSlotIndex + 1) + " is occupied! Unsocket the existing Gem first.";
+                statusColor = new Color(255, 215, 100);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 return;
             }
             if (selectedEquip.socketGem(selectedSlotIndex, selectedGem, player.inventory)) {
                 player.stats.updatePlayerStats(player);
                 if (selectedGem.count <= 0) selectedGem = null;
-                gp.playSound(25);
+                gp.playSound(entities.SoundURL.JEWELER_SOCKET);
                 statusMessage = "Socketed Gem into Slot #" + (selectedSlotIndex + 1) + "! Stats updated.";
                 statusColor = new Color(110, 255, 140);
             } else {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = String.format("Need %d Coin + %d Magic Dust to Socket!",
                         selectedEquip.getSocketCoinCost(selectedGem),
                         selectedEquip.getSocketDustCost(selectedGem));
@@ -186,7 +192,7 @@ public class GemSocketPanel {
         if (btnUnsocketGem.contains(mx, my)) {
             Gem existing = selectedEquip.gemSlots[selectedSlotIndex].gem;
             if (existing == null) {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = "Slot #" + (selectedSlotIndex + 1) + " has no Gem to remove.";
                 statusColor = new Color(255, 215, 100);
                 return;
@@ -195,11 +201,11 @@ public class GemSocketPanel {
             int uDust = selectedEquip.getUnsocketDustCost(existing);
             if (selectedEquip.unsocketGem(selectedSlotIndex, player.inventory)) {
                 player.stats.updatePlayerStats(player);
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 statusMessage = String.format("Unsocketed! (-%d Coin, -%d Magic Dust)", uCoin, uDust);
                 statusColor = new Color(130, 225, 255);
             } else {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = String.format("Need %d Coin + %d Dust (and bag space) to Unsocket!", uCoin, uDust);
                 statusColor = new Color(255, 95, 95);
             }
@@ -210,11 +216,11 @@ public class GemSocketPanel {
             if (selectedGem == null) {
                 statusMessage = "Select a Gem to infuse directly into Base Stats!";
                 statusColor = new Color(255, 215, 100);
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 return;
             }
             if (!selectedEquip.isGemRarityAllowedForInfuse(selectedGem)) {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = "Blocked! Gear can only infuse Gems <= " + selectedEquip.rarestatus.rare.name() + ".";
                 statusColor = new Color(255, 95, 95);
                 return;
@@ -223,11 +229,11 @@ public class GemSocketPanel {
             if (selectedEquip.infuseGem(selectedGem, player.inventory)) {
                 if (selectedGem.count <= 0) selectedGem = null;
                 player.stats.updatePlayerStats(player);
-                gp.playSound(25);
+                gp.playSound(entities.SoundURL.JEWELER_SOCKET);
                 statusMessage = String.format("Infused %s! (Total Infuses: %d)", bonusTxt, selectedEquip.infuseCount);
                 statusColor = new Color(220, 155, 255);
             } else {
-                gp.playSound(16);
+                gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = String.format("Need %d Coin, %d Dust, %d Core to Infuse!",
                         selectedEquip.getInfuseCoinCost(selectedGem),
                         selectedEquip.getInfuseDustCost(selectedGem),

@@ -58,7 +58,7 @@ public class SkillBook extends Consumable {
             p.stats.passiveSkillPoints += pointsToGive;
         }
 
-        p.gp.playSound(18);
+        p.gp.playSound(entities.SoundURL.BOOK_CONSUME);
         p.inventory.removeItem(this);
     }
 

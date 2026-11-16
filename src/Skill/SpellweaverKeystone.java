@@ -31,7 +31,7 @@ public class SpellweaverKeystone extends KeyStone {
     protected void onActivate() {
         p.stats.stamina = Math.min(p.stats.basestamina, p.stats.stamina + 20);
         p.stats.soulEnergy = Math.min(p.stats.maxsoulEnergy, p.stats.soulEnergy + 12.0);
-        p.gp.playSound(25);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_SPELLWEAVER);
         p.generateSparkPartical(22, p.centerX, p.centerY, p.facingleft, 30, false, new Color(195, 110, 255));
     }
 

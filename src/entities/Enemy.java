@@ -5,6 +5,14 @@ import states.DarkBlist;
 import main.gamepanel;
 
 public class Enemy extends Entity {
+    public enum EnemyTier {
+        NORMAL,
+        DEFECTIVE,
+        ELITE,
+        BOSS
+    }
+
+    public EnemyTier tier = EnemyTier.NORMAL;
     public int idlecounter;
     public final int patrolradius = 200;
     public final int tracingradius = 500;

@@ -40,6 +40,7 @@ public class StatModifier {
     // --- NHÓM CHỈ SỐ ĐẶC BIỆT & ĐỘC QUYỀN[cite: 1] ---
     public float mana; // Năng lượng / Thể lực (Stamina) hiện tại[cite: 1]
     public float maxMana; // Năng lượng / Thể lực tối đa[cite: 1]
+    public float staminaRegen; // Tốc độ hồi Thể lực
     public float mobility; // Tốc độ di chuyển[cite: 1]
     public float expGain; // Tỷ lệ nhận thêm điểm EXP[cite: 1]
     public float soulEnergy; // Ánh sáng sinh tồn hiện tại[cite: 1]
@@ -65,6 +66,7 @@ public class StatModifier {
 
     // --- NHÓM CHỈ SỐ ĐẶC BIỆT[cite: 1] ---
     MANA,                 // Năng lượng / Thể lực (Stamina)[cite: 1]
+    STAMINA_REGEN,        // Tốc độ hồi Thể lực
     MOBILITY,             // Tốc độ di chuyển[cite: 1]
     EXP_GAIN,             // Tỷ lệ nhận thêm điểm Kinh nghiệm[cite: 1]
     SOUL_ENERGY           // Ánh sáng sinh tồn (Chỉ số độc quyền)[cite: 1]
@@ -95,6 +97,7 @@ public class StatModifier {
             case CONTROL_RESISTANCE: this.baseRollValue = randRange(0.04f, 0.10f); break;
 
             case MANA:        this.baseRollValue = randRange(10f, 25f); break;
+            case STAMINA_REGEN: this.baseRollValue = randRange(1.0f, 3.5f); break;
             case MOBILITY:    this.baseRollValue = randRange(0.02f, 0.06f); break;
             case EXP_GAIN:    this.baseRollValue = randRange(0.03f, 0.10f); break;
             case SOUL_ENERGY: this.baseRollValue = randRange(5f, 15f); break;
@@ -163,6 +166,9 @@ public class StatModifier {
 
             case MANA:
                 this.maxMana = Math.round(this.baseRollValue * flatScale);
+                break;
+            case STAMINA_REGEN:
+                this.staminaRegen = round3(this.baseRollValue * flatScale);
                 break;
             case MOBILITY:
                 this.mobility = round3(this.baseRollValue * percentScale);

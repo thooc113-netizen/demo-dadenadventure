@@ -32,7 +32,7 @@ public class EmergencyShieldKeyStone extends KeyStone {
     protected void onActivate() {
         int bonusShield = (int) Math.round(p.stats.maxenergyshield * 0.35);
         p.stats.energyshield = Math.min(p.stats.maxenergyshield, p.stats.energyshield + bonusShield);
-        p.gp.playSound(25);
+        p.gp.playSound(entities.SoundURL.KEYSTONE_EMERG_SHIELD);
         VFXDraw trigger = new VFXDraw( +130-108+22 , -80-19 , p.centerX , p.centerY , imageloader.loadShieldTrigger() , p  , p.gp );
         trigger.followentity = true;
         trigger.vfxscale = 1.5;

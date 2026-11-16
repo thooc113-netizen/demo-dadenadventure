@@ -41,6 +41,7 @@ public class EntityStats {
     public double rawControlPower = 0.0;
 
     public double rawHpRegen = 0.0;
+    public double rawStaminaRegen = 6.0;
     public double rawBlockRate = 0.05;
     public double rawBlockSeverity = 0.40;
     public double rawControlResist = 0.0;
@@ -68,6 +69,8 @@ public class EntityStats {
 
     // Defensive Stats
     public double hpRegen = 0.0;
+    public double staminaRegen = 6.0;
+    public double staminaRegenAccum = 0.0;
     public double blockRate = 0.05;
     public double blockSeverity = 0.40;
     public double controlResist = 0.0;
@@ -113,6 +116,7 @@ public class EntityStats {
         this.controlPower = this.rawControlPower;
 
         this.hpRegen = this.rawHpRegen;
+        this.staminaRegen = this.rawStaminaRegen;
         this.blockRate = this.rawBlockRate;
         this.blockSeverity = this.rawBlockSeverity;
         this.controlResist = this.rawControlResist;
@@ -144,6 +148,7 @@ public class EntityStats {
                     this.maxenergyshield += eq.finalEnergyShieldBonus;
                     this.basestamina += eq.finalManaBonus;
                     this.hpRegen += eq.finalHpRegenBonus;
+                    this.staminaRegen += eq.finalStaminaRegenBonus;
 
                     // Chỉ số phần trăm (Percentage bonuses)
                     this.haste += eq.finalHasteBonus;
@@ -165,13 +170,25 @@ public class EntityStats {
             }
         }
 
-        // Bước 4: Khóa trần (Hard Cap) các chỉ số phần trăm để tránh phá game
+        // Bước 4: Hồi máu mặc định 1% Max HP/giây (giống Darkrise) & Lợi suất giảm dần (Diminishing Returns)
+        this.hpRegen = Math.max(0.0, this.hpRegen) + (this.basemaxhp * 0.01);
+
+        double bonusCrit = Math.max(0.0, this.critRate - 0.05);
+        this.critRate = 0.05 + 0.80 * (bonusCrit / (bonusCrit + 0.55));
+
+        double bonusBlockRate = Math.max(0.0, this.blockRate - 0.05);
+        this.blockRate = 0.05 + 0.60 * (bonusBlockRate / (bonusBlockRate + 0.45));
+
+        double bonusBlockSev = Math.max(0.0, this.blockSeverity - 0.40);
+        this.blockSeverity = 0.40 + 0.25 * (bonusBlockSev / (bonusBlockSev + 0.35));
+
+        double rawPen = Math.max(0.0, this.armorPenPercent);
+        this.armorPenPercent = 0.75 * (rawPen / (rawPen + 0.45));
+
+        double rawCd = Math.max(0.0, this.skillRecovery);
+        this.skillRecovery = 0.60 * (rawCd / (rawCd + 0.45));
+
         this.haste = Math.min(2.50, this.haste);
-        this.critRate = Math.min(1.00, this.critRate);
-        this.blockRate = Math.min(0.75, this.blockRate);
-        this.blockSeverity = Math.min(0.85, this.blockSeverity);
-        this.armorPenPercent = Math.min(0.70, this.armorPenPercent);
-        this.skillRecovery = Math.min(0.60, this.skillRecovery);
         this.controlResist = Math.min(0.75, this.controlResist);
         this.mobility = Math.min(2.00, this.mobility);
 

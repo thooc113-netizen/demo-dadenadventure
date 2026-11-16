@@ -218,6 +218,7 @@ public class ItemTooltip {
         if (mod.maxMana > 0)         return "Stamina: +" + Math.round(mod.maxMana);
         if (mod.maxSoulEnergy > 0)   return "Soul: +" + Math.round(mod.maxSoulEnergy);
         if (mod.hpRegen > 0)         return String.format("Sub HP Regen: +%.1f/s", mod.hpRegen);
+        if (mod.staminaRegen > 0)    return String.format("Stamina Regen: +%.1f/s", mod.staminaRegen);
         if (mod.haste > 0)           return String.format("Haste: +%.1f%%", mod.haste * 100);
         if (mod.armorPen > 0)        return String.format("Armor Pen: +%.1f%%", mod.armorPen * 100);
         if (mod.critRate > 0)        return String.format("Crit Rate: +%.1f%%", mod.critRate * 100);

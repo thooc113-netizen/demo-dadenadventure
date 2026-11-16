@@ -72,6 +72,9 @@ public abstract class KeyStone extends PassiveNode {
             if (this.activetime == 0) {
                 this.active = false;
                 onDeactivate();
+                if (p != null && p.gp != null) {
+                    p.gp.playSound(entities.SoundURL.KEYSTONE_EXPIRE);
+                }
                 p.stats.updatePlayerStats(p);
             }
         } else {

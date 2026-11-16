@@ -23,6 +23,7 @@ public class DeadState extends GroundedState {
 
     @Override
     public void enter() {
+        if (this.e instanceof Playertest) e.gp.playSound(SoundURL.PLAYER_DEATH);
         currentframe = 0;
         framecount = 0;
     }
@@ -37,7 +38,9 @@ public class DeadState extends GroundedState {
                 e.active = false;
                 if (!(this.e instanceof Playertest) && e.gp.smg.currentstate instanceof PlayState) {
                     PlayState ps = (PlayState) e.gp.smg.currentstate;
-                    DropItemGenerate.dropLoot(e.stats.level, e.centerX, e.centerY, ps);
+                    e.gp.playSound(SoundURL.ENEMY_DEATH);
+                    Enemy.EnemyTier tier = (e instanceof Enemy en) ? en.tier : Enemy.EnemyTier.NORMAL;
+                    DropItemGenerate.dropLoot(e.stats.level, tier, e.centerX, e.centerY, ps);
                     if (ps.player != null && ps.player.soul != null) {
                         ps.player.soul.spawnSoulFragments(e.centerX, e.centerY, e.stats.level, ps);
                     }

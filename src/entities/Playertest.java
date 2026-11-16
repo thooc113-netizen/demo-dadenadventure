@@ -3,6 +3,8 @@ package entities;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RadialGradientPaint;
@@ -49,6 +51,16 @@ public class Playertest extends Entity {
     private static BufferedImage keystoneFrameImg;
     private static final java.awt.Font KEYSTONE_TIMER_FONT = Fonts.font1;
 
+    private static BufferedImage[] hudCoinIdleFrames;
+    private static BufferedImage[] hudGemIdleFrames;
+    private static final Font HUD_CURRENCY_FONT = (Fonts.font1 != null)
+            ? Fonts.font1.deriveFont(Font.BOLD, 18f)
+            : new Font("Arial", Font.BOLD, 18);
+    private static final Color HUD_COIN_COLOR = new Color(255, 225, 95);
+    private static final Color HUD_GEM_COLOR  = new Color(115, 215, 255);
+    private int hudCurrencyTick = 0;
+    private int hudCurrencyFrame = 0;
+
     private static void initKeystoneFrame() {
         if (keystoneFrameImg != null)
             return;
@@ -57,6 +69,33 @@ public class Playertest extends Entity {
             if (is != null)
                 keystoneFrameImg = javax.imageio.ImageIO.read(is);
         } catch (Exception ignored) {
+        }
+    }
+
+    private static BufferedImage[] loadIdleStrip6(String path) {
+        BufferedImage[] frames = new BufferedImage[6];
+        try (java.io.InputStream is = Playertest.class.getResourceAsStream(path)) {
+            if (is != null) {
+                BufferedImage sheet = javax.imageio.ImageIO.read(is);
+                if (sheet != null) {
+                    int fw = sheet.getWidth() / 6;
+                    int fh = sheet.getHeight();
+                    for (int i = 0; i < 6; i++) {
+                        frames[i] = sheet.getSubimage(i * fw, 0, fw, fh);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return frames;
+    }
+
+    private static void initCurrencyIdleFrames() {
+        if (hudCoinIdleFrames == null) {
+            hudCoinIdleFrames = loadIdleStrip6("/ItemAndResources/gold.png");
+        }
+        if (hudGemIdleFrames == null) {
+            hudGemIdleFrames = loadIdleStrip6("/ItemAndResources/gem_small.png");
         }
     }
 
@@ -90,6 +129,7 @@ public class Playertest extends Entity {
         this.maxexpandradius = 1500;
         this.expandradius = 1;
         initKeystoneFrame();
+        initCurrencyIdleFrames();
         BufferedImage[] playerIdleFrames = imageLoader.loadPlayerIdle();
         BufferedImage[] playerWalkFrames = imageLoader.loadPlayerWalk();
         BufferedImage[] idletowalkFrames = imageLoader.loadPlayerIdleToWalk();
@@ -196,16 +236,16 @@ public class Playertest extends Entity {
         inventory.addItem(ItemRegistry.createItem(63, 1)); // 1x Heart of the Crimson Abyss (Mythic, ATK)
         inventory.coin += 10000;
         stats.updatePlayerStats(this);
-        this.stats.haste = 2;
     }
 
     public void ableToMove() {
         int targetX = this.x;
+        int effectiveSpeed = Math.max(1, (int) Math.round(speed * this.stats.mobility));
         if (gp.keyHandler.moveleft == true && gp.keyHandler.moveright == false) {
-            targetX -= speed;
+            targetX -= effectiveSpeed;
         }
         if (gp.keyHandler.moveleft == false && gp.keyHandler.moveright == true) {
-            targetX += speed;
+            targetX += effectiveSpeed;
         }
         this.x = checkHorizontalPrediction(targetX);
     }
@@ -301,6 +341,11 @@ public class Playertest extends Entity {
     public void update() {
         super.update();
         updateActiveKeystones();
+        hudCurrencyTick++;
+        if (hudCurrencyTick >= 6) {
+            hudCurrencyTick = 0;
+            hudCurrencyFrame = (hudCurrencyFrame + 1) % 6;
+        }
         if (gp.smg.currentstate instanceof PlayState ps && ps.timestop) {
             expandage++;
             if (expandage <= expandphase) {
@@ -357,6 +402,7 @@ public class Playertest extends Entity {
     public void draw(Graphics g) {
         Graphics2D g2d = (Graphics2D) g;
         drawActiveKeystones(g2d);
+        drawCurrencyHUD(g2d);
         int screenX = centerX - gp.cameraX;
         int screenY = centerY - gp.cameraY;
 
@@ -403,6 +449,59 @@ public class Playertest extends Entity {
 
     public boolean wantToUseNo3Skill() {
         return gp.keyHandler.Skillno3;
+    }
+
+    public void drawCurrencyHUD(Graphics2D g2d) {
+        if (inventory == null || gp == null)
+            return;
+
+        Composite oldComp = g2d.getComposite();
+        Font oldFont = g2d.getFont();
+        g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
+        g2d.setFont(HUD_CURRENCY_FONT);
+
+        String coinStr = String.valueOf(inventory.coin);
+        String gemStr  = String.valueOf(inventory.gem);
+
+        FontMetrics fm = g2d.getFontMetrics();
+        int iconSz = 24;
+        int textGap = 8;
+        int itemGap = 24;
+
+        int gemW  = iconSz + textGap + fm.stringWidth(gemStr);
+        int coinW = iconSz + textGap + fm.stringWidth(coinStr);
+
+        int gemX  = gp.width - 22 - gemW;
+        int coinX = gemX - itemGap - coinW;
+        int iconY = 16;
+        int textY = iconY + (iconSz + fm.getAscent() - fm.getDescent()) / 2;
+
+        BufferedImage coinImg = (hudCoinIdleFrames != null) ? hudCoinIdleFrames[hudCurrencyFrame] : null;
+        BufferedImage gemImg  = (hudGemIdleFrames != null)  ? hudGemIdleFrames[hudCurrencyFrame]  : null;
+
+        if (coinImg != null) {
+            g2d.drawImage(coinImg, coinX, iconY, iconSz, iconSz, null);
+        }
+        drawHudOutlinedText(g2d, coinStr, coinX + iconSz + textGap, textY, HUD_COIN_COLOR);
+
+        if (gemImg != null) {
+            g2d.drawImage(gemImg, gemX, iconY, iconSz, iconSz, null);
+        }
+        drawHudOutlinedText(g2d, gemStr, gemX + iconSz + textGap, textY, HUD_GEM_COLOR);
+
+        g2d.setComposite(oldComp);
+        g2d.setFont(oldFont);
+    }
+
+    private void drawHudOutlinedText(Graphics2D g2d, String text, int x, int y, Color color) {
+        g2d.setColor(Color.BLACK);
+        g2d.drawString(text, x - 1, y);
+        g2d.drawString(text, x + 1, y);
+        g2d.drawString(text, x, y - 1);
+        g2d.drawString(text, x, y + 1);
+        g2d.drawString(text, x + 2, y + 2);
+        g2d.setColor(color);
+        g2d.drawString(text, x, y);
     }
 
     public void drawActiveKeystones(Graphics2D g2d) {

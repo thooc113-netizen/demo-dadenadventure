@@ -59,6 +59,8 @@ public class SoulRelease extends State {
         if (currentframe == 22 ) {
             slowness = 3;
             //if(framecount == 9){
+            if(framecount == 0)
+            e.gp.playSound(SoundURL.TIME_STOP);
             VFXDraw chronus = new VFXDraw((int)(125/1.7)+180 , (int)(-145/1.7)-180 , e.centerX , e.centerY , imageloader.loadChronusCycle() , e, e.gp );
             chronus.vfxscale = 1;
             chronus.speed = 2;

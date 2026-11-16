@@ -13,12 +13,10 @@ import main.gamepanel;
 
 public class HealthBar {
     private static BufferedImage[] uiaui;
-    private static BufferedImage[] energyShieldBar;
     private static Font fontSoul14Bold;
     private static Font fontBarValue;
 
     double shieldpercentage;
-    int shieldBarFrame = 0;
     Entity e;
     gamepanel gp;
     double healthpercentage;
@@ -29,8 +27,7 @@ public class HealthBar {
 
     public static void preloadResources() {
         if (uiaui != null) return;
-        uiaui = new BufferedImage[8];
-        energyShieldBar = new BufferedImage[11];
+        uiaui = new BufferedImage[9];
 
         try (InputStream is3 = HealthBar.class.getResourceAsStream("/font/AncientModernTales-a7Po.ttf")) {
             if (is3 != null) {
@@ -72,12 +69,14 @@ public class HealthBar {
                 uiaui[5] = copySubImage(sheet, 26, 6, 62, 10);
                 uiaui[6] = copySubImage(sheet, 26, 16, 62, 10);
             }
-            try (InputStream s5 = HealthBar.class.getResourceAsStream("/statusbar/BarBlue.png")) {
-                BufferedImage sheet = ImageIO.read(s5);
-                int fw = sheet.getWidth() / 4;
-                int fh = sheet.getHeight() / 16;
-                for (int i = 0; i < 11; i++) {
-                    energyShieldBar[i] = copySubImage(sheet, 0, i * fh, fw, fh);
+            try (InputStream s5 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Empty.png")) {
+                if (s5 != null) {
+                    uiaui[7] = ImageIO.read(s5);
+                }
+            }
+            try (InputStream s6 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Full.png")) {
+                if (s6 != null) {
+                    uiaui[8] = ImageIO.read(s6);
                 }
             }
         } catch (Exception e) {
@@ -108,7 +107,6 @@ public class HealthBar {
 
         if (e.stats.maxenergyshield > 0) {
             shieldpercentage = Math.max(0.0, Math.min(1.0, (double) e.stats.energyshield / e.stats.maxenergyshield));
-            shieldBarFrame = Math.max(0, Math.min(10, 10 - (int) (shieldpercentage * 10)));
         }
 
         if (e instanceof Playertest) {
@@ -132,7 +130,7 @@ public class HealthBar {
             drawStylizedText(g2d, soulText, 274, 24, Color.CYAN, 4);
 
             String lvText = "Lv." + e.stats.level;
-            drawStylizedText(g2d, lvText, 14, 98, new Color(255, 225, 110), 4);
+            drawStylizedText(g2d, lvText, 14, 105, new Color(255, 225, 110), 4);
 
             g.drawImage(uiaui[statusbarframe], 0, 0, uiaui[statusbarframe].getWidth() * 3, uiaui[statusbarframe].getHeight() * 3, null);
             g.drawImage(uiaui[4], 78, 18, uiaui[4].getWidth() * 3, uiaui[4].getHeight() * 3, null);
@@ -147,13 +145,19 @@ public class HealthBar {
                 g.drawImage(uiaui[6], 78, 48, 78 + stamW * 3, 48 + 30, 0, 0, stamW, 10, null);
             }
 
-            if (e.stats.maxenergyshield > 0 && energyShieldBar != null) {
-                BufferedImage shieldImg = energyShieldBar[shieldBarFrame];
-                g.drawImage(shieldImg, 78, 81, shieldImg.getWidth() * 2, shieldImg.getHeight() * 2, null);
+            if (e.stats.maxenergyshield > 0 && uiaui[7] != null && uiaui[8] != null) {
+                int esY = 86;
+                g.drawImage(uiaui[7], 78, esY, 78 + 62 * 3, esY + 30, 0, 0, 62, 10, null);
+                int shieldW = (int) (62 * shieldpercentage);
+                if (shieldW > 0) {
+                    g.drawImage(uiaui[8], 78, esY, 78 + shieldW * 3, esY + 30, 0, 0, shieldW, 10, null);
+                }
 
                 g2d.setFont(fontBarValue);
-                String shieldText = e.stats.energyshield + "/" + e.stats.maxenergyshield;
-                drawStylizedText(g2d, shieldText, 78 + shieldImg.getWidth() * 2 + 8, 97, new Color(130, 225, 255), 2);
+                FontMetrics fmShield = g2d.getFontMetrics();
+                String shieldText = e.stats.energyshield + " / " + e.stats.maxenergyshield;
+                int shieldTx = 78 + (62 * 3 - fmShield.stringWidth(shieldText)) / 2;
+                drawStylizedText(g2d, shieldText, shieldTx, esY + 19, new Color(235, 200, 255), 2);
             }
 
             int expBarX = 78;

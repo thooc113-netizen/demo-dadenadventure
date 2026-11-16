@@ -52,7 +52,7 @@ public class DarkBlist extends State {
             darkblister.life = 100;
             if (e.gp.smg.currentstate instanceof PlayState) {
                 ((PlayState) (e.gp.smg.currentstate)).projectiles.add(darkblister);
-                e.gp.playSound(19);
+                e.gp.playSound(SoundURL.SPELL_DARK_BLIST);
             }
         }
         }

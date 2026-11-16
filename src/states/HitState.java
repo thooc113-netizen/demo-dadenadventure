@@ -20,6 +20,9 @@ public class HitState extends GroundedState {
     public void enter() {
         currentframe = 0;
         framecount = 0;
+        if (e instanceof Playertest && e.gp != null) {
+            e.gp.playSound(SoundURL.PLAYER_HURT);
+        }
     }
 
     @Override

@@ -34,6 +34,7 @@ public class Gem extends Material {
             case MANA              -> new double[]{ 6, 10, 16, 24, 35, 50 }[idx];
             case SOUL_ENERGY       -> new double[]{ 4, 8, 12, 18, 26, 38 }[idx];
             case HEALTH_REGEN      -> new double[]{ 0.5, 1.0, 1.8, 2.8, 4.2, 6.0 }[idx];
+            case STAMINA_REGEN     -> new double[]{ 0.5, 1.0, 1.8, 2.8, 4.2, 6.0 }[idx];
 
             case CRITICAL_RATE     -> new double[]{ 0.008, 0.014, 0.022, 0.032, 0.045, 0.060 }[idx];
             case CRITICAL_SEVERITY -> new double[]{ 0.025, 0.045, 0.070, 0.100, 0.140, 0.190 }[idx];
@@ -52,7 +53,7 @@ public class Gem extends Material {
     public boolean isPercentStat() {
         if (statType == null) return false;
         return switch (statType) {
-            case DAMAGE, DEFENSE, HEALTH, ENERGY_SHIELD, MANA, SOUL_ENERGY, HEALTH_REGEN -> false;
+            case DAMAGE, DEFENSE, HEALTH, ENERGY_SHIELD, MANA, SOUL_ENERGY, HEALTH_REGEN, STAMINA_REGEN -> false;
             default -> true;
         };
     }
@@ -61,6 +62,9 @@ public class Gem extends Material {
         if (statType == null) return "";
         if (statType == StatType.HEALTH_REGEN) {
             return String.format("+%.1f HP Regen/s", bonusValue);
+        }
+        if (statType == StatType.STAMINA_REGEN) {
+            return String.format("+%.1f Stamina Regen/s", bonusValue);
         }
         if (isPercentStat()) {
             return String.format("+%.1f%% %s", bonusValue * 100.0, formatStatName(statType));
@@ -82,6 +86,7 @@ public class Gem extends Material {
             case MANA -> "Max Stamina";
             case SOUL_ENERGY -> "Soul Energy";
             case HEALTH_REGEN -> "HP Regen";
+            case STAMINA_REGEN -> "Stamina Regen";
             case CRITICAL_RATE -> "Crit Rate";
             case CRITICAL_SEVERITY -> "Crit DMG";
             case HASTE -> "Haste";

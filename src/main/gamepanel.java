@@ -32,7 +32,7 @@ public class gamepanel extends JPanel implements Runnable {
     public boolean shakehorizontally;
     public boolean shakevertically;
     public SoundURL soundsource = new SoundURL();
-    public Clip[] clipCache = new Clip[30];
+    public Clip[] clipCache = new Clip[64];
 
     public gamepanel() {
         preloadSounds();
@@ -94,8 +94,11 @@ public class gamepanel extends JPanel implements Runnable {
                     clip.open(ais);
                     clipCache[i] = clip;
                 } catch (Exception e) {
+                    System.err.println("[SFX] Loi load slot " + i + ": " + soundsource.soundURL[i]);
                     e.printStackTrace();
                 }
+            } else if (i <= 61 && i != 44) {
+                System.err.println("[SFX] Khong tim thay file .wav cho slot " + i + " (hay Clean/Rebuild Java Workspace trong VS Code)");
             }
         }
     }
@@ -107,6 +110,7 @@ public class gamepanel extends JPanel implements Runnable {
     if (clip.isRunning()) {
         clip.stop();
     }
+    clip.flush();
     clip.setFramePosition(0);
     clip.start();
 }

@@ -13,10 +13,10 @@ import main.gamepanel;
 
 public class ReforgePanel {
 
-    public static int BASE_DUST_COST              = 2;
-    public static int DUST_PER_RARITY_TIER        = 2;
+    public static int BASE_DUST_COST              = 1;
+    public static int DUST_PER_RARITY_TIER        = 1;
     public static int FOCUSED_POOL_EXTRA_DUST     = 2;
-    public static int BASE_COIN_MULTIPLIER        = 100;
+    public static int BASE_COIN_MULTIPLIER        = 60;
     public static int CRYSTALS_PER_LOCKED_LINE    = 1;
 
     public static final int MAT_MAGIC_DUST        = 55;
@@ -37,7 +37,7 @@ public class ReforgePanel {
     };
 
     public static final StatType[] UTILITY_POOL = {
-        StatType.MANA, StatType.MOBILITY, StatType.EXP_GAIN, StatType.SOUL_ENERGY
+        StatType.MANA, StatType.STAMINA_REGEN, StatType.MOBILITY, StatType.EXP_GAIN, StatType.SOUL_ENERGY
     };
 
     private static final int LEFT_BOX_X = 85,   LEFT_BOX_Y = 96,  LEFT_BOX_W = 620, LEFT_BOX_H = 544;
@@ -106,7 +106,7 @@ public class ReforgePanel {
             if (r.contains(mx, my)) {
                 selectedEquip = allEqs.get(i);
                 for (int k = 0; k < 5; k++) lockedSubstats[k] = false;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -115,7 +115,7 @@ public class ReforgePanel {
 
         if (btnUnlockAll.contains(mx, my)) {
             for (int k = 0; k < 5; k++) lockedSubstats[k] = false;
-            gp.playSound(18);
+            gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
@@ -125,7 +125,7 @@ public class ReforgePanel {
                 Rectangle rowRect = new Rectangle(rx, 192 + i * 37, 415, 33);
                 if (rowRect.contains(mx, my)) {
                     lockedSubstats[i] = !lockedSubstats[i];
-                    gp.playSound(18);
+                    gp.playSound(entities.SoundURL.UI_CLICK);
                     return;
                 }
             }
@@ -134,7 +134,7 @@ public class ReforgePanel {
         for (int i = 0; i < 4; i++) {
             if (btnPoolFilters[i].contains(mx, my)) {
                 selectedPoolIndex = i;
-                gp.playSound(18);
+                gp.playSound(entities.SoundURL.UI_CLICK);
                 return;
             }
         }
@@ -227,7 +227,7 @@ public class ReforgePanel {
 
         eq.calculateStats();
         player.stats.updatePlayerStats(player);
-        gp.playSound(25);
+        gp.playSound(entities.SoundURL.BLACKSMITH_FORGE);
 
         int diffGs = eq.gearScore - oldGs;
         String sign = diffGs >= 0 ? "+" : "";
@@ -255,6 +255,7 @@ public class ReforgePanel {
             case BLOCK_SEVERITY ->    { min = 0.05f; max = 0.12f; }
             case CONTROL_RESISTANCE ->{ min = 0.04f; max = 0.10f; }
             case MANA ->              { min = 10f;   max = 25f; }
+            case STAMINA_REGEN ->     { min = 1.0f;  max = 3.5f; }
             case MOBILITY ->          { min = 0.02f; max = 0.06f; }
             case EXP_GAIN ->          { min = 0.03f; max = 0.10f; }
             case SOUL_ENERGY ->       { min = 5f;    max = 15f; }
@@ -285,6 +286,7 @@ public class ReforgePanel {
             case HEALTH -> "+" + (int) mod.maxHp + " Max Health";
             case ENERGY_SHIELD -> "+" + (int) mod.maxEnergyShield + " Energy Shield";
             case MANA -> "+" + (int) mod.maxMana + " Max Stamina";
+            case STAMINA_REGEN -> String.format("+%.1f Stamina Regen/s", mod.staminaRegen);
             case SOUL_ENERGY -> "+" + (int) mod.maxSoulEnergy + " Max Soul Energy";
             case HEALTH_REGEN -> String.format("+%.1f HP Regen/s", mod.hpRegen);
             case HASTE -> String.format("+%.1f%% Attack Haste", mod.haste * 100);
