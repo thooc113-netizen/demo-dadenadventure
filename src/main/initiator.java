@@ -1,6 +1,4 @@
 package main;
-import entities.*;
-import states.*;
 import javax.swing.JFrame;
 
 public class initiator {

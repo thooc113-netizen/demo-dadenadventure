@@ -9,6 +9,13 @@
             "name": "initiator",
             "request": "launch",
             "mainClass": "main.initiator",
+            "projectName": "demo-dadenadventure_9ff2bd6d"
+        },
+        {
+            "type": "java",
+            "name": "initiator",
+            "request": "launch",
+            "mainClass": "main.initiator",
             "projectName": "game_8c5f58db"
         },
         {
