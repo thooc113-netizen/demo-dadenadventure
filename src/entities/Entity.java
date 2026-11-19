@@ -155,10 +155,13 @@ public abstract class Entity {
 
         if (attacker != null && attacker.currentstate != null) {
 
-            if (fleshnotsolid)
-                gp.playSound(17);
-            else
-                gp.playSound(16);
+            if (this instanceof Playertest) {
+                gp.playSound(SoundURL.PLAYER_HURT);
+            } else if (fleshnotsolid) {
+                gp.playSound(SoundURL.ENEMY_HURT);
+            } else {
+                gp.playSound(SoundURL.SOLID_HIT);
+            }
 
             if (attacker.x > this.x)
                 this.knockbackVelocity = -attacker.currentstate.knockbackintensity;
@@ -545,7 +548,11 @@ public abstract class Entity {
     }
 
     public boolean isGrounded() {
-        TileManager tm = ((PlayState) gp.smg.currentstate).tmg;
+        if (gp == null || gp.smg == null || !(gp.smg.currentstate instanceof PlayState ps))
+            return true;
+        TileManager tm = ps.tmg;
+        if (tm == null || tm.tile == null || tm.mapLayers == null)
+            return true;
         int ts = tm.tilesize;
         int bottomRow = (this.y + 1) / ts;
         int leftCol = (this.x + 2) / ts;

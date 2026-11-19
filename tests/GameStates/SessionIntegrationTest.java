@@ -67,7 +67,7 @@ public final class SessionIntegrationTest {
             key(gp, KeyEvent.VK_ENTER);
             ps = (PlayState) sm.playstate;
             check(ps.player != original && ps.player.soul.owner == ps.player, "fresh player and soul");
-            check(Enemy.p == ps.player && NPC.Npc.p == ps.player, "enemy/NPC reference");
+            check(NPC.Npc.p == ps.player, "enemy/NPC reference");
             check(ps.player.inventory.coin == 77 && ps.player.inventory.currentWeapon.upgradelevel == 2, "rollback loot/upgrade");
             check(ps.player.inventory.currentWeapon.directExtraStaminaRegen == 1.25, "exact gear copy");
             check(ps.player.inventory.currentWeapon.substats.isEmpty() || ps.player.inventory.currentWeapon.substats.get(0).baseRollValue == roll, "no reroll");

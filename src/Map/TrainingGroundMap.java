@@ -14,8 +14,10 @@ import NPC.Npc;
 import entities.Bat;
 import entities.Dummy;
 import entities.GetImageClass;
+import entities.Mimic;
 import entities.Particle;
 import entities.Rat;
+import entities.Slime;
 import entities.VFXDraw;
 import entities.Particle.ThermalType;
 import entities.Particle.particletype;
@@ -79,11 +81,16 @@ public class TrainingGroundMap extends Map {
 
     @Override
     public void spawnMob() {
+        playstate.enemyList.add(new Dummy(gp, 560, 1120, 100, 120));
+        playstate.enemyList.add(new Rat(gp, 720, 1120, 110, 60, 1));
+        playstate.enemyList.add(new Slime(gp, 880, 1120, 80, 40, 1));
+        playstate.enemyList.add(new Mimic(gp, 1040, 1120, 60, 40, 1));
+        playstate.enemyList.add(new Bat(gp, 700, 920, 80, 55, 1));
+
+
         playstate.enemyList.add(new Dummy(gp, 2000, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2200, 800, 200, 200));
         playstate.enemyList.add(new Dummy(gp, 2500, 800, 200, 200));
-        playstate.enemyList.add(new Rat(gp ,2000, 800, 200, 200, 1 ));
-        //playstate.enemyList.add(new Rat(gp ,2000, 800, 200, 200, 20 ));
     }
 
     @Override

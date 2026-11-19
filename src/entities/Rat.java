@@ -17,11 +17,11 @@ public class Rat extends Enemy {
         idlestate = new IdleState(this, imageLoader.loadRatIdle() );
         fallstate = new FallState(this, imageLoader.loadRatIdle());
         atkno1state = new AtkNo1State(this, imageLoader.loadRatAttackBite());
-        deadstate = new DeadState(this, imageLoader.loadRatDeath());
-        hitstate  = new HitState(this , imageLoader.loadRatHurt(    ));
-        walkstate = new WalkState(this , imageLoader.loadRatRun());
-        atkno1state = new AtkNo1State(this , imageLoader.loadRatAttackBite());
+        atkno1state.attackSound = SoundURL.RAT_ATTACK;
         atkno1state.slowness = 4;
+        deadstate = new DeadState(this, imageLoader.loadRatDeath());
+        hitstate  = new HitState(this , imageLoader.loadRatHurt());
+        walkstate = new WalkState(this , imageLoader.loadRatRun());
         //hit_vfxFrames = imageLoader.loadHitVFXShine();
         this.scale = 3;
         changeState(idlestate);

@@ -27,6 +27,7 @@ public class Slime extends Enemy {
         fallstate = new FallState(this, idleFrames);
         walkstate = new WalkState(this, walkFrames);
         atkno1state = new AtkNo1State(this, attackFrames);
+        atkno1state.attackSound = SoundURL.SLIME_ATTACK;
         hitstate = new HitState(this, hurtFrames);
         deadstate = new DeadState(this, deathFrames);
 

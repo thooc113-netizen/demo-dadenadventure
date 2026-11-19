@@ -32,7 +32,6 @@ public class StateManager {
         if (spotifyState != null) spotifyState.mp3Player.stop();
         PlayState next = new PlayState(gp, this);
         playstate = next;
-        Enemy.p = next.player;
         Npc.p = next.player;
         DropItemGenerate.setCurrentMap(next.currentmap);
         return next;

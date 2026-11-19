@@ -68,8 +68,13 @@ public static final int SWORD_SLASH_5          = 44;
      public static final int NODE_UNLOCK            = 59;
      public static final int UI_CLOSE               = 60;
      public static final int TIME_STOP              = 61;
+     public static final int BAT_ATTACK             = 62;
+     public static final int RAT_ATTACK             = 63;
+     public static final int SLIME_ATTACK           = 64;
+     public static final int MIMIC_ATTACK           = 65;
+     public static final int ENEMY_HURT             = 66;
 
-     public URL[] soundURL = new URL[64];
+     public URL[] soundURL = new URL[72];
 
      public SoundURL() {
           soundURL[0]  = getClass().getResource("/sfx/swordslash.wav");
@@ -136,5 +141,20 @@ public static final int SWORD_SLASH_5          = 44;
           soundURL[NODE_UNLOCK]            = getClass().getResource("/sfx/node_unlock.wav");
           soundURL[UI_CLOSE]               = getClass().getResource("/sfx/ui_close.wav");
           soundURL[TIME_STOP]              = getClass().getResource("/sfx/time_stop.wav");
+
+          // Monster SFX
+          soundURL[BAT_ATTACK]             = loadResource("/sfx/BAT_ATTACK.wav", "/sfx/bat_attack.wav");
+          soundURL[RAT_ATTACK]             = loadResource("/sfx/RAT_ATTACK.wav", "/sfx/rat_attack.wav");
+          soundURL[SLIME_ATTACK]           = loadResource("/sfx/SLIME_ATTACK.wav", "/sfx/slime_attack.wav");
+          soundURL[MIMIC_ATTACK]           = loadResource("/sfx/MIMIC_ATTACK.wav", "/sfx/mimic_attack.wav");
+          soundURL[ENEMY_HURT]             = loadResource("/sfx/ENEMY_HURT.wav", "/sfx/enemy_hurt.wav");
+     }
+
+     private URL loadResource(String... paths) {
+          for (String path : paths) {
+               URL u = getClass().getResource(path);
+               if (u != null) return u;
+          }
+          return null;
      }
 }

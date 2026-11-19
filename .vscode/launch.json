@@ -9,6 +9,13 @@
             "name": "initiator",
             "request": "launch",
             "mainClass": "main.initiator",
+            "projectName": "kiem_tra_file_quai_ddcf21e3"
+        },
+        {
+            "type": "java",
+            "name": "initiator",
+            "request": "launch",
+            "mainClass": "main.initiator",
             "projectName": "demo-dadenadventure_9ff2bd6d"
         },
         {

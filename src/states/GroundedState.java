@@ -10,7 +10,7 @@ public abstract class GroundedState extends State {
 
     @Override
     public void update() {
-        if(e.wantToRealeaseSoul() && ((Playertest)e).SoulReleased == false){
+        if (e instanceof Playertest p && p.wantToRealeaseSoul() && !p.SoulReleased) {
             e.changeState(e.soulrelease);
             return;
         }

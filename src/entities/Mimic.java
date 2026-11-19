@@ -10,6 +10,7 @@ public class Mimic extends Enemy {
 
     public boolean awakened = false;
     public int awakeningRange = 200;
+    public int attackCooldownTimer = 0;
 
     // Active (transformed) collision box and draw offsets.
     private final int activeWidth = 80;
@@ -115,10 +116,48 @@ public class Mimic extends Enemy {
 
     @Override
     public void update() {
+        if (attackCooldownTimer > 0)
+            attackCooldownTimer--;
         super.update();
         // AtkNo1State shifts left-facing attacks by -100; reset it like Rat does.
         if (atkno1state != null)
             atkno1state.xOffset = 0;
+    }
+
+    @Override
+    public void tracing() {
+        if (currentstate == atkno1state) return;
+        if (p == null) return;
+
+        if (this.x <= p.x) {
+            if (this.x <= p.x - p.collisionbox.width)
+                this.facingleft = false;
+            if (this.collisionbox.intersects(p.collisionbox)) {
+                if (attackCooldownTimer <= 0) {
+                    changeState(atkno1state);
+                } else {
+                    changeState(idlestate);
+                }
+            } else if (this.x < p.x) {
+                changeState(walkstate);
+            } else {
+                changeState(idlestate);
+            }
+        } else {
+            if (this.x >= p.x + p.collisionbox.width)
+                this.facingleft = true;
+            if (this.collisionbox.intersects(p.collisionbox)) {
+                if (attackCooldownTimer <= 0) {
+                    changeState(atkno1state);
+                } else {
+                    changeState(idlestate);
+                }
+            } else if (this.x >= p.x) {
+                changeState(walkstate);
+            } else {
+                changeState(idlestate);
+            }
+        }
     }
 
     @Override
@@ -229,7 +268,7 @@ public class Mimic extends Enemy {
                     // The exact moment frame reaches 13 (jaws slam shut!)
                     if (currentFrame == CHOMP_FRAME) {
                         e.gp.shakehorizontally = true;
-                        e.gp.playSound(0);
+                        if (e.gp != null) e.gp.playSound(SoundURL.MIMIC_ATTACK);
                     }
                 }
             } else {
@@ -240,6 +279,9 @@ public class Mimic extends Enemy {
                 chompTimer++;
                 if (chompTimer >= CHOMP_HOLD_TICKS) {
                     hitbox = null;
+                    if (e instanceof Mimic m) {
+                        m.attackCooldownTimer = 90; 
+                    }
                     e.changeState(e.idlestate);
                 }
             }

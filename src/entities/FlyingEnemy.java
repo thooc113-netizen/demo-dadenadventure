@@ -39,6 +39,7 @@ public abstract class FlyingEnemy extends Entity {
     public int attackHitStart = 4;
     public int attackHitEnd = 7;
     public int attackFrameDelay = 4;
+    public int attackSound = SoundURL.BAT_ATTACK;
 
     protected int attackCooldownTimer = 0;
     protected int patrolTicks = 0;
@@ -364,6 +365,9 @@ public abstract class FlyingEnemy extends Entity {
         @Override
         public void enter() {
             frame = 0; ticks = 0; hitThisCycle = false; hitbox = null;
+            if (enemy.gp != null && enemy.attackSound >= 0) {
+                enemy.gp.playSound(enemy.attackSound);
+            }
             Playertest player = enemy.getPlayer();
             if (player != null && player.active) {
                 enemy.facingleft = ((enemy.x + enemy.cbOffsetX) >= (player.x + 42));

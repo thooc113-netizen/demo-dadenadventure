@@ -32,7 +32,7 @@ public class gamepanel extends JPanel implements Runnable {
     public boolean shakehorizontally;
     public boolean shakevertically;
     public SoundURL soundsource = new SoundURL();
-    public Clip[] clipCache = new Clip[64];
+    public Clip[] clipCache = new Clip[soundsource.soundURL.length];
 
     public gamepanel() { this(true); }
 

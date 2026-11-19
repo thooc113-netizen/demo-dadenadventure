@@ -14,6 +14,7 @@ public class AtkNo1State extends GroundedState {
     int transitionframecount;
     boolean currentfacing;
     boolean nextatk = false;
+    public int attackSound = SoundURL.SWORD_SLASH_1;
 
     public AtkNo1State(Entity e, BufferedImage[] frames) {
         super(e);
@@ -34,9 +35,10 @@ public class AtkNo1State extends GroundedState {
         currentframe = 0;
         framecount = 0;
         currentfacing = e.facingleft;
-        if(e.facingleft) this.xOffset = -100;
+        if (e instanceof Playertest && e.facingleft) this.xOffset = -100;
+        else this.xOffset = 0;
         e.gp.shakehorizontally = true;
-        e.gp.playSound(0);
+        if (e.gp != null) e.gp.playSound(attackSound);
     }
 
     @Override

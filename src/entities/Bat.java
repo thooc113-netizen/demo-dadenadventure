@@ -32,6 +32,7 @@ public class Bat extends FlyingEnemy {
 
         this.idlestate = new FlyIdleState(this, flyFrames);
         this.flyState = this.idlestate;
+        this.attackSound = SoundURL.BAT_ATTACK;
         this.attackState = new FlyAttackState(this, safeFallback(attackFrames, flyFrames));
         this.hitstate = new HitState(this, safeFallback(hurtFrames, flyFrames));
         this.deadstate = new DeadState(this, safeFallback(deathFrames, flyFrames));

@@ -16,7 +16,7 @@ public class Enemy extends Entity {
     public int idlecounter;
     public final int patrolradius = 200;
     public final int tracingradius = 500;
-    public static Playertest p;
+    public Playertest p;
     public int tracingXdistant;
     public int tracingYdistant;
 
@@ -42,8 +42,9 @@ public class Enemy extends Entity {
     @Override
     public void update() {
         super.update();
-        if (p == null)
-            p = ((PlayState) gp.smg.currentstate).player;
+        if (gp.smg != null && gp.smg.currentstate instanceof PlayState ps) {
+            p = ps.player;
+        }
         if (p != null) {
             tracingXdistant = this.x - p.x;
             tracingYdistant = this.y - p.y;

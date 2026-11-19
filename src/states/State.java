@@ -24,8 +24,6 @@ public abstract class State {
 
     public State(Entity e) {
         this.e = e;
-        if(e instanceof Playertest )
-            this.slowness = 3;
     }
     public void createSymmetricHitbox(int rangeReach, int extraHeight) {
     int h = e.collisionbox.height + extraHeight;

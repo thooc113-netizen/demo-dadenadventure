@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import GameStates.PlayState;
 
 public class DeadState extends GroundedState {
+    private static BufferedImage[] cachedDeathVfxFrames;
     BufferedImage[] currentframes;
     int currentframe = 0;
     int framecount = 0;
@@ -48,8 +49,10 @@ public class DeadState extends GroundedState {
                         ps.player.soul.spawnSoulFragments(e.centerX, e.centerY, e.stats.level, ps);
                     }
 
-                    GetImageClass imageLoader = new GetImageClass();
-                    BufferedImage[] deathVfxFrames = imageLoader.loadDarkVFX2();
+                    if (cachedDeathVfxFrames == null) {
+                        cachedDeathVfxFrames = new GetImageClass().loadDarkVFX2();
+                    }
+                    BufferedImage[] deathVfxFrames = cachedDeathVfxFrames;
                     if (deathVfxFrames != null && deathVfxFrames.length > 0 && deathVfxFrames[0] != null) {
                         int vfxW = deathVfxFrames[0].getWidth() * e.scale;
                         int vfxH = deathVfxFrames[0].getHeight() * e.scale;
