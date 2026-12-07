@@ -1,1 +1,0 @@
-git ls-files | while read -r file; do echo -e "\n\n========================================\nFILE: $file\n========================================"; cat "$file"; done > full_source_code.txt

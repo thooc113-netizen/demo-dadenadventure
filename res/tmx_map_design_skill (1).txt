@@ -1,0 +1,134 @@
+====================================================================
+SKILL: THIẾT KẾ BẢN ĐỒ TMX CHO DADENADVENTURE (TILED + JAVA TILEMANAGER)
+====================================================================
+
+1. QUY ƯỚC GLOBAL ID (FIRSTGID) & TILESET BẮT BUỘC
+--------------------------------------------------------------------
+Giữ đúng thứ tự &lt;tileset&gt; trong file .tmx để khớp với PlayState.changeMap() & TileManager.java:
+- firstgid="1"    -> NewBg.tsx (TX Tileset Ground_DarkForest.png, 512x512 = 16x16 = 256 tiles, GID 1..256)
+- firstgid="257"  -> TX Village Props.tsx (1024x1024 = 32x32 = 1024 tiles, GID 257..1280)
+- firstgid="1281" -> 1.tsx (fore_DarkForest.png, 512x512 = 16x16 = 256 tiles, GID 1281..1536)
+- firstgid="1537" -> TX Village Props_2.tsx (1024x1024 = 32x32 = 1024 tiles, GID 1537..2560)
+
+Lưu ý TileManager.java:
+- originalTileSize = 32, scale = 2 => tilesize trong game = 64x64 px.
+- Kích thước mảng tile: new Tile[4096] (đủ chứa 2.560+ tiles của 4 tileset).
+- Kích thước map chuẩn hiện tại: width="200" height="250" (12800x16000 px trong game). Cập nhật mapWidth = 200, mapHeight = 250 trong class Map tương ứng.
+
+2. CẤU TRÚC 10 LAYER CHUẨN (TỔNG 10 LAYER: 5 CŨ + 5 PROPS MỚI)
+--------------------------------------------------------------------
+LƯU Ý SỐNG CÒN: mapLayers[2] (Ground) BẮT BUỘC giữ nguyên index 2 vì Entity, Enemy, FlyingEnemy, Projectile, Particle và Map.occludeBeamWithGround() đều hardcode mapLayers[2] cho va chạm và che sáng.
+Các layer được nạp vào index cố định và vẽ theo thứ tự sâu -> nông trong PlayState.draw():
+
+[Hậu cảnh sau Ground — vẽ trước Ground]
+1) Props_Back   (index 0) : BG lớp 1 — Tường nhà, mảng tường đá/gỗ, cây lớn, 3 tòa nhà nguyên khối (TX Village Props_2).
+2) Props_Back_2 (index 5) : BG lớp 2 — Cửa ra vào, vòm đá, cửa sổ, hàng rào, banner, biển hiệu đè lên Props_Back.
+3) Props_Back_3 (index 6) : BG lớp 3 — Mái ngói, mái gỗ tam giác (gable), ống khói, chi tiết phụ đè lên Props_Back / Props_Back_2.
+
+[Địa hình chính có va chạm]
+4) Ground       (index 2) : Địa hình chính có va chạm (sinh tự động bằng Wangset của NewBg.tsx).
+
+[Trung cảnh trên Ground — vẽ sau Ground, sau nhân vật]
+5) Props_Mid    (index 1) : Props mặt đất lớp 1 (tượng đá, giếng, rương, bàn ghế, đe, xe hàng, đống gỗ, bù nhìn, bia tập bắn).
+6) Props_Mid_2  (index 7) : Props mặt đất lớp 2 (thùng, giá vũ khí, vật thể đứng cạnh hoặc trước Props_Mid).
+7) Props_Mid_3  (index 8) : Props mặt đất lớp 3 (đồ nhỏ trên bàn/kệ, rương nhỏ, chi tiết trang trí phụ).
+
+[Tiền cảnh — vẽ sau cùng trên mặt đất]
+8) Fore_Plants  (index 3) : Thảm thực vật đứng trên mặt đất (bụi cây, dương xỉ, cỏ cao, hoa nhỏ ở hàng r_surface - 1).
+9) Fore_Overlay (index 4) : Dây leo rủ dưới gầm vách đá & lớp cỏ rủ mép đè trực tiếp lên hàng mặt đất Ground (r_surface).
+10) Props_Fore  (index 9) : Props tiền cảnh bổ sung (bụi cây/cỏ nhấn thêm đè lên Fore_Overlay).
+
+QUY TẮC CHỐNG ĐÈ CÙNG LAYER:
+- Tuyệt đối KHÔNG đặt 2 tile khác nhau vào cùng 1 ô (r, c) trên cùng 1 layer (gây mất/cắt mảnh vật thể).
+- Khi ghép công trình module hóa (tường + cửa + mái): tách tường vào Props_Back, cửa/cửa sổ vào Props_Back_2, mái nhà đặt ở hàng r_bottom - 2 trên Props_Back_3 để mái khớp khít mép tường mà không bị hở khoảng trống và không ghi đè cùng layer.
+
+3. CÔNG THỨC WANGSET (NEWBG.TSX) — TRÁNH LỆCH HÀNG / XUYÊN TILE
+--------------------------------------------------------------------
+NewBg.tsx dùng Corner Wangset trên lưới đỉnh kích thước (W+1) x (H+1):
+- Khi tô đặc các đỉnh từ hàng R trở xuống (v[R..][c] = 1):
+  + Hàng (R - 1) là HÀNG MẶT CỎ (Ground surface tile).
+  + Mọi vật thể đứng trên cỏ PHẢI có hàng đáy nằm ở hàng (R - 2).
+- Không đặt bất kỳ prop hoặc bụi cây đứng đất nào sát cột chuyển tiếp bậc thang:
+  + Ô (r, c) hợp lệ cho vật thể đứng trên đất khi thỏa TẤT CẢ:
+    1) ground[r][c] == 0 (không đè vào ô đất/bậc đá)
+    2) ground[r+1][c] != 0 (có đất vững bên dưới, không lơ lửng)
+    3) ground[r][c-1] == 0 và ground[r][c+1] == 0 (cách tường/bậc đá ít nhất 1 ô)
+- Dây leo (Fore_Overlay): CHỈ đặt tại ô (r, c) khi ground[r][c] == 0 và ground[r-1][c] != 0 (bám dưới trần/gầm đá).
+
+4. KÍCH THƯỚC NGUYÊN KHỐI CỦA CÁC PROPS (KHÔNG CẮT LÁT, KHÔNG LƠ LỬNG)
+--------------------------------------------------------------------
+* TX Village Props.png (32 cột, firstgid=257, GID = top_gid + dr*32 + dc):
+- Cây sồi lớn (6x5): top_gid = 699 (6 hàng x 5 cột — cách tường >= 1 ô).
+- Tường đá đổ nát (2x5): top_gid = 888.
+- Tượng đá (3x3): top_gid = 374.
+- Rương lớn (2x2): top_gid = 258. Rương nhỏ (1x1): 293.
+- Thùng gỗ (2x1): top_gid = 263 (nắp 263 / thân 295).
+- Giếng đá (3x3): top_gid = 418.
+- Bù nhìn tập đánh (3x2): top_gid = 503.
+- Bia tập bắn tiếp đất (2x2): top_gid = 279 (279,280 / 311,312).
+- Bảng tin (2x4): top_gid = 422. Hàng rào gỗ (1x4): top_gid = 360 (hoặc 2x4 từ 328).
+- Lửa trại (1x2): 524, 525. Đe rèn (1x3): 443..445. Lò than (1x3): 313..315.
+- Bàn ghế gỗ (1x3): 459, 460, 461. Xe đẩy gỗ (1x3): 546, 547, 548. Đống gỗ (2x3): top_gid = 582.
+- Mảnh công trình module mới (lCOeUz, tông DarkForest):
+  + Tường đá lớn (3x5): top_gid = 1061. Tường đá vừa (3x4): top_gid = 1121.
+  + Mái ngói (3x7): top_gid = 1035. Mái gỗ gable lớn (3x5): top_gid = 1049. Mái gable vừa (2x6): top_gid = 1202.
+  + Cổng vòm đá (3x2): top_gid = 553. Cửa gỗ: top_gid = 649 (2x2), 683 (2x2), 529 (2x2).
+  + Cửa sổ (2x2): top_gid = 691, 854, 1057, 1023. Banner (2x1): top_gid = 467.
+  + Giá vũ khí (2x4): top_gid = 1223. Xe rơm (2x3): top_gid = 1228. Ống khói cao (8x2): top_gid = 351.
+- CẤM dùng các props lơ lửng khi đứng độc lập: viên rune bay (839), mũi tên bay tách rời.
+
+* TX Village Props_2.png (32 cột, firstgid=1537, GID = 1537 + (src_r0 + dr)*32 + (src_c0 + dc)):
+- Nhà Tiều Phu + Kho Củi (10x16): src_r0=0, src_c0=0.
+- Quán Trọ Đá 2 Tầng (10x15): src_r0=0, src_c0=16.
+- Nhà Thợ Rèn (7x14): src_r0=10, src_c0=0.
+- Cây tán rộng (5x5): src_r0=10, src_c0=14. Giếng đá mái gỗ (4x4): src_r0=10, src_c0=22.
+
+* fore_DarkForest.png (16 cột, firstgid=1281, GID = top_gid + dr*16 + dc):
+- Bụi cây 2x1: (1361, 1362) hoặc có nụ sáng (1363, 1364).
+- Bụi cây nhỏ 1x1: 1365 hoặc có nụ sáng 1366.
+- Bụi cây lớn 2x2: (1377,1378 / 1393,1394) hoặc có nụ sáng (1379,1380 / 1395,1396).
+- Cỏ cao: 1367. Dương xỉ: 1368, 1369. Cỏ ba lá/hoa: 1371, 1372.
+- Cỏ cong mảnh: 1320, 1321, 1322, 1326, 1351.
+- Dây leo rủ 1x2: 1381 (trên) / 1397 (dưới).
+
+5. QUY TRÌNH KIỂM TRA (AUDIT) TRƯỚC KHI XUẤT BẢN ĐỒ
+--------------------------------------------------------------------
+Luôn chạy script kiểm tra các điều kiện sau khi sinh file .tmx (chỉ chấp nhận khi 0 lỗi):
+1) Không có ô nào thuộc Props_Back* / Props_Mid* / Fore_Plants trùng tọa độ với Ground != 0. (Riêng Fore_Overlay / Props_Fore chỉ được trùng Ground khi dùng tile cỏ rủ mép/cỏ dốc chuyên dụng ở Mục 9).
+2) Không có 2 vật thể nào ghi đè lên nhau trên CÙNG 1 layer (assert ly[rr, cc] == 0 trước khi ghi).
+3) Không có ô nào trùng nhau giữa Props_Mid* và Fore_Plants trên cùng (r, c).
+4) Không có vật thể đứng đất nào lơ lửng (hàng đáy phải có ground[r+1][c] != 0) và không đặt sát mép tường/bậc đá (ground[r][c-1] == 0 và ground[r][c+1] == 0).
+5) Render ảnh xem trước toàn cảnh (nửa trái, nửa phải) và/hoặc GIF kiểm tra bằng mắt trước khi giao file.
+
+6. KIỂM TRA TÍNH TOÀN VẸN PIXEL & CHỐNG ĐÈ CÙNG LAYER (QUAN TRỌNG)
+--------------------------------------------------------------------
+1) Trích xuất khung bao thực (Connected-Component Bounding Box) từ ảnh tileset trước khi đặt.
+2) Chống ghi đè cùng layer (Same-Layer Collision Guard): chỉ ghi các ô có alpha > 0 và bắt buộc kiểm tra layer[r][c] == 0 trước khi đặt.
+3) Kiểm tra tiếp giáp biên pixel 4 cạnh (Pixel-Boundary Continuity Audit): không để cắt mất đỉnh lá, ngọn mái hay viền ngoài vật thể.
+
+7. LỖI HIỂN THỊ TILESET GROUND (NEWBG.TSX) & CÁCH KHẮC PHỤC
+--------------------------------------------------------------------
+1) Lỗi sọc dọc đen/đá trên hàng cỏ phẳng (Top Grass Seam):
+   - Chỉ dùng các ô cỏ phẳng liền mạch (tileid: 1, 59, 60, 61, 97 -> GID 2, 60, 61, 62, 98).
+2) Lỗi đốm cỏ xanh lẫn vào vách đá dọc (Wall Grass Leak):
+   - Loại bỏ tileid=95 (GID 96) và các ô vách có viền không đều (73, 76, 79, 81, 94, 95, 101, 103, 105, 110, 126, 135, 140, 229, 231, 236, 238); chỉ giữ vách đá sạch (tileid 16, 18, 164, 168, 180, 184, 196, 200).
+3) Lỗi lỗ thủng trong ruột đất (Interior Pinholes):
+   - Chỉ giữ các ô ruột đất đặc (alpha >= 250): tileid 17, 75, 76, 103, 107.
+4) Xung đột Wangset tại bậc thang (Inner Corner & Fallback):
+   - Luôn kiểm tra đủ cả 15 tổ hợp Wangset hợp lệ (assert key in wang_map, cấm fallback về 18).
+   - Thiết kế bậc thang theo bước 1 hàng mỗi nấc (delta_row = 1) để góc nối trong (93, 96, 98, 122) liên kết đá tự nhiên.
+
+8. BÀI HỌC THIẾT KẾ THUNG LŨNG (MINIMALIST & AIRY DESIGN)
+--------------------------------------------------------------------
+1) Tiết chế lớp Fore_Plants & giữ khoảng thở (negative space) cho nền parallax DarkForest và các cụm công trình nổi bật.
+2) Tạo gờ đá nhỏ (mini-ledge) ở vách đá hai bên để treo dây leo (1381/1397).
+3) Phân cụm props thành các khu vực chủ đề rõ ràng, chừa khoảng trống hợp lý quanh điểm spawn, NPC, Obelisk và bãi đánh quái.
+
+9. KỸ THUẬT PHỦ CỎ 2 TẦNG & CỎ RỦ MÉP (OVERHANG & SLOPE GRASS)
+--------------------------------------------------------------------
+Để tạo lớp thảm cỏ dày, rủ xuống mép đá và phủ sườn dốc như phong cách pixel platformer hiện đại mà KHÔNG cần sửa code Java:
+1) Tách 2 tầng tọa độ trên fore_DarkForest.png (tận dụng vùng trống hàng 6..15 của ảnh 512x512):
+   - Tầng trên (Fore_Plants tại r_surface - 1): đặt ngọn cỏ cao, dương xỉ, hoa nhỏ trắng/đỏ mọc vươn lên trên mặt đất.
+   - Tầng phủ mép (Fore_Overlay tại ĐÚNG tọa độ r_surface của Ground): đặt tile "cỏ rủ mép ngang" (pixel nằm ở nửa trên ô 32x32) và "cỏ dốc 45 độ" đè trực tiếp lên ô đất/bậc đá để che đường cắt thẳng của mặt đất.
+2) Không ảnh hưởng va chạm: Va chạm chỉ đọc mapLayers[2] (Ground), còn Fore_Plants (3), Fore_Overlay (4) và Props_Fore (9) đều vẽ SAU Ground nên cỏ phủ lên rất tự nhiên.
+3) Tùy chọn chiều sâu 2.5D che chân nhân vật: Mặc định Fore_Overlay (4) và Props_Fore (9) vẽ trước player.draw(g); chỉ cần dời 2 dòng drawLayer(g, 4) và drawLayer(g, 9) xuống sau enemy.draw(g) trong PlayState.draw() nếu muốn cỏ tiền cảnh che nhẹ bàn chân nhân vật.

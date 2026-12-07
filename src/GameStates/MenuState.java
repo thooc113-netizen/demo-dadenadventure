@@ -1,12 +1,13 @@
 package GameStates;
 
+import font.Fonts;
 import main.gamepanel;
+import save.SaveManager;
 
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -17,21 +18,16 @@ import java.io.InputStream;
 import javax.imageio.ImageIO;
 
 public class MenuState extends GameState {
+    private static final String BG_PATH = "/Menu/menu_bg.png";
 
-    // Tự chỉnh đường dẫn asset theo thư mục res của bạn
-    private static final String BG_PATH           = "/Menu/menu_bg.png";
-    private static final String BTN_NAVY_PATH     = "/Menu/btn_navy_idle.png";
-    private static final String BTN_GOLD_PATH     = "/Menu/btn_gold_selected.png";
-    private static final String BTN_EMERALD_PATH  = "/Menu/btn_emerald_play.png";
-    private static final String BTN_AMETHYST_PATH = "/Menu/btn_amethyst_music.png";
-    private static final String BTN_CRIMSON_PATH  = "/Menu/btn_crimson_quit.png";
-
-    private final String[] mainOptions = { "PLAY", "SETTINGS", "MUSIC", "QUIT" };
+    private static final String[] OPTIONS_NO_SAVE   = { "Play", "Settings", "Quit" };
+    private static final String[] OPTIONS_WITH_SAVE = { "Continue", "New Game", "Settings", "Quit" };
     private int selected = 0;
 
     private boolean inSettings = false;
     private int settingsSelected = 0;
     public int volume = 70;
+    public int musicVolume = 40;
     public boolean showFPS = false;
     public boolean screenShake = true;
 
@@ -41,20 +37,15 @@ public class MenuState extends GameState {
     private Font hintFont;
 
     private BufferedImage bgImg;
-    private BufferedImage btnNavyImg;
-    private BufferedImage btnGoldImg;
-    private BufferedImage btnEmeraldImg;
-    private BufferedImage btnAmethystImg;
-    private BufferedImage btnCrimsonImg;
 
     private int tick = 0;
     private boolean antidoubleclick = false;
 
-    private static final int MENU_X = 88;
-    private static final int BTN_W = 350;
-    private static final int BTN_H = 52;
-    private static final int BTN_START_Y = 285;
-    private static final int BTN_GAP = 66;
+    private static final int MENU_X = 72;
+    private static final int TITLE_Y = 162;
+    private static final int SUB_Y = 202;
+    private static final int ITEM_START_Y = 268;
+    private static final int ITEM_GAP = 44;
 
     private final double[][] pixelMotes = new double[22][5];
 
@@ -66,27 +57,15 @@ public class MenuState extends GameState {
     }
 
     private void loadFonts() {
-        try (InputStream is = getClass().getResourceAsStream("/font/upheavtt.ttf")) {
-            Font base = Font.createFont(Font.TRUETYPE_FONT, is);
-            titleFont = base.deriveFont(Font.PLAIN, 64f);
-            subFont   = base.deriveFont(Font.PLAIN, 24f);
-            itemFont  = base.deriveFont(Font.PLAIN, 25f);
-            hintFont  = base.deriveFont(Font.PLAIN, 15f);
-        } catch (Exception e) {
-            titleFont = new Font("Monospaced", Font.BOLD, 56);
-            subFont   = new Font("Monospaced", Font.BOLD, 22);
-            itemFont  = new Font("Monospaced", Font.BOLD, 24);
-            hintFont  = new Font("Monospaced", Font.PLAIN, 14);
-        }
+        Fonts.loadFonts();
+        titleFont = Fonts.get(Fonts.font6, Font.PLAIN, 92f);
+        subFont   = Fonts.get(Fonts.font2, Font.PLAIN, 26f);
+        itemFont  = Fonts.get(Fonts.font4, Font.PLAIN, 28f);
+        hintFont  = Fonts.get(Fonts.font1, Font.PLAIN, 14f);
     }
 
     private void loadAssets() {
-        bgImg          = loadSafe(BG_PATH);
-        btnNavyImg     = loadSafe(BTN_NAVY_PATH);
-        btnGoldImg     = loadSafe(BTN_GOLD_PATH);
-        btnEmeraldImg  = loadSafe(BTN_EMERALD_PATH);
-        btnAmethystImg = loadSafe(BTN_AMETHYST_PATH);
-        btnCrimsonImg  = loadSafe(BTN_CRIMSON_PATH);
+        bgImg = loadSafe(BG_PATH);
     }
 
     private BufferedImage loadSafe(String path) {
@@ -106,10 +85,17 @@ public class MenuState extends GameState {
         }
     }
 
+    private String[] currentMainOptions() {
+        return SaveManager.hasSave() ? OPTIONS_WITH_SAVE : OPTIONS_NO_SAVE;
+    }
+
     @Override
     public void enter() {
         inSettings = false;
+        selected = 0;
         antidoubleclick = gp.mouseHandler.mouseClicked;
+        gp.bgmPlayer.setVolume(musicVolume);
+        gp.bgmPlayer.playLoop("/Music/menu.mp3");
     }
 
     @Override
@@ -124,12 +110,17 @@ public class MenuState extends GameState {
             }
         }
 
+        if (smg.isTransitioning()) {
+            antidoubleclick = gp.mouseHandler.mouseClicked;
+            return;
+        }
+
         int mx = gp.mouseHandler.mouseX;
         int my = gp.mouseHandler.mouseY;
-        String[] opts = inSettings ? settingsOptions() : mainOptions;
+        String[] opts = inSettings ? settingsOptions() : currentMainOptions();
 
         for (int i = 0; i < opts.length; i++) {
-            Rectangle r = getButtonRect(i, false);
+            Rectangle r = getOptionHitbox(i);
             if (r.contains(mx, my)) {
                 if (inSettings) settingsSelected = i;
                 else selected = i;
@@ -139,7 +130,7 @@ public class MenuState extends GameState {
 
         if (gp.mouseHandler.mouseClicked && !antidoubleclick) {
             for (int i = 0; i < opts.length; i++) {
-                if (getButtonRect(i, false).contains(mx, my)) {
+                if (getOptionHitbox(i).contains(mx, my)) {
                     activateOption(i);
                     break;
                 }
@@ -148,12 +139,14 @@ public class MenuState extends GameState {
         antidoubleclick = gp.mouseHandler.mouseClicked;
     }
 
-    private Rectangle getButtonRect(int index, boolean isSelected) {
-        int xOffset = isSelected ? 10 : 0;
-        return new Rectangle(MENU_X + xOffset, BTN_START_Y + index * BTN_GAP, BTN_W, BTN_H);
+    private Rectangle getOptionHitbox(int index) {
+        int baselineY = ITEM_START_Y + index * ITEM_GAP;
+        return new Rectangle(MENU_X - 8, baselineY - 28, 340, 36);
     }
 
     public void handleKey(int code) {
+        if (smg.isTransitioning()) return;
+
         boolean up      = code == KeyEvent.VK_W || code == KeyEvent.VK_UP;
         boolean down    = code == KeyEvent.VK_S || code == KeyEvent.VK_DOWN;
         boolean left    = code == KeyEvent.VK_A || code == KeyEvent.VK_LEFT;
@@ -174,7 +167,10 @@ public class MenuState extends GameState {
             if (settingsSelected == 0) {
                 if (left)  { volume = Math.max(0, volume - 10); gp.playSound(entities.SoundURL.UI_CLICK); }
                 if (right) { volume = Math.min(100, volume + 10); gp.playSound(entities.SoundURL.UI_CLICK); }
-            } else if ((left || right) && (settingsSelected == 1 || settingsSelected == 2)) {
+            } else if (settingsSelected == 1) {
+                if (left)  { musicVolume = Math.max(0, musicVolume - 10); gp.bgmPlayer.setVolume(musicVolume); gp.playSound(entities.SoundURL.UI_CLICK); }
+                if (right) { musicVolume = Math.min(100, musicVolume + 10); gp.bgmPlayer.setVolume(musicVolume); gp.playSound(entities.SoundURL.UI_CLICK); }
+            } else if ((left || right) && (settingsSelected == 2 || settingsSelected == 3)) {
                 activateOption(settingsSelected);
             }
             if (confirm) activateOption(settingsSelected);
@@ -185,12 +181,13 @@ public class MenuState extends GameState {
             return;
         }
 
+        String[] mainOpts = currentMainOptions();
         if (up) {
-            selected = (selected - 1 + mainOptions.length) % mainOptions.length;
+            selected = (selected - 1 + mainOpts.length) % mainOpts.length;
             gp.playSound(entities.SoundURL.UI_CLICK);
         }
         if (down) {
-            selected = (selected + 1) % mainOptions.length;
+            selected = (selected + 1) % mainOpts.length;
             gp.playSound(entities.SoundURL.UI_CLICK);
         }
         if (confirm) activateOption(selected);
@@ -201,51 +198,51 @@ public class MenuState extends GameState {
         if (inSettings) {
             switch (index) {
                 case 0 -> volume = (volume + 10) % 110;
-                case 1 -> showFPS = !showFPS;
-                case 2 -> screenShake = !screenShake;
-                case 3 -> smg.changeState(smg.inventoryState);
-                case 4 -> inSettings = false;
+                case 1 -> { musicVolume = (musicVolume + 10) % 110; gp.bgmPlayer.setVolume(musicVolume); }
+                case 2 -> showFPS = !showFPS;
+                case 3 -> screenShake = !screenShake;
+                case 4 -> smg.changeState(smg.inventoryState);
+                case 5 -> inSettings = false;
             }
             return;
         }
 
-        switch (index) {
-            case 0 -> smg.changeState(smg.playstate);
-            case 1 -> { inSettings = true; settingsSelected = 0; }
-            case 2 -> smg.changeState(smg.spotifyState);
-            case 3 -> System.exit(0);
+        String[] mainOpts = currentMainOptions();
+        if (index < 0 || index >= mainOpts.length) return;
+        String chosen = mainOpts[index];
+
+        switch (chosen) {
+            case "Continue" -> {
+                if (smg.playstate instanceof PlayState ps && !smg.hasActiveSession) {
+                    SaveManager.load(ps);
+                }
+                smg.changeStateWithTransition(smg.playstate, 30, 45);
+            }
+            case "Play", "New Game" -> {
+                if (smg.hasActiveSession) {
+                    smg.resetForNewGame();
+                }
+                smg.changeStateWithTransition(smg.introState, 30, 45);
+            }
+            case "Settings" -> { inSettings = true; settingsSelected = 0; }
+            case "Quit" -> {
+                if (smg.hasActiveSession && smg.playstate instanceof PlayState ps) {
+                    SaveManager.save(ps);
+                }
+                System.exit(0);
+            }
         }
     }
 
     private String[] settingsOptions() {
         return new String[] {
-            "VOLUME  < " + volume + "% >",
-            "SHOW FPS: " + (showFPS ? "ON" : "OFF"),
-            "SCREEN SHAKE: " + (screenShake ? "ON" : "OFF"),
-            "INVENTORY",
-            "BACK"
+            "SFX Volume    < " + volume + "% >",
+            "Music Volume  < " + musicVolume + "% >",
+            "Show FPS: " + (showFPS ? "On" : "Off"),
+            "Screen shake: " + (screenShake ? "On" : "Off"),
+            "Inventory",
+            "Back"
         };
-    }
-
-    private BufferedImage getButtonSprite(int index, boolean isSelected) {
-        if (isSelected && btnGoldImg != null) return btnGoldImg;
-
-        if (!inSettings) {
-            return switch (index) {
-                case 0 -> (btnEmeraldImg != null) ? btnEmeraldImg : btnNavyImg;
-                case 1 -> btnNavyImg;
-                case 2 -> (btnAmethystImg != null) ? btnAmethystImg : btnNavyImg;
-                case 3 -> (btnCrimsonImg != null) ? btnCrimsonImg : btnNavyImg;
-                default -> btnNavyImg;
-            };
-        } else {
-            return switch (index) {
-                case 0, 3 -> btnNavyImg;
-                case 1, 2 -> (btnAmethystImg != null) ? btnAmethystImg : btnNavyImg;
-                case 4 -> (btnCrimsonImg != null) ? btnCrimsonImg : btnNavyImg;
-                default -> btnNavyImg;
-            };
-        }
     }
 
     @Override
@@ -265,51 +262,37 @@ public class MenuState extends GameState {
 
         int bobY = (int) (Math.sin(tick * 0.04) * 3);
         String mainTitle = inSettings ? "SETTINGS" : "DA DEN";
-        String subTitle  = inSettings ? "GAME OPTIONS" : "ADVENTURE";
+        String subTitle  = inSettings ? "Game options" : "Adventure";
 
         g2.setFont(titleFont);
-        drawPixelText(g2, mainTitle, MENU_X, 148 + bobY, new Color(225, 235, 255));
+        drawBigTitleText(g2, mainTitle, MENU_X, TITLE_Y + bobY, new Color(242, 246, 255));
 
         g2.setFont(subFont);
-        drawPixelText(g2, subTitle, MENU_X + 4, 186 + bobY, new Color(245, 200, 95));
+        drawPixelText(g2, subTitle, MENU_X + 4, SUB_Y + bobY, new Color(245, 200, 95));
 
-        g2.setColor(new Color(245, 200, 95));
-        g2.fillRect(MENU_X, 208, 220, 4);
-
-        String[] opts = inSettings ? settingsOptions() : mainOptions;
+        String[] opts = inSettings ? settingsOptions() : currentMainOptions();
         int sel = inSettings ? settingsSelected : selected;
 
         g2.setFont(itemFont);
-        FontMetrics fm = g2.getFontMetrics();
-
         for (int i = 0; i < opts.length; i++) {
             boolean isSel = (i == sel);
-            Rectangle r = getButtonRect(i, isSel);
-            BufferedImage btnImg = getButtonSprite(i, isSel);
+            int tx = MENU_X + (isSel ? 12 : 0);
+            int ty = ITEM_START_Y + i * ITEM_GAP;
 
-            if (btnImg != null) {
-                g2.drawImage(btnImg, r.x, r.y, r.width, r.height, null);
-            } else {
-                g2.setColor(isSel ? new Color(30, 55, 120) : new Color(16, 22, 42));
-                g2.fillRect(r.x, r.y, r.width, r.height);
-                g2.setColor(isSel ? new Color(245, 200, 95) : new Color(110, 125, 160));
-                g2.drawRect(r.x, r.y, r.width, r.height);
+            String label = opts[i];
+            Color textCol = isSel ? new Color(255, 225, 115) : new Color(222, 230, 244);
+
+            if (isSel) {
+                drawPixelText(g2, ">", MENU_X - 8, ty, new Color(255, 200, 80));
             }
-
-            String label = isSel ? ("> " + opts[i] + " <") : opts[i];
-            int tw = fm.stringWidth(label);
-            int tx = r.x + (r.width - tw) / 2;
-            int ty = r.y + (r.height - fm.getHeight()) / 2 + fm.getAscent();
-
-            Color textCol = isSel ? new Color(255, 230, 120) : new Color(215, 225, 245);
             drawPixelText(g2, label, tx, ty, textCol);
         }
 
         g2.setFont(hintFont);
         String hint = inSettings
-                ? "W/S or Mouse: Select  |  A/D: Change  |  ESC: Back"
-                : "W/S or Mouse: Select  |  ENTER / Click: Confirm";
-        drawPixelText(g2, hint, MENU_X, gp.height - 32, new Color(185, 200, 230));
+        ? "W/S or Mouse: Select  |  A/D: Change  |  ESC: Back"
+        : "W/S or Mouse: Select  |  ENTER / Click: Confirm";
+        drawPixelText(g2, hint, MENU_X, gp.height - 28, new Color(185, 200, 230));
     }
 
     private void drawPixelMotes(Graphics2D g2) {
@@ -322,6 +305,20 @@ public class MenuState extends GameState {
             g2.fillRect((int) pixelMotes[i][0], (int) pixelMotes[i][1], sz, sz);
         }
         g2.setComposite(oldComp);
+    }
+
+    private void drawBigTitleText(Graphics2D g2, String text, int x, int y, Color color) {
+        g2.setColor(new Color(10, 12, 20));
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                if (dx != 0 || dy != 0) {
+                    g2.drawString(text, x + dx, y + dy);
+                }
+            }
+        }
+        g2.drawString(text, x + 4, y + 4);
+        g2.setColor(color);
+        g2.drawString(text, x, y);
     }
 
     private void drawPixelText(Graphics2D g2, String text, int x, int y, Color color) {

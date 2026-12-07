@@ -8,11 +8,13 @@ import GameStates.PlayState;
 
 public class DoubleJumpState extends AirBorneState {
     BufferedImage[] idleframes;
-    int currentframe = 0;
     int framecount = 0;
 
     public DoubleJumpState(Entity entity, BufferedImage[] frames) {
         super(entity);
+        this.collisionWidth = 46;
+        this.collisionHeight = 96;
+        this.staminaConsume = 14;
         idleframes = frames;
     }
 
@@ -23,10 +25,10 @@ public class DoubleJumpState extends AirBorneState {
         framecount = 0;
         e.abletodoublejump = false;
         e.verticalvelocity = -e.jumpforce;
-        VFXDraw smoke =  new VFXDraw(-10 , -70 , e.x , e.y , e.jumpsmoke_fxFrames , e , e.gp);
-        smoke.vfxscale = 2;
+        VFXDraw smoke = new VFXDraw(0, 0, e.centerX, e.y - 30, e.jumpsmoke_fxFrames, e, e.gp);
+        smoke.vfxscale = 1;
         ((PlayState) e.gp.smg.currentstate).vfxlist.add(smoke);
-        e.gp.playSound(8);
+        e.gp.playSound(SoundURL.DOUBLE_JUMP);
     }
 
     @Override
@@ -34,7 +36,7 @@ public class DoubleJumpState extends AirBorneState {
         super.update();
 
         framecount++;
-        if (framecount >= 2) {
+        if (framecount >= 1) {
             if (currentframe == idleframes.length - 1) {
                 e.changeState(e.fallstate);
                 return;

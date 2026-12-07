@@ -6,7 +6,6 @@ import java.awt.image.BufferedImage;
 
 public class WalkState extends GroundedState {
     BufferedImage[] walkframes;
-    int currentframe = 0;
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
@@ -18,6 +17,7 @@ public class WalkState extends GroundedState {
         framewidth *= 5;
         frameheight *= 5;
         walkframes = frames;
+        this.slowness = (e instanceof Playertest) ? 2 : 4;
     }
 
     @Override
@@ -29,20 +29,20 @@ public class WalkState extends GroundedState {
     @Override
     public void update() {
         super.update();
-        if((currentframe == 6 ||currentframe == 17 ) && framecount == 0){
+        if ((currentframe == 12 || currentframe == 34) && framecount == 0) {
             if(e instanceof Playertest)
-            e.gp.playSound(11);
+            e.gp.playSound(SoundURL.WALK);
         }
         if (e.wantToMove() == false && e  instanceof Playertest) {
             if(e.abletotransition == true){
-                    e.changeState(e.walktoidlestate);
-                    return;
+                e.changeState(e.walktoidlestate);
+                return;
             }
             else e.changeState(e.idlestate);
-                }
-        
+        }
+
         framecount++;
-        if (framecount >= 4) {
+        if (framecount >= slowness) {
             currentframe = (currentframe + 1) % walkframes.length;
             framecount = 0;
         }

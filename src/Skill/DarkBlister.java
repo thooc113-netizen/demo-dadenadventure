@@ -7,11 +7,11 @@ import entities.Playertest;
 import states.State;
 
 public class DarkBlister extends ActiveSkill {
-
     public DarkBlister(Playertest p) {
         super(p);
         this.id = 1;
         this.name = "Dark Blister";
+        this.category = SkillCategory.ARCANE_SKILL;
         this.description = "Unleash an accelerating dark wave that pierces through multiple enemies.";
         this.themeColor = new Color(175, 95, 255);
 
@@ -22,7 +22,7 @@ public class DarkBlister extends ActiveSkill {
         this.maxBonusPierce = 3;
 
         this.staminaCost = 18;
-        this.soulCost = 15;
+        this.soulCost = 12;
         this.baseCooldown = 180;
         this.unlockCost = 1;
         this.baseUpgradeCost = 1;

@@ -7,7 +7,6 @@ import entities.Playertest;
 import main.gamepanel;
 
 public class InventoryState extends GameState {
-
     public enum InventoryTabState {
         EQUIPMENT,
         ACTIVE_SKILL,
@@ -44,6 +43,10 @@ public class InventoryState extends GameState {
     public void update() {
         if (gp.keyHandler.inventory) {
             gp.keyHandler.inventory = false;
+            gp.playSound(entities.SoundURL.UI_CLOSE);
+            if (smg.playstate instanceof PlayState ps) {
+                save.SaveManager.save(ps);
+            }
             smg.changeState(smg.playstate);
             return;
         }
@@ -106,11 +109,11 @@ public class InventoryState extends GameState {
         BufferedImage idleBtnImg   = (theme.button1 != null) ? theme.button1 : theme.btnDarkWide;
 
         drawTabButton(g2d, tabEquipRect, "EQUIPMENT", state == InventoryTabState.EQUIPMENT,
-                state == InventoryTabState.EQUIPMENT ? activeBtnImg : idleBtnImg);
+        state == InventoryTabState.EQUIPMENT ? activeBtnImg : idleBtnImg);
         drawTabButton(g2d, tabActiveRect, "ACTIVE SKILL", state == InventoryTabState.ACTIVE_SKILL,
-                state == InventoryTabState.ACTIVE_SKILL ? activeBtnImg : idleBtnImg);
+        state == InventoryTabState.ACTIVE_SKILL ? activeBtnImg : idleBtnImg);
         drawTabButton(g2d, tabPassiveRect, "PASSIVE SKILL", state == InventoryTabState.PASSIVE_SKILL,
-                state == InventoryTabState.PASSIVE_SKILL ? activeBtnImg : idleBtnImg);
+        state == InventoryTabState.PASSIVE_SKILL ? activeBtnImg : idleBtnImg);
 
         if (state == InventoryTabState.EQUIPMENT) {
             equipmentPanel.draw(g2d, mx, my);

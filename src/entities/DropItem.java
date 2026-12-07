@@ -59,14 +59,13 @@ public class DropItem extends Entity {
                 frictionCounter = 0;
             }
         }
-        
     }
 
     @Override
     public void draw(Graphics g) {
         super.draw(g);
         if (showcollisionbox)
-            drawCollisionBox(g);
+        drawCollisionBox(g);
     }
 
     public void chasePlayer(Playertest p){
@@ -74,7 +73,7 @@ public class DropItem extends Entity {
         int Y = (p.collisionbox.y*2 + p.collisionbox.height)/2;
         int coinx = (this.collisionbox.x*2 + this.collisionbox.width)/2;
         int coiny = (this.collisionbox.y*2 + this.collisionbox.height)/2;
-        
+
         long dx = coinx - X;
         long dy = coiny - Y;
         long distSq = dx * dx + dy * dy;
@@ -84,7 +83,7 @@ public class DropItem extends Entity {
             startchasingdistant = 1000;
             int horizontalchasing = (X - coinx)/15;
             int verticalchasing = (Y - coiny)/5;
-            this.x += horizontalchasing; 
+            this.x += horizontalchasing;
             this.y += verticalchasing;
             this.syncCollisionBox();
         }

@@ -7,7 +7,6 @@ import entities.StatModifier.StatType;
 import items.Rarity.rarity;
 
 public class Equipment extends Item {
-
     public enum EquipType {
         WEAPON,
         HEAD,
@@ -145,8 +144,8 @@ public class Equipment extends Item {
 
         for (int i = 0; i < MAX_GEM_SLOTS; i++) {
             this.gemSlots[i] = (item.gemSlots != null && item.gemSlots[i] != null)
-                    ? new GemSlot(item.gemSlots[i])
-                    : new GemSlot();
+            ? new GemSlot(item.gemSlots[i])
+            : new GemSlot();
         }
 
         rollSubstats();
@@ -170,7 +169,7 @@ public class Equipment extends Item {
 
     public int getUnlockSlotCoinCost(int slotIndex) {
         if (slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return 0;
-        int[] baseSlotCoins = { 120, 300, 700, 1500, 3000 };
+        int[] baseSlotCoins = { 100, 260, 620, 1300, 2600 };
         return (int) Math.round(baseSlotCoins[slotIndex] * getRarityUnlockMultiplier());
     }
 
@@ -248,7 +247,7 @@ public class Equipment extends Item {
         if (gem == null || inv == null || slotIndex < 0 || slotIndex >= MAX_GEM_SLOTS) return false;
         if (!gemSlots[slotIndex].unlocked || gemSlots[slotIndex].gem != null) return false;
         return inv.coin >= getSocketCoinCost(gem)
-                && inv.getMaterialCount(MAT_MAGIC_DUST) >= getSocketDustCost(gem);
+        && inv.getMaterialCount(MAT_MAGIC_DUST) >= getSocketDustCost(gem);
     }
 
     public boolean socketGem(int slotIndex, Gem gemFromBag, Inventory inv) {
@@ -275,7 +274,7 @@ public class Equipment extends Item {
         Gem existing = gemSlots[slotIndex].gem;
         if (existing == null) return false;
         return inv.coin >= getUnsocketCoinCost(existing)
-                && inv.getMaterialCount(MAT_MAGIC_DUST) >= getUnsocketDustCost(existing);
+        && inv.getMaterialCount(MAT_MAGIC_DUST) >= getUnsocketDustCost(existing);
     }
 
     public boolean unsocketGem(int slotIndex, Inventory inv) {
@@ -322,8 +321,8 @@ public class Equipment extends Item {
         if (gem == null || inv == null) return false;
         if (!isGemRarityAllowedForInfuse(gem)) return false;
         return inv.coin >= getInfuseCoinCost(gem)
-                && inv.getMaterialCount(MAT_MAGIC_DUST) >= getInfuseDustCost(gem)
-                && inv.getMaterialCount(MAT_SOUL_CORE) >= getInfuseCoreCost(gem);
+        && inv.getMaterialCount(MAT_MAGIC_DUST) >= getInfuseDustCost(gem)
+        && inv.getMaterialCount(MAT_SOUL_CORE) >= getInfuseCoreCost(gem);
     }
 
     public boolean infuseGem(Gem gemFromBag, Inventory inv) {
@@ -522,25 +521,25 @@ public class Equipment extends Item {
         this.finalStaminaRegenBonus  = round3(this.finalStaminaRegenBonus);
 
         double flatWeight = (this.finalatkBonus * 2.5)
-                + (this.finaldefBonus * 2.0)
-                + (this.finalhpBonus * 0.5)
-                + (this.finalEnergyShieldBonus * 0.8)
-                + (this.finalManaBonus * 0.4)
-                + (this.finalSoulEnergyBonus * 1.2)
-                + (this.finalHpRegenBonus * 3.0)
-                + (this.finalStaminaRegenBonus * 2.5);
+        + (this.finaldefBonus * 2.0)
+        + (this.finalhpBonus * 0.5)
+        + (this.finalEnergyShieldBonus * 0.8)
+        + (this.finalManaBonus * 0.4)
+        + (this.finalSoulEnergyBonus * 1.2)
+        + (this.finalHpRegenBonus * 3.0)
+        + (this.finalStaminaRegenBonus * 2.5);
 
         double percentWeight = (this.finalHasteBonus * 100 * 3.0)
-                + (this.finalMobilityBonus * 100 * 2.5)
-                + (this.finalCritRateBonus * 100 * 4.0)
-                + (this.finalCritSeverityBonus * 100 * 1.5)
-                + (this.finalArmorPenBonus * 100 * 3.0)
-                + (this.finalSkillRecoveryBonus * 100 * 2.5)
-                + (this.finalBlockRateBonus * 100 * 3.0)
-                + (this.finalBlockSeverityBonus * 100 * 2.0)
-                + (this.finalControlPowerBonus * 100 * 2.0)
-                + (this.finalControlResistBonus * 100 * 2.0)
-                + (this.finalExpGainBonus * 100 * 1.5);
+        + (this.finalMobilityBonus * 100 * 2.5)
+        + (this.finalCritRateBonus * 100 * 4.0)
+        + (this.finalCritSeverityBonus * 100 * 1.5)
+        + (this.finalArmorPenBonus * 100 * 3.0)
+        + (this.finalSkillRecoveryBonus * 100 * 2.5)
+        + (this.finalBlockRateBonus * 100 * 3.0)
+        + (this.finalBlockSeverityBonus * 100 * 2.0)
+        + (this.finalControlPowerBonus * 100 * 2.0)
+        + (this.finalControlResistBonus * 100 * 2.0)
+        + (this.finalExpGainBonus * 100 * 1.5);
 
         double rarityBonus = rarityMult * 10.0;
         this.gearScore = (int) Math.round(flatWeight + percentWeight + rarityBonus + (safeLevel * 2));

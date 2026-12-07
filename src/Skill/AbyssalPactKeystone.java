@@ -5,15 +5,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class AbyssalPactKeystone extends KeyStone {
-
     public AbyssalPactKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Abyssal Soul Pact",
-            "When Energy Shield breaks or taking damage below 50% HP, enter Abyssal Pact for 5s: Instantly restores 25% Energy Shield & 20 Soul Energy, grants +25% Base Damage, +35% Crit Severity, +40% Control Resist, and leeches 10% damage dealt as both HP and Shield. (Cooldown: 20s)",
-            parentIds, drawX, drawY,
-            300,  // 5s duration
-            1200  // 20s cooldown
+        p, id,
+        "Abyssal Soul Pact",
+        "When Energy Shield breaks or taking damage below 50% HP, enter Abyssal Pact for 5s: Instantly restores 25% Energy Shield & 20 Soul Energy, grants +25% Base Damage, +35% Crit Severity, +40% Control Resist, and leeches 10% damage dealt as both HP and Shield. (Cooldown: 20s)",
+        parentIds, drawX, drawY,
+        300,
+        1200
         );
         this.themeColor = new Color(245, 75, 185);
     }

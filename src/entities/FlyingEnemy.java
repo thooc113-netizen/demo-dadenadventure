@@ -3,9 +3,6 @@ package entities;
 import java.awt.Graphics;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
-import javax.imageio.ImageIO;
 
 import GameStates.PlayState;
 import main.gamepanel;
@@ -13,8 +10,7 @@ import states.IdleState;
 import states.State;
 import tiles.TileManager;
 
-public abstract class FlyingEnemy extends Entity {
-
+public abstract class FlyingEnemy extends Enemy {
     public enum FlyingState {
         FLYING, CHASE, ATTACKING, HURT, FLY_TO_FALL, FALLING, DEAD
     }
@@ -26,9 +22,9 @@ public abstract class FlyingEnemy extends Entity {
     public State flyToFallState;
     public State fallingState;
 
-    public int aggroRange = 280;
-    public int attackCooldownMax = 70;
-    public int patrolSwitchTicks = 100;
+    public int aggroRange = 300;
+    public int leashRange = 520;
+    public int patrolSwitchTicks = 110;
     public double patrolSinAmp = 20.0;
     public double patrolSinFreq = 0.04;
     public float gravityAcc = 0.55f;
@@ -40,40 +36,18 @@ public abstract class FlyingEnemy extends Entity {
     public int attackHitEnd = 7;
     public int attackFrameDelay = 4;
 
-    protected int attackCooldownTimer = 0;
     protected int patrolTicks = 0;
     protected int patrolDir = 1;
     protected double sinAngle = 0.0;
     protected int originY;
     protected boolean altitudeInitialized = false;
     protected float fallVelocity = 0f;
+    protected double hoverAngle = 0.0;
 
     public FlyingEnemy(gamepanel gp, int x, int y, int width, int height) {
         super(gp, x, y, width, height);
         this.originY = y;
-    }
-
-    public static BufferedImage[] loadSheet(String path, int frameCount) {
-        try (InputStream in = FlyingEnemy.class.getResourceAsStream(path)) {
-            if (in == null) throw new IOException("Resource not found: " + path);
-            BufferedImage sheet = ImageIO.read(in);
-            int fw = sheet.getWidth() / frameCount;
-            int fh = sheet.getHeight();
-            BufferedImage[] frames = new BufferedImage[frameCount];
-            for (int i = 0; i < frameCount; i++) {
-                frames[i] = sheet.getSubimage(i * fw, 0, fw, fh);
-            }
-            return frames;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new BufferedImage[0];
-        }
-    }
-
-    public static BufferedImage[] safeFallback(BufferedImage[] frames, BufferedImage[] fallback) {
-        if (frames != null && frames.length > 0) return frames;
-        if (fallback != null && fallback.length > 0) return fallback;
-        return new BufferedImage[]{ new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB) };
+        this.attackCooldownMax = 32;
     }
 
     public void transitionState(FlyingState newState) {
@@ -93,14 +67,14 @@ public abstract class FlyingEnemy extends Entity {
         changeState(targetState);
     }
 
-    protected boolean isDying() {
+    public boolean isDying() {
         return currentStateEnum == FlyingState.FLY_TO_FALL
-            || currentStateEnum == FlyingState.FALLING
-            || currentStateEnum == FlyingState.DEAD;
+        || currentStateEnum == FlyingState.FALLING
+        || currentStateEnum == FlyingState.DEAD;
     }
 
     @Override
-    public void takeDamage(int damage, Entity attacker , boolean spark , boolean needvfx) {
+    public void takeDamage(int damage, Entity attacker, boolean spark, boolean needvfx) {
         if (!active || stats.hp <= 0 || attacker == null || isDying()) return;
         super.takeDamage(damage, attacker, spark, needvfx);
 
@@ -108,6 +82,7 @@ public abstract class FlyingEnemy extends Entity {
             transitionState(FlyingState.FLY_TO_FALL);
         } else {
             currentStateEnum = FlyingState.HURT;
+            loseTargetTimer = loseTargetMaxTicks;
         }
     }
 
@@ -115,9 +90,20 @@ public abstract class FlyingEnemy extends Entity {
     public void update() {
         if (!active || currentstate == null) return;
 
-        checkInitialAltitude();
+        if (stats.hp <= 0 && !isDying()) {
+            transitionState(FlyingState.FLY_TO_FALL);
+        }
+        if (currentstate == deadstate && currentStateEnum != FlyingState.DEAD) {
+            currentStateEnum = FlyingState.DEAD;
+        }
+
+        stats.updateRegen();
+        if (invinciblecounter > 0) invinciblecounter--;
+        if (hitFlashTimer > 0) hitFlashTimer--;
         if (stats.flashcounter > 0) stats.flashcounter--;
-        applyKnockback();
+
+        checkInitialAltitude();
+        applyFlyingKnockback();
 
         switch (currentStateEnum) {
             case FLY_TO_FALL, DEAD -> currentstate.update();
@@ -126,11 +112,18 @@ public abstract class FlyingEnemy extends Entity {
                 currentstate.update();
                 if (currentstate != hitstate) currentStateEnum = FlyingState.FLYING;
             }
-            default -> updateAI();
+            default -> {
+                if (!isCrowdControlled()) {
+                    updateFlyingAI();
+                } else {
+                    currentstate.update();
+                }
+            }
         }
 
         syncCollisionBox();
         refreshCenter();
+        if (statusmng != null) statusmng.update();
         if (healthbar != null) healthbar.update();
     }
 
@@ -148,7 +141,7 @@ public abstract class FlyingEnemy extends Entity {
         currentstate.update();
     }
 
-    protected void updateAI() {
+    protected void updateFlyingAI() {
         if (attackCooldownTimer > 0) attackCooldownTimer--;
         if (currentStateEnum == FlyingState.ATTACKING) {
             currentstate.update();
@@ -156,41 +149,137 @@ public abstract class FlyingEnemy extends Entity {
         }
 
         Playertest player = getPlayer();
-        if (player != null && player.active) {
-            int plrLeft = player.x, plrRight = player.x + 85, plrCenterX = player.x + 42, plrChestY = player.y - 65;
-            int myCenterX = this.x + cbOffsetX, myCenterY = this.y - this.height / 2;
-            double distToPlayer = Math.hypot(plrCenterX - myCenterX, plrChestY - myCenterY);
+        if (player != null && player.active && player.currentstate != player.deadstate && player.collisionbox != null) {
+            int plrCenterX = player.collisionbox.x + player.collisionbox.width / 2;
+            int plrCenterY = player.collisionbox.y + player.collisionbox.height / 2;
+            int myCenterX = this.collisionbox.x + this.collisionbox.width / 2;
+            int myCenterY = this.collisionbox.y + this.collisionbox.height / 2;
 
-            if (distToPlayer <= aggroRange) {
+            double distToPlayer = Math.hypot(plrCenterX - myCenterX, plrCenterY - myCenterY);
+            boolean canSee = (distToPlayer <= leashRange) && hasLineOfSight(player);
+
+            boolean engaged = (currentStateEnum == FlyingState.CHASE && distToPlayer <= leashRange && (canSee || loseTargetTimer > 0))
+            || (distToPlayer <= aggroRange && canSee);
+
+            if (engaged) {
+                if (canSee) loseTargetTimer = loseTargetMaxTicks;
+                else loseTargetTimer--;
+
                 boolean isLeftOfPlayer = (myCenterX < plrCenterX);
-                facingleft = !isLeftOfPlayer;
+                if (Math.abs(plrCenterX - myCenterX) > facingDeadzone) {
+                    facingleft = !isLeftOfPlayer;
+                }
 
-                int mouthX = facingleft ? (this.x + 50) : (this.x + 115);
-                double surfaceDist = isLeftOfPlayer ? (plrLeft - mouthX) : (mouthX - plrRight);
-                double deltaY = plrChestY - myCenterY;
+                double horizontalGap = isLeftOfPlayer
+                ? (player.collisionbox.x - (this.collisionbox.x + this.collisionbox.width))
+                : (this.collisionbox.x - (player.collisionbox.x + player.collisionbox.width));
+                double deltaY = Math.abs(plrCenterY - myCenterY);
 
-                if (surfaceDist <= 22 && surfaceDist >= -15 && Math.abs(deltaY) <= 50 && attackCooldownTimer <= 0) {
+                if (horizontalGap <= 38 && horizontalGap >= -28 && deltaY <= 60 && attackCooldownTimer <= 0) {
                     transitionState(FlyingState.ATTACKING);
                     currentstate.update();
                     return;
-                } else {
-                    if (currentStateEnum != FlyingState.CHASE) transitionState(FlyingState.CHASE);
-                    double targetX = isLeftOfPlayer ? (plrLeft - 130) : (plrRight - 35);
-                    double targetY = plrChestY + this.height / 2;
-                    double moveDX = targetX - this.x, moveDY = targetY - this.y;
-                    double moveDist = Math.hypot(moveDX, moveDY);
-
-                    if (attackCooldownTimer > 0) {
-                        if (surfaceDist < 15) this.x += isLeftOfPlayer ? -1 : 1;
-                    } else if (moveDist > 2) {
-                        this.x += (int) Math.round((moveDX / moveDist) * speed);
-                        this.y += (int) Math.round((moveDY / moveDist) * speed);
-                    }
                 }
-            } else patrol();
-        } else patrol();
+
+                if (currentStateEnum != FlyingState.CHASE) transitionState(FlyingState.CHASE);
+
+                if (attackCooldownTimer > 0) {
+                    hoverAngle += 0.07;
+                    double hoverOffsetX = (isLeftOfPlayer ? -105 : 105) + Math.cos(hoverAngle) * 24;
+                    double hoverOffsetY = -55 + Math.sin(hoverAngle * 1.5) * 18;
+                    moveTowardsWorldPoint(plrCenterX + hoverOffsetX, plrCenterY + hoverOffsetY, Math.max(1, speed));
+                } else {
+                    double targetCenterX = isLeftOfPlayer
+                    ? (player.collisionbox.x - this.collisionbox.width * 0.45)
+                    : (player.collisionbox.x + player.collisionbox.width + this.collisionbox.width * 0.45);
+                    moveTowardsWorldPoint(targetCenterX, plrCenterY, speed);
+                }
+            } else {
+                patrol();
+            }
+        } else {
+            patrol();
+        }
 
         currentstate.update();
+    }
+
+    protected void moveTowardsWorldPoint(double targetCenterX, double targetCenterY, int moveSpeed) {
+        int myCenterX = this.collisionbox.x + this.collisionbox.width / 2;
+        int myCenterY = this.collisionbox.y + this.collisionbox.height / 2;
+        double dx = targetCenterX - myCenterX;
+        double dy = targetCenterY - myCenterY;
+        double dist = Math.hypot(dx, dy);
+        if (dist <= 2) return;
+
+        int stepX = (int) Math.round((dx / dist) * moveSpeed);
+        int stepY = (int) Math.round((dy / dist) * moveSpeed);
+        moveWithTileCollision(stepX, stepY);
+    }
+
+    protected void moveWithTileCollision(int stepX, int stepY) {
+        syncCollisionBox();
+        if (stepX != 0) {
+            if (!isBoxCollidingWithMap(collisionbox.x + stepX, collisionbox.y, collisionbox.width, collisionbox.height)) {
+                this.x += stepX;
+            } else {
+                int dirX = Integer.signum(stepX);
+                for (int i = 0; i < Math.abs(stepX); i++) {
+                    if (!isBoxCollidingWithMap(collisionbox.x + dirX, collisionbox.y, collisionbox.width, collisionbox.height)) {
+                        this.x += dirX;
+                        collisionbox.x += dirX;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            syncCollisionBox();
+        }
+        if (stepY != 0) {
+            if (!isBoxCollidingWithMap(collisionbox.x, collisionbox.y + stepY, collisionbox.width, collisionbox.height)) {
+                this.y += stepY;
+            } else {
+                int dirY = Integer.signum(stepY);
+                for (int i = 0; i < Math.abs(stepY); i++) {
+                    if (!isBoxCollidingWithMap(collisionbox.x, collisionbox.y + dirY, collisionbox.width, collisionbox.height)) {
+                        this.y += dirY;
+                        collisionbox.y += dirY;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            syncCollisionBox();
+        }
+    }
+
+    protected boolean isBoxCollidingWithMap(int bx, int by, int bw, int bh) {
+        try {
+            if (bw <= 0 || bh <= 0) return false;
+            if (gp == null || gp.smg == null || !(gp.smg.currentstate instanceof PlayState ps)) return false;
+            TileManager tm = ps.tmg;
+            if (tm == null || tm.tile == null || tm.mapLayers == null) return false;
+            int ts = tm.tilesize;
+            if (ts <= 0) return false;
+
+            if (bx < 0 || by < 0 || bx + bw > tm.maxWorldCol * ts || by + bh > tm.maxWorldRow * ts) {
+                return true;
+            }
+
+            int leftCol = Math.max(0, bx / ts);
+            int rightCol = Math.min(tm.maxWorldCol - 1, (bx + bw - 1) / ts);
+            int topRow = Math.max(0, by / ts);
+            int bottomRow = Math.min(tm.maxWorldRow - 1, (by + bh - 1) / ts);
+            for (int r = topRow; r <= bottomRow; r++) {
+                for (int c = leftCol; c <= rightCol; c++) {
+                    int tileId = tm.mapLayers[2][r][c];
+                    if (tileId >= 0 && tileId < tm.tile.length && tm.tile[tileId] != null && tm.tile[tileId].collision) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+        return false;
     }
 
     @Override
@@ -200,11 +289,21 @@ public abstract class FlyingEnemy extends Entity {
             transitionState(FlyingState.FLYING);
         }
 
-        x += speed * patrolDir;
+        int stepX = speed * patrolDir;
+        if (isBoxCollidingWithMap(collisionbox.x + stepX, collisionbox.y, collisionbox.width, collisionbox.height)) {
+            patrolDir *= -1;
+            patrolTicks = 0;
+        } else {
+            this.x += stepX;
+        }
         facingleft = patrolDir < 0;
 
         sinAngle += patrolSinFreq;
-        y = (int) (originY + Math.sin(sinAngle) * patrolSinAmp);
+        int desiredY = (int) (originY + Math.sin(sinAngle) * patrolSinAmp);
+        int stepY = desiredY - this.y;
+        if (!isBoxCollidingWithMap(collisionbox.x, collisionbox.y + stepY, collisionbox.width, collisionbox.height)) {
+            this.y = desiredY;
+        }
 
         patrolTicks++;
         if (patrolTicks >= patrolSwitchTicks) {
@@ -215,32 +314,17 @@ public abstract class FlyingEnemy extends Entity {
 
     public void onAttackComplete() {
         attackCooldownTimer = attackCooldownMax;
-        x += facingleft ? 16 : -16;
-        y -= 8;
+        int recoilX = facingleft ? 14 : -14;
+        moveWithTileCollision(recoilX, -6);
         transitionState(FlyingState.CHASE);
     }
 
-    public boolean damagePlayer(Rectangle attackHitbox) {
-        Playertest player = getPlayer();
-        if (player == null || !player.active || player.collisionbox == null) return false;
-        if (!attackHitbox.intersects(player.collisionbox)) return false;
-        player.takeDamage(DamageCal.dmgCalFunc(this, player), this , true , true);
-        return true;
-    }
-
-    protected void applyKnockback() {
+    protected void applyFlyingKnockback() {
         if (knockbackVelocity != 0) {
-            x += knockbackVelocity;
+            moveWithTileCollision(knockbackVelocity, 0);
             if (knockbackVelocity > 0) knockbackVelocity--;
             else knockbackVelocity++;
         }
-    }
-
-    protected Playertest getPlayer() {
-        if (gp != null && gp.smg != null && gp.smg.currentstate instanceof PlayState ps) {
-            return ps.player;
-        }
-        return null;
     }
 
     @Override
@@ -275,14 +359,12 @@ public abstract class FlyingEnemy extends Entity {
                 TileManager tm = ps.tmg;
                 if (tm != null && tm.tile != null && tm.mapLayers != null) {
                     int realTileSize = tm.tilesize;
-                    int col = (this.x + (this.width / 2)) / realTileSize;
-                    if (col >= 0 && col < 50) {
-                        int startRow = Math.max(0, Math.min(49, this.y / realTileSize));
-                        for (int r = startRow; r < 50; r++) {
-                            int tileId = tm.mapLayers[2][r][col];
-                            if (tileId >= 0 && tileId < tm.tile.length && tm.tile[tileId] != null && tm.tile[tileId].collision) {
-                                return r * realTileSize;
-                            }
+                    int col = Math.max(0, Math.min(tm.maxWorldCol - 1, (this.x + cbOffsetX) / realTileSize));
+                    int startRow = Math.max(0, Math.min(tm.maxWorldRow - 1, this.y / realTileSize));
+                    for (int r = startRow; r < tm.maxWorldRow; r++) {
+                        int tileId = tm.mapLayers[2][r][col];
+                        if (tileId >= 0 && tileId < tm.tile.length && tm.tile[tileId] != null && tm.tile[tileId].collision) {
+                            return r * realTileSize;
                         }
                     }
                 }
@@ -305,14 +387,18 @@ public abstract class FlyingEnemy extends Entity {
         BufferedImage frameToDraw = currentstate.getCurrentFrame();
         if (frameToDraw == null) return;
 
-        int drawWidth = frameToDraw.getWidth() * scale;
-        int drawHeight = frameToDraw.getHeight() * scale;
-        int drawX = (this.x - gp.cameraX) + (currentstate.xOffset * scale) + spriteOffsetX;
-        int drawY = (this.y - gp.cameraY) - drawHeight + (currentstate.yOffset * scale) + spriteOffsetY;
+        int drawWidth = (int) Math.round(frameToDraw.getWidth() * scale);
+        int drawHeight = (int) Math.round(frameToDraw.getHeight() * scale);
+        int footX = this.centerX - gp.cameraX;
+        boolean drawUnflipped = flip ? !facingleft : facingleft;
+        int dir = drawUnflipped ? 1 : -1;
+        int drawX = footX - drawWidth / 2 + dir * ((int) Math.round(currentstate.xOffset * scale) + spriteOffsetX);
+        int drawY = (this.y - gp.cameraY) - drawHeight + (int) Math.round(currentstate.yOffset * scale) + spriteOffsetY;
 
-        if (facingleft) g.drawImage(frameToDraw, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
-        else g.drawImage(frameToDraw, drawX, drawY, drawWidth, drawHeight, null);
+        if (drawUnflipped) g.drawImage(frameToDraw, drawX, drawY, drawWidth, drawHeight, null);
+        else g.drawImage(frameToDraw, drawX + drawWidth, drawY, -drawWidth, drawHeight, null);
 
+        if (statusmng != null) statusmng.draw(g);
         if (showcollisionbox) drawCollisionBox(g);
         if (showhitbox) drawHitBox(g);
     }
@@ -322,7 +408,7 @@ public abstract class FlyingEnemy extends Entity {
         private int frame, ticks;
 
         public FlyIdleState(FlyingEnemy enemy, BufferedImage[] frames) {
-            super(enemy, frames.length > 0 ? frames : new BufferedImage[]{ new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB) });
+            super(enemy, frames.length > 0 ? frames : new BufferedImage[] { new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB) });
             this.frames = frames;
         }
 
@@ -344,7 +430,6 @@ public abstract class FlyingEnemy extends Entity {
         private final FlyingEnemy enemy;
         private final BufferedImage[] frames;
         private int frame, ticks;
-        private boolean hitThisCycle;
         private double lungeDirX = 0, lungeDirY = 0;
 
         public FlyAttackState(FlyingEnemy enemy, BufferedImage[] frames) {
@@ -359,15 +444,22 @@ public abstract class FlyingEnemy extends Entity {
 
         @Override
         public void enter() {
-            frame = 0; ticks = 0; hitThisCycle = false; hitbox = null;
+            frame = 0;
+            ticks = 0;
+            hitbox = null;
+            enemy.hitlist.clear();
             Playertest player = enemy.getPlayer();
-            if (player != null && player.active) {
-                enemy.facingleft = ((enemy.x + enemy.cbOffsetX) >= (player.x + 42));
-                lungeDirX = enemy.facingleft ? -1.0 : 1.0;
-                double dy = (player.y - 65) - (enemy.y - enemy.height / 2);
-                lungeDirY = (Math.abs(dy) > 5) ? Math.signum(dy) * 0.5 : 0;
+            if (player != null && player.active && player.collisionbox != null) {
+                int plrCenterX = player.collisionbox.x + player.collisionbox.width / 2;
+                int plrCenterY = player.collisionbox.y + player.collisionbox.height / 2;
+                int myCenterX = enemy.collisionbox.x + enemy.collisionbox.width / 2;
+                int myCenterY = enemy.collisionbox.y + enemy.collisionbox.height / 2;
+                enemy.facingleft = (myCenterX >= plrCenterX);
+                lungeDirX = enemy.facingleft ? -1.5 : 1.5;
+                double dy = plrCenterY - myCenterY;
+                lungeDirY = (Math.abs(dy) > 5) ? Math.signum(dy) * 0.6 : 0;
             } else {
-                lungeDirX = enemy.facingleft ? -1.0 : 1.0;
+                lungeDirX = enemy.facingleft ? -1.5 : 1.5;
                 lungeDirY = 0;
             }
         }
@@ -379,11 +471,11 @@ public abstract class FlyingEnemy extends Entity {
             if (frames.length == 0) { enemy.onAttackComplete(); return; }
 
             if (frame >= enemy.attackHitStart && frame <= enemy.attackHitEnd) {
-                enemy.x += (int) Math.round(lungeDirX);
-                enemy.y += (int) Math.round(lungeDirY);
-                int hx = enemy.facingleft ? (enemy.x + 30) : (enemy.x + 95);
-                hitbox = new Rectangle(hx, enemy.y - enemy.height + 10, 36, enemy.height - 20);
-                if (!hitThisCycle) hitThisCycle = enemy.damagePlayer(hitbox);
+                enemy.moveWithTileCollision((int) Math.round(lungeDirX), (int) Math.round(lungeDirY));
+                int hx = enemy.facingleft
+                ? (enemy.collisionbox.x - 32)
+                : (enemy.collisionbox.x + enemy.collisionbox.width - 24);
+                hitbox = new Rectangle(hx, enemy.collisionbox.y + 4, 56, Math.max(36, enemy.collisionbox.height - 8));
             } else {
                 hitbox = null;
             }

@@ -32,9 +32,8 @@ public class DropItemGenerate {
             tier = EnemyTier.NORMAL;
         }
 
-        grantMonsterExp(monsterLevel, playState.player);
+        grantMonsterExp(monsterLevel, tier, spawnX, spawnY, playState);
 
-        // 1. Rớt tiền tệ (theo Darkrise: quái thường ~75% rớt bạc/xu, Elite/Boss 100%)
         double coinChance = switch (tier) {
             case NORMAL -> 0.75;
             case DEFECTIVE -> 0.90;
@@ -43,12 +42,12 @@ public class DropItemGenerate {
         if (rand.nextDouble() < coinChance) {
             double coinTierMult = switch (tier) {
                 case NORMAL -> 1.0;
-                case DEFECTIVE -> 1.8;
-                case ELITE -> 2.5;
-                case BOSS -> 5.0;
+                case DEFECTIVE -> 2.0;
+                case ELITE -> 3.2;
+                case BOSS -> 7.0;
             };
-            int baseValue = 3 + (monsterLevel * 3);
-            int variance = rand.nextInt(monsterLevel + 3);
+            int baseValue = 6 + (monsterLevel * 5);
+            int variance = rand.nextInt(monsterLevel + 4);
             int totalValue = (int) Math.round((baseValue + variance) * coinTierMult);
 
             int goldCount = 0;
@@ -94,7 +93,6 @@ public class DropItemGenerate {
             }
         }
 
-        // Rớt Gem tiền tệ: tính tổng Gem theo bậc quái + cấp độ rồi quy đổi thành các object GemTier
         int gemChance = switch (tier) {
             case NORMAL -> 12 + (monsterLevel / 10);
             case DEFECTIVE -> 45 + (monsterLevel / 6);
@@ -103,10 +101,10 @@ public class DropItemGenerate {
         };
         if (rand.nextInt(100) < Math.min(100, gemChance)) {
             int totalGems = switch (tier) {
-                case NORMAL -> 1 + rand.nextInt(Math.max(1, 2 + monsterLevel / 12));
-                case DEFECTIVE -> 4 + rand.nextInt(Math.max(2, 6 + monsterLevel / 6));
-                case ELITE -> 12 + rand.nextInt(Math.max(4, 15 + monsterLevel / 4));
-                case BOSS -> 55 + rand.nextInt(Math.max(10, 65 + monsterLevel));
+                case NORMAL -> 1 + rand.nextInt(Math.max(1, 1 + monsterLevel / 15));
+                case DEFECTIVE -> 2 + rand.nextInt(Math.max(2, 3 + monsterLevel / 8));
+                case ELITE -> 6 + rand.nextInt(Math.max(3, 8 + monsterLevel / 5));
+                case BOSS -> 22 + rand.nextInt(Math.max(8, 20 + monsterLevel / 2));
             };
 
             int chestCount = 0;
@@ -163,22 +161,44 @@ public class DropItemGenerate {
             }
         }
 
-        // 2. Rớt vật phẩm từ dải ID của currentMap theo trọng số độ hiếm kiểu Darkrise
+        int biomeMatId = getBiomeMaterialId(currentMap);
+        if (biomeMatId > 0) {
+            double biomeMatChance = switch (tier) {
+                case NORMAL -> 0.08;
+                case DEFECTIVE -> 0.25;
+                case ELITE -> 0.65;
+                case BOSS -> 1.00;
+            };
+            if (rand.nextDouble() < biomeMatChance) {
+                int matQty = switch (tier) {
+                    case NORMAL -> 1;
+                    case DEFECTIVE -> 1;
+                    case ELITE -> 1 + rand.nextInt(2);
+                    case BOSS -> 3 + rand.nextInt(3);
+                };
+                Item matItem = ItemRegistry.createItem(biomeMatId, monsterLevel);
+                if (matItem instanceof items.Material m) {
+                    m.count = matQty;
+                    playState.enemyList.add(new ItemDrop(playState.gp, spawnX, spawnY, m));
+                }
+            }
+        }
+
         if (currentMap == null || currentMap.dropItemPool == null || currentMap.dropItemPool.length == 0) {
             return;
         }
 
         int rollAttempts = switch (tier) {
             case NORMAL -> 1;
-            case DEFECTIVE -> 2;
+            case DEFECTIVE -> 1;
             case ELITE -> 2;
-            case BOSS -> 3;
+            case BOSS -> 2;
         };
         double dropChance = switch (tier) {
-            case NORMAL -> 0.22;
-            case DEFECTIVE -> 0.45;
-            case ELITE -> 0.75;
-            case BOSS -> 1.00;
+            case NORMAL -> 0.10;
+            case DEFECTIVE -> 0.24;
+            case ELITE -> 0.45;
+            case BOSS -> 0.85;
         };
 
         for (int i = 0; i < rollAttempts; i++) {
@@ -191,6 +211,16 @@ public class DropItemGenerate {
                 }
             }
         }
+    }
+
+    public static int getBiomeMaterialId(Map map) {
+        if (map == null) return -1;
+        String cls = map.getClass().getSimpleName();
+        if (cls.startsWith("TheBotane")) return 231;
+        if (cls.startsWith("SunsetValley")) return 232;
+        if (cls.startsWith("RockyPass")) return 233;
+        if (cls.startsWith("Sporewood")) return 234;
+        return -1;
     }
 
     private static int pickWeightedItemId(int[] pool, int monsterLevel, EnemyTier tier, double mapQualityBonus) {
@@ -211,8 +241,8 @@ public class DropItemGenerate {
                 continue;
             }
             Rarity.rarity r = (template.rarestatus != null && template.rarestatus.rare != null)
-                    ? template.rarestatus.rare
-                    : Rarity.rarity.COMMON;
+            ? template.rarestatus.rare
+            : Rarity.rarity.COMMON;
 
             double w = switch (r) {
                 case COMMON -> 100.0;
@@ -242,15 +272,67 @@ public class DropItemGenerate {
     }
 
     public static void grantMonsterExp(int monsterLevel, Playertest player) {
-        if (player == null) return;
+        grantMonsterExp(monsterLevel, EnemyTier.NORMAL, player);
+    }
 
-        double baseExp = 15.0 * Math.pow(monsterLevel, 1.35);
+    public static void grantMonsterExp(int monsterLevel, EnemyTier tier, Playertest player) {
+        GameStates.PlayState ps = (player != null && player.gp != null && player.gp.smg != null
+        && player.gp.smg.currentstate instanceof GameStates.PlayState state) ? state : null;
+        int sx = (player != null) ? player.centerX : 0;
+        int sy = (player != null) ? (player.centerY - 30) : 0;
+        grantMonsterExp(monsterLevel, tier, sx, sy, ps, player);
+    }
+
+    public static void grantMonsterExp(int monsterLevel, EnemyTier tier, int spawnX, int spawnY, PlayState playState) {
+        grantMonsterExp(monsterLevel, tier, spawnX, spawnY, playState, playState != null ? playState.player : null);
+    }
+
+    private static void grantMonsterExp(int monsterLevel, EnemyTier tier, int spawnX, int spawnY,
+    PlayState playState, Playertest player) {
+        if (player == null) return;
+        EnemyTier safeTier = (tier != null) ? tier : EnemyTier.NORMAL;
+        double tierExpMult = switch (safeTier) {
+            case NORMAL -> 1.0;
+            case DEFECTIVE -> 2.0;
+            case ELITE -> 3.5;
+            case BOSS -> 8.0;
+        };
+
+        double baseExp = 15.0 * Math.pow(monsterLevel, 1.35) * tierExpMult;
         double randomVariance = 0.9 + (rand.nextDouble() * 0.2);
         int finalExpDrop = (int) Math.max(1, Math.round(baseExp * randomVariance));
+
+        PlayState ps = playState;
+        if (ps == null && player.gp != null && player.gp.smg != null
+        && player.gp.smg.currentstate instanceof GameStates.PlayState state) {
+            ps = state;
+        }
+        if (ps != null && ps.dmgtext != null) {
+            java.awt.Color expColor = switch (safeTier) {
+                case BOSS -> new java.awt.Color(255, 215, 75);
+                case ELITE -> new java.awt.Color(115, 255, 195);
+                default -> new java.awt.Color(110, 255, 145);
+            };
+            int expFontSize = (safeTier == EnemyTier.BOSS || safeTier == EnemyTier.ELITE) ? 23 : 20;
+            ps.dmgtext.add(new DamageText(spawnX, spawnY - 28, "+" + finalExpDrop + " EXP",
+            expColor, expFontSize, false, ps.gp));
+        }
 
         boolean isLevelUp = player.stats.gainExp(finalExpDrop, player);
         if (isLevelUp) {
             player.gp.playSound(SoundURL.LEVEL_UP);
+            if (ps != null) {
+                VFXDraw levelUpVfx = new VFXDraw(0, -80, player.centerX, player.centerY,
+                new GetImageClass().loadLevelUpVfx(), player, player.gp);
+                levelUpVfx.followentity = true;
+                levelUpVfx.speed = 1.5;
+                levelUpVfx.vfxscale = 0.8;
+                levelUpVfx.lit = true;
+                levelUpVfx.lightradius = 160;
+                levelUpVfx.color = new java.awt.Color(255, 225, 130);
+                ps.forevfx.add(levelUpVfx);
+                save.SaveManager.save(ps);
+            }
         }
     }
 }

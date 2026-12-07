@@ -9,9 +9,9 @@ import entities.Playertest;
 import main.gamepanel;
 
 public class JeweryState extends GameState {
-
     public enum JeweryTabState {
-        SOCKET_GEM
+        SOCKET_GEM,
+        FUSE_GEM
     }
 
     public JeweryTabState state = JeweryTabState.SOCKET_GEM;
@@ -19,9 +19,10 @@ public class JeweryState extends GameState {
     private final Playertest player;
     private final UITheme theme;
     private final GemSocketPanel gemSocketPanel;
+    private final GemFusionPanel gemFusionPanel;
 
-    // 4 custom Jeweler UI assets (jewery_image_1..4.png)
     public BufferedImage jewelerFrameBg;
+    private BufferedImage customBg;
     public BufferedImage jewelerPedestal;
     public BufferedImage jewelerWorkbench;
     public BufferedImage gemSocketSlotImg;
@@ -29,8 +30,8 @@ public class JeweryState extends GameState {
     private int mx, my;
     private boolean antidoubleclick = false;
 
-    // Shifted inward to clear the ornate left corner crystal of jewelerFrameBg
     private final Rectangle tabSocketRect = new Rectangle(124, 56, 236, 48);
+    private final Rectangle tabFuseRect   = new Rectangle(376, 56, 236, 48);
 
     public JeweryState(StateManager sm, gamepanel gp) {
         this(sm, gp, ((PlayState) sm.playstate).player);
@@ -42,6 +43,7 @@ public class JeweryState extends GameState {
         this.theme = new UITheme();
         loadJewelerAssets();
         this.gemSocketPanel = new GemSocketPanel(player, gp, theme, this);
+        this.gemFusionPanel = new GemFusionPanel(player, gp, theme, this);
     }
 
     private void loadJewelerAssets() {
@@ -49,6 +51,7 @@ public class JeweryState extends GameState {
         jewelerPedestal  = loadAsset("jewery_image_2.png");
         jewelerWorkbench = loadAsset("jewery_image_3.png");
         gemSocketSlotImg = loadAsset("jewery_image_4.png");
+        customBg         = null;
     }
 
     private BufferedImage loadAsset(String fileName) {
@@ -72,6 +75,7 @@ public class JeweryState extends GameState {
     @Override
     public void enter() {
         gemSocketPanel.onEnter();
+        gemFusionPanel.onEnter();
     }
 
     @Override
@@ -79,6 +83,10 @@ public class JeweryState extends GameState {
         if (gp.keyHandler.esc || gp.keyHandler.inventory) {
             gp.keyHandler.esc = false;
             gp.keyHandler.inventory = false;
+            gp.playSound(entities.SoundURL.UI_CLOSE);
+            if (smg.playstate instanceof PlayState ps) {
+                save.SaveManager.save(ps);
+            }
             smg.changeState(smg.playstate);
             return;
         }
@@ -88,6 +96,8 @@ public class JeweryState extends GameState {
 
         if (state == JeweryTabState.SOCKET_GEM) {
             gemSocketPanel.update(mx, my);
+        } else if (state == JeweryTabState.FUSE_GEM) {
+            gemFusionPanel.update(mx, my);
         }
 
         if (gp.mouseHandler.mouseClicked && gp.mouseHandler.mouseClicked != antidoubleclick) {
@@ -99,12 +109,21 @@ public class JeweryState extends GameState {
     private void handleMouseClick(int mx, int my) {
         if (tabSocketRect.contains(mx, my)) {
             state = JeweryTabState.SOCKET_GEM;
+            gemSocketPanel.onEnter();
+            gp.playSound(entities.SoundURL.UI_CLICK);
+            return;
+        }
+        if (tabFuseRect.contains(mx, my)) {
+            state = JeweryTabState.FUSE_GEM;
+            gemFusionPanel.onEnter();
             gp.playSound(entities.SoundURL.UI_CLICK);
             return;
         }
 
         if (state == JeweryTabState.SOCKET_GEM) {
             gemSocketPanel.handleMouseClick(mx, my);
+        } else if (state == JeweryTabState.FUSE_GEM) {
+            gemFusionPanel.handleMouseClick(mx, my);
         }
     }
 
@@ -118,38 +137,35 @@ public class JeweryState extends GameState {
         g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 1. Dark backdrop + BlackSmith-style header strip
         g2d.setColor(new Color(10, 12, 20, 242));
         g2d.fillRect(0, 0, gp.width, gp.height);
 
-        if (theme.panelBg != null) {
-            Shape oldClip = g2d.getClip();
-            g2d.setClip(0, 0, gp.width, 86);
-            g2d.drawImage(theme.panelBg, 0, 0, gp.width, gp.height, null);
-            g2d.setClip(oldClip);
+        if (customBg != null) {
+            g2d.drawImage(customBg, 0, 0, gp.width, gp.height, null);
         }
 
-        // 2. Custom Jeweler outer gothic frame (jewery_image_1.png)
         if (jewelerFrameBg != null) {
             g2d.drawImage(jewelerFrameBg, 0, 0, gp.width, gp.height, null);
         }
 
-        // 3. Top Tab Bar (fontTitle centered cleanly inside tab button)
         BufferedImage activeTabImg = (theme.btnRedWide != null) ? theme.btnRedWide : theme.button1;
-        drawTabButton(g2d, tabSocketRect, "GEM SOCKETING", state == JeweryTabState.SOCKET_GEM, activeTabImg);
+        BufferedImage idleTabImg   = (theme.btnDarkWide != null) ? theme.btnDarkWide : theme.button1;
+        drawTabButton(g2d, tabSocketRect, "GEM SOCKETING", state == JeweryTabState.SOCKET_GEM,
+        state == JeweryTabState.SOCKET_GEM ? activeTabImg : idleTabImg);
+        drawTabButton(g2d, tabFuseRect, "GEM FUSION", state == JeweryTabState.FUSE_GEM,
+        state == JeweryTabState.FUSE_GEM ? activeTabImg : idleTabImg);
 
-        // NPC Subtitle shifted inward so it never touches the right corner ornament
-        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 22f));
+        g2d.setFont(theme.fontGothic.deriveFont(Font.BOLD, 24f));
         String npcTitle = "ELARA THE GEMCRAFTER";
         int titleW = g2d.getFontMetrics().stringWidth(npcTitle);
         theme.drawStylizedText(g2d, npcTitle, gp.width - titleW - 124-30, 77, new Color(205, 165, 255), 4);
 
-        // 4. Active Panel
         if (state == JeweryTabState.SOCKET_GEM) {
             gemSocketPanel.draw(g2d, mx, my);
+        } else if (state == JeweryTabState.FUSE_GEM) {
+            gemFusionPanel.draw(g2d, mx, my);
         }
 
-        // 5. Shared Resource Footer (lifted above bottom frame border)
         drawResourceFooter(g2d);
     }
 
@@ -159,7 +175,7 @@ public class JeweryState extends GameState {
         if (slot != null) {
             theme.draw9Slice(g2d, slot, rect.x, rect.y, rect.width, rect.height, 8);
         }
-        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
+        g2d.setFont(theme.fontCursed.deriveFont(Font.BOLD, 17f));
         FontMetrics fm = g2d.getFontMetrics();
         int tw = fm.stringWidth(text);
         int tx = rect.x + (rect.width - tw) / 2;

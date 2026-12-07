@@ -7,9 +7,10 @@ import javax.imageio.ImageIO;
 import items.Equipment;
 import items.Item;
 import items.Rarity.rarity;
+import font.Fonts;
 
 public class UITheme {
-    public Font fontText, fontTitle;
+    public Font fontText, fontTitle, fontGothic, fontCursed, fontPixel, fontDisplay;
     public BufferedImage panelBg, tooltipBg, namePanel, divider;
     public BufferedImage slotBlank, slotCommon, slotUncommon, slotRare, slotEpic, slotLegendary, slotMythical;
     public BufferedImage slotWeapon, slotArmor, slotBoots, slotHelmet, slotShield, slotRing, slotGloves, slotArtifact, button1;
@@ -44,16 +45,13 @@ public class UITheme {
     }
 
     private void loadFonts() {
-        try {
-            InputStream is1 = getClass().getResourceAsStream("/font/SVN-Determination-Sans.otf");
-            fontText = Font.createFont(Font.TRUETYPE_FONT, is1).deriveFont(Font.PLAIN, 14f);
-
-            InputStream is3 = getClass().getResourceAsStream("/font/AncientModernTales-a7Po.ttf");
-            fontTitle = Font.createFont(Font.TRUETYPE_FONT, is3).deriveFont(Font.PLAIN, 22f);
-        } catch (Exception e) {
-            fontText = new Font("Arial", Font.PLAIN, 14);
-            fontTitle = new Font("Arial", Font.BOLD, 22);
-        }
+        Fonts.loadFonts();
+        fontText   = (Fonts.font1 != null) ? Fonts.font1 : new Font("Arial", Font.PLAIN, 14);
+        fontTitle  = (Fonts.font2 != null) ? Fonts.font2 : new Font("Arial", Font.BOLD, 22);
+        fontGothic = (Fonts.font3 != null) ? Fonts.font3 : fontTitle;
+        fontCursed = (Fonts.font4 != null) ? Fonts.font4 : fontTitle;
+        fontPixel  = (Fonts.font5 != null) ? Fonts.font5 : fontTitle;
+        fontDisplay = (Fonts.font6 != null) ? Fonts.font6 : fontTitle;
     }
 
     private BufferedImage loadSafeImage(String... paths) {
@@ -71,10 +69,10 @@ public class UITheme {
 
     private BufferedImage loadCodeGenImage(String exactFileName, boolean cleanWhiteFringe) {
         BufferedImage img = loadSafeImage(
-                "/" + exactFileName,
-                "/Inventory/" + exactFileName,
-                "/ItemAndResources/" + exactFileName,
-                "/UI/" + exactFileName
+        "/" + exactFileName,
+        "/Inventory/" + exactFileName,
+        "/ItemAndResources/" + exactFileName,
+        "/UI/" + exactFileName
         );
         if (img != null && cleanWhiteFringe) {
             return cleanOuterBrightFringe(img);
@@ -93,7 +91,7 @@ public class UITheme {
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 boolean nearOuterEdge = (x < 6 || x >= w - 6 || y < 6 || y >= h - 6)
-                        || ((x < 22 || x >= w - 22) && (y < 65 || y >= h - 65));
+                || ((x < 22 || x >= w - 22) && (y < 65 || y >= h - 65));
                 if (!nearOuterEdge) continue;
 
                 int argb = dst.getRGB(x, y);
@@ -170,7 +168,7 @@ public class UITheme {
 
     public Color getRarityColor(rarity r) {
         if (r == null)
-            return Color.WHITE;
+        return Color.WHITE;
         return switch (r) {
             case COMMON -> new Color(215, 215, 215);
             case UNCOMMON -> new Color(85, 225, 105);
@@ -183,7 +181,7 @@ public class UITheme {
 
     public BufferedImage getRaritySlotImage(rarity r) {
         if (r == null)
-            return slotBlank;
+        return slotBlank;
         BufferedImage img = switch (r) {
             case COMMON -> slotCommon;
             case UNCOMMON -> slotUncommon;
@@ -197,7 +195,7 @@ public class UITheme {
 
     public void drawItemInSlot(Graphics2D g, Item item, int x, int y, int size) {
         if (item == null)
-            return;
+        return;
         BufferedImage bg = getRaritySlotImage(item.rarestatus != null ? item.rarestatus.rare : rarity.COMMON);
         if (bg != null) {
             g.drawImage(bg, x, y, size, size, null);
@@ -236,9 +234,9 @@ public class UITheme {
         } else if (style == 4) {
             g2d.setColor(new Color(0, 0, 0, 240));
             for (int dx = -1; dx <= 1; dx++)
-                for (int dy = -1; dy <= 1; dy++)
-                    if (dx != 0 || dy != 0)
-                        g2d.drawString(text, x + dx, y + dy);
+            for (int dy = -1; dy <= 1; dy++)
+            if (dx != 0 || dy != 0)
+            g2d.drawString(text, x + dx, y + dy);
             g2d.drawString(text, x + 2, y + 2);
             g2d.setColor(textColor.darker());
             g2d.drawString(text, x, y + 1);
@@ -252,7 +250,7 @@ public class UITheme {
 
     public void draw9Slice(Graphics2D g, BufferedImage img, int x, int y, int width, int height, int edge) {
         if (img == null || width <= 0 || height <= 0)
-            return;
+        return;
         int w = img.getWidth();
         int h = img.getHeight();
 
@@ -309,7 +307,7 @@ public class UITheme {
     }
 
     public void draw9SliceButton(Graphics2D g2d, Rectangle rect, String text, BufferedImage btnImg,
-                                 boolean hovered, Color textColor, float fontSize, int textStyle) {
+    boolean hovered, Color textColor, float fontSize, int textStyle) {
         BufferedImage targetImg = (btnImg != null) ? btnImg : (button1 != null ? button1 : btnDark);
         if (targetImg != null) {
             draw9Slice(g2d, targetImg, rect.x, rect.y, rect.width, rect.height, 8);
@@ -335,7 +333,8 @@ public class UITheme {
         }
 
         if (text != null && !text.isEmpty()) {
-            g2d.setFont(fontText.deriveFont(Font.BOLD, fontSize));
+            Font btnFont = (fontSize >= 15f && fontTitle != null) ? fontTitle : fontText;
+            g2d.setFont(btnFont.deriveFont(Font.BOLD, fontSize));
             FontMetrics fm = g2d.getFontMetrics();
             int tw = fm.stringWidth(text);
             int tx = rect.x + (rect.width - tw) / 2;
@@ -346,7 +345,7 @@ public class UITheme {
 
     public void drawDurabilityVignette(Graphics2D g, int x, int y, int width, int height, Equipment eq) {
         if (eq == null || eq.MaxDurability <= 0 || eq.Durability >= eq.MaxDurability)
-            return;
+        return;
         float ratio = Math.max(0.0f, Math.min(1.0f, (float) eq.Durability / eq.MaxDurability));
         float missing = 1.0f - ratio;
 
@@ -365,9 +364,9 @@ public class UITheme {
         }
 
         RadialGradientPaint p = new RadialGradientPaint(
-                x + width / 2f, y + height / 2f, width / 2f,
-                new float[] { 0.0f, 0.45f, 1.0f },
-                new Color[] { new Color(0, 0, 0, 0), midColor, edgeColor });
+        x + width / 2f, y + height / 2f, width / 2f,
+        new float[] { 0.0f, 0.45f, 1.0f },
+        new Color[] { new Color(0, 0, 0, 0), midColor, edgeColor });
         Paint old = g.getPaint();
         g.setPaint(p);
         g.fillRoundRect(x + 4, y + 4, width - 8, height - 8, 8, 8);

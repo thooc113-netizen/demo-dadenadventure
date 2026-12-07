@@ -15,6 +15,6 @@ public class Tile {
     public BufferedImage tileimage;
     public boolean collision = false;
     public Tile(BufferedImage image){
-     this.tileimage = image;
+        this.tileimage = image;
     }
 }

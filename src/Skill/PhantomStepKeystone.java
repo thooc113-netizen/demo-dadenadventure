@@ -5,15 +5,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class PhantomStepKeystone extends KeyStone {
-
     public PhantomStepKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Phantom Step",
-            "When taking damage below 60% HP, activate for 3s: Instantly restore 30 Stamina, +40% Mobility, and +35% Block Rate. (Cooldown: 18s)",
-            parentIds, drawX, drawY,
-            180,  // 3s duration
-            1080  // 18s cooldown
+        p, id,
+        "Phantom Step",
+        "When taking damage below 60% HP, activate for 3s: Instantly restore 30 Stamina, +40% Mobility, and +35% Block Rate. (Cooldown: 18s)",
+        parentIds, drawX, drawY,
+        180,
+        1080
         );
         this.themeColor = new Color(180, 100, 255);
     }

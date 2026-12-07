@@ -1,5 +1,6 @@
 package entities;
 
+import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
@@ -31,7 +32,7 @@ public class Currency extends DropItem {
                     bronzeCache[i] = sheet.getSubimage(i * w, 0, w, h);
                 }
             }
-            
+
             if (silverCache == null) {
                 BufferedImage sheet = ImageIO.read(Currency.class.getResourceAsStream("/ItemAndResources/silver.png"));
                 silverCache = new BufferedImage[6];
@@ -41,7 +42,7 @@ public class Currency extends DropItem {
                     silverCache[i] = sheet.getSubimage(i * w, 0, w, h);
                 }
             }
-            
+
             if (goldCache == null) {
                 BufferedImage sheet = ImageIO.read(Currency.class.getResourceAsStream("/ItemAndResources/gold.png"));
                 goldCache = new BufferedImage[6];
@@ -63,10 +64,10 @@ public class Currency extends DropItem {
         if (this.currtype == currencytype.gold && goldCache != null) return goldCache;
         if (this.currtype == currencytype.gem && gemCache != null) return gemCache;
 
-        coinidle = new BufferedImage[6]; 
+        coinidle = new BufferedImage[6];
         try {
             BufferedImage sheet = null;
-            
+
             if (this.currtype == currencytype.bronze) {
                 sheet = ImageIO.read(getClass().getResourceAsStream("/ItemAndResources/bronze.png"));
             } else if (this.currtype == currencytype.silver) {
@@ -83,8 +84,8 @@ public class Currency extends DropItem {
 
             if (sheet != null) {
                 int cols = 6;
-                int frameWidth = sheet.getWidth() / cols; 
-                int frameHeight = sheet.getHeight();      
+                int frameWidth = sheet.getWidth() / cols;
+                int frameHeight = sheet.getHeight();
 
                 for (int i = 0; i < cols; i++) {
                     coinidle[i] = sheet.getSubimage(i * frameWidth, 0, frameWidth, frameHeight);
@@ -95,7 +96,6 @@ public class Currency extends DropItem {
             else if (this.currtype == currencytype.silver) silverCache = coinidle;
             else if (this.currtype == currencytype.gold) goldCache = coinidle;
             else if (this.currtype == currencytype.gem) gemCache = coinidle;
-
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -118,15 +118,15 @@ public class Currency extends DropItem {
         this.changeState(fallstate);
         this.currtype = t;
     }
-    @Override 
+    @Override
     public void update(){
-    super.update();
-    if(gp.smg.currentstate instanceof PlayState){
-    this.chasePlayer(((PlayState)gp.smg.currentstate).player);
+        super.update();
+        if(gp.smg.currentstate instanceof PlayState ps){
+            this.chasePlayer(ps.player);
+            collectFuct(ps.player);
+        }
     }
-    collectFuct(((PlayState)gp.smg.currentstate).player);
-    }
-    @Override 
+    @Override
     public void draw(Graphics g){
         super.draw(g);
     }
@@ -147,16 +147,78 @@ public class Currency extends DropItem {
         ((PlayState)gp.smg.currentstate).enemyList.remove(this);
     }
     public void collectFuct(Playertest p){
+        if (p == null) return;
         if(this.collisionbox.intersects(p.collisionbox) && (this.x < (p.collisionbox.x*2+p.collisionbox.width)/2+10 || this.x > (p.collisionbox.x*2+p.collisionbox.width)/2-10) ){
-        if(this.currtype == currencytype.bronze || this.currtype == currencytype.silver || this.currtype == currencytype.gold ){
-        p.inventory.coin += returnValue(this.currtype);
-        gp.playSound(18);
+            if(this.currtype == currencytype.bronze || this.currtype == currencytype.silver || this.currtype == currencytype.gold ){
+                p.inventory.coin += returnValue(this.currtype);
+                gp.playSound(SoundURL.COIN_COLLECT);
+                spawnCollectEffect(getCoinPrimaryColor(), getCoinHighlightColor(),
+                this.currtype == currencytype.gold ? 12 : 8);
+            }
+            else if(this.currtype == currencytype.gem){
+                p.inventory.gem += returnValue(this.currtype);
+                spawnCollectEffect(new Color(80, 245, 220), new Color(210, 255, 250), 10);
+            }
+
+            remove();
         }
-        else if(this.currtype == currencytype.gem){
-        p.inventory.gem += returnValue(this.currtype);
+    }
+
+    private Color getCoinPrimaryColor() {
+        if (currtype == currencytype.bronze) return new Color(225, 140, 70);
+        if (currtype == currencytype.silver) return new Color(195, 225, 255);
+        return new Color(255, 210, 45);
+    }
+
+    private Color getCoinHighlightColor() {
+        if (currtype == currencytype.bronze) return new Color(255, 205, 140);
+        if (currtype == currencytype.silver) return new Color(255, 255, 255);
+        return new Color(255, 250, 170);
+    }
+
+    protected void spawnCollectEffect(Color primary, Color highlight, int sparkCount) {
+        if (gp == null || gp.smg == null || !(gp.smg.currentstate instanceof PlayState ps)) {
+            return;
         }
 
-        remove();
-    }
+        double cx = this.collisionbox.x + this.collisionbox.width * 0.5;
+        double cy = this.collisionbox.y + this.collisionbox.height * 0.5;
+
+        for (int i = 0; i < sparkCount; i++) {
+            double angle = (Math.PI * 2.0 * i) / sparkCount + (Math.random() - 0.5) * 0.4;
+            double speed = 3.0 + Math.random() * 3.8;
+            Color c = (i % 2 == 0) ? primary : highlight;
+
+            Particle spark = new Particle(cx, cy, Math.cos(angle) * speed, Math.sin(angle) * speed,
+            14 + (int) (Math.random() * 8), c, gp);
+            spark.type = Particle.particletype.SPARK;
+            spark.gravity = false;
+            spark.fiction = true;
+            spark.collision = false;
+            spark.lit = true;
+            spark.lightradius = 28;
+            spark.exception = true;
+            spark.particlesize = 4;
+            spark.trailLength = 5;
+            spark.drawOval = true;
+            ps.particlelist.add(spark);
+        }
+
+        int moteCount = Math.max(4, sparkCount / 2);
+        for (int i = 0; i < moteCount; i++) {
+            double vx = (Math.random() - 0.5) * 1.8;
+            double vy = -1.5 - Math.random() * 2.0;
+            Particle mote = new Particle(cx + (Math.random() - 0.5) * 10, cy + (Math.random() - 0.5) * 8,
+            vx, vy, 20 + (int) (Math.random() * 10), highlight, gp);
+            mote.type = Particle.particletype.OVAL;
+            mote.gravity = false;
+            mote.fiction = true;
+            mote.collision = false;
+            mote.lit = true;
+            mote.lightradius = 24;
+            mote.exception = true;
+            mote.particlesize = 4 + (int) (Math.random() * 3);
+            ps.particlelist.add(mote);
+        }
     }
 }

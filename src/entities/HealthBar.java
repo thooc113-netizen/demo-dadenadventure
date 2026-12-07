@@ -9,12 +9,25 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
+import font.Fonts;
 import main.gamepanel;
 
 public class HealthBar {
     private static BufferedImage[] uiaui;
+    private static BufferedImage[] enemyBarEmpty;
+    private static BufferedImage[] enemyBarFull;
+    private static final int[][] ENEMY_FILL_OFFSET = {
+        { 14, 2 },
+        { 16, 6 },
+        { 20, 7 },
+        { 24, 9 }
+    };
+    private static final double[] ENEMY_BAR_SCALE = { 1.0, 1.08, 1.15, 1.25 };
+
     private static Font fontSoul14Bold;
     private static Font fontBarValue;
+    private static Font fontEnemyLevel;
+    private static Font fontEnemyTierTag;
 
     double shieldpercentage;
     Entity e;
@@ -28,25 +41,25 @@ public class HealthBar {
     public static void preloadResources() {
         if (uiaui != null) return;
         uiaui = new BufferedImage[9];
+        enemyBarEmpty = new BufferedImage[4];
+        enemyBarFull = new BufferedImage[4];
 
-        try (InputStream is3 = HealthBar.class.getResourceAsStream("/font/AncientModernTales-a7Po.ttf")) {
-            if (is3 != null) {
-                Font baseFont3 = Font.createFont(Font.TRUETYPE_FONT, is3);
-                fontSoul14Bold = baseFont3.deriveFont(Font.BOLD, 14f);
-            }
-        } catch (Exception e) {
-            fontSoul14Bold = new Font("Arial", Font.BOLD, 14);
-        }
+        Fonts.loadFonts();
+        fontSoul14Bold = Fonts.get(Fonts.font1, Font.BOLD, 15f);
 
         try (InputStream is1 = HealthBar.class.getResourceAsStream("/font/SVN-Determination-Sans.otf")) {
             if (is1 != null) {
                 Font baseFont1 = Font.createFont(Font.TRUETYPE_FONT, is1);
                 fontBarValue = baseFont1.deriveFont(Font.BOLD, 12f);
+                fontEnemyLevel = baseFont1.deriveFont(Font.BOLD, 13f);
+                fontEnemyTierTag = baseFont1.deriveFont(Font.BOLD, 11f);
             }
         } catch (Exception ignored) {
         }
         if (fontBarValue == null) {
             fontBarValue = new Font("Arial", Font.BOLD, 12);
+            fontEnemyLevel = new Font("Arial", Font.BOLD, 13);
+            fontEnemyTierTag = new Font("Arial", Font.BOLD, 11);
         }
 
         try {
@@ -70,18 +83,28 @@ public class HealthBar {
                 uiaui[6] = copySubImage(sheet, 26, 16, 62, 10);
             }
             try (InputStream s5 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Empty.png")) {
-                if (s5 != null) {
-                    uiaui[7] = ImageIO.read(s5);
-                }
+                if (s5 != null) uiaui[7] = ImageIO.read(s5);
             }
             try (InputStream s6 = HealthBar.class.getResourceAsStream("/statusbar/EnergyShield Bar Full.png")) {
-                if (s6 != null) {
-                    uiaui[8] = ImageIO.read(s6);
-                }
+                if (s6 != null) uiaui[8] = ImageIO.read(s6);
+            }
+
+            String[] tierKeys = { "normal", "defective", "elite", "boss" };
+            for (int i = 0; i < tierKeys.length; i++) {
+                enemyBarEmpty[i] = loadOptional("/statusbar/enemy_bar_" + tierKeys[i] + "_empty.png", uiaui[0]);
+                enemyBarFull[i]  = loadOptional("/statusbar/enemy_bar_" + tierKeys[i] + "_full.png", uiaui[1]);
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private static BufferedImage loadOptional(String path, BufferedImage fallback) {
+        try (InputStream is = HealthBar.class.getResourceAsStream(path)) {
+            if (is != null) return ImageIO.read(is);
+        } catch (Exception ignored) {
+        }
+        return fallback;
     }
 
     private static BufferedImage copySubImage(BufferedImage src, int x, int y, int w, int h) {
@@ -181,15 +204,90 @@ public class HealthBar {
             String stamText = e.stats.stamina + " / " + e.stats.basestamina;
             int stamTx = 78 + (barWidth - fm.stringWidth(stamText)) / 2;
             drawStylizedText(g2d, stamText, stamTx, 67, new Color(210, 255, 210), 2);
+        } else if (!(e instanceof DropItem) && e.collisionbox != null) {
+            Graphics2D g2d = (Graphics2D) g;
+            g2d.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        } else if (!(e instanceof DropItem)) {
-            int drawX = e.collisionbox.x - gp.cameraX;
-            int drawY = e.collisionbox.y - uiaui[0].getHeight() - gp.cameraY;
-            g.drawImage(uiaui[0], drawX, drawY, uiaui[0].getWidth(), uiaui[0].getHeight(), null);
+            Enemy.EnemyTier tier = (e instanceof Enemy en && en.tier != null)
+            ? en.tier
+            : Enemy.EnemyTier.NORMAL;
+            int tierIdx = switch (tier) {
+                case NORMAL    -> 0;
+                case DEFECTIVE -> 1;
+                case ELITE     -> 2;
+                case BOSS      -> 3;
+            };
 
-            int enemyHpW = (int) (74 * healthpercentage);
-            if (enemyHpW > 0) {
-                g.drawImage(uiaui[1], drawX + 14, drawY + 2, drawX + 14 + enemyHpW, drawY + 10, 0, 0, enemyHpW, 8, null);
+            BufferedImage emptyImg = (enemyBarEmpty != null && enemyBarEmpty[tierIdx] != null) ? enemyBarEmpty[tierIdx] : uiaui[0];
+            BufferedImage fullImg  = (enemyBarFull  != null && enemyBarFull[tierIdx]  != null) ? enemyBarFull[tierIdx]  : uiaui[1];
+            double scale = ENEMY_BAR_SCALE[tierIdx];
+            int fillOffX = (emptyImg == uiaui[0]) ? 14 : ENEMY_FILL_OFFSET[tierIdx][0];
+            int fillOffY = (emptyImg == uiaui[0]) ? 2  : ENEMY_FILL_OFFSET[tierIdx][1];
+
+            int barW = (int) Math.round(emptyImg.getWidth() * scale);
+            int barH = (int) Math.round(emptyImg.getHeight() * scale);
+            int anchorX = (e.centerX > 0) ? e.centerX : (e.collisionbox.x + e.collisionbox.width / 2);
+            int drawX = anchorX - barW / 2 - gp.cameraX;
+            int drawY = e.collisionbox.y - barH - 6 - gp.cameraY;
+
+            g2d.drawImage(emptyImg, drawX, drawY, barW, barH, null);
+
+            int srcFullW = fullImg.getWidth();
+            int srcFullH = fullImg.getHeight();
+            int srcFillW = (int) Math.round(srcFullW * healthpercentage);
+            if (srcFillW > 0) {
+                int dstX1 = drawX + (int) Math.round(fillOffX * scale);
+                int dstY1 = drawY + (int) Math.round(fillOffY * scale);
+                int dstW  = (int) Math.round(srcFillW * scale);
+                int dstH  = (int) Math.round(srcFullH * scale);
+                g2d.drawImage(fullImg, dstX1, dstY1, dstX1 + dstW, dstY1 + dstH,
+                0, 0, srcFillW, srcFullH, null);
+            }
+
+            if (e.stats != null && e.stats.maxenergyshield > 0 && shieldpercentage > 0) {
+                int esX = drawX + (int) Math.round(fillOffX * scale);
+                int esY = drawY + barH + 1;
+                int esMaxW = (int) Math.round(srcFullW * scale);
+                g2d.setColor(new Color(20, 12, 32, 210));
+                g2d.fillRect(esX, esY, esMaxW, 3);
+                g2d.setColor(new Color(185, 110, 255));
+                g2d.fillRect(esX, esY, Math.max(1, (int) Math.round(esMaxW * shieldpercentage)), 3);
+            }
+
+            if (e.stats != null) {
+                String lvTxt = "Lv." + Math.max(1, e.stats.level);
+                Color lvCol = switch (tier) {
+                    case NORMAL    -> new Color(235, 238, 245);
+                    case DEFECTIVE -> new Color(220, 145, 255);
+                    case ELITE     -> new Color(255, 215, 95);
+                    case BOSS      -> new Color(255, 95, 115);
+                };
+                g2d.setFont(fontEnemyLevel);
+                FontMetrics fmLv = g2d.getFontMetrics();
+                int lvX = drawX - fmLv.stringWidth(lvTxt) - 5;
+                int lvY = drawY + (barH + fmLv.getAscent() - fmLv.getDescent()) / 2;
+                drawStylizedText(g2d, lvTxt, lvX, lvY, lvCol, 2);
+            }
+
+            if (tier != Enemy.EnemyTier.NORMAL) {
+                String tag = switch (tier) {
+                    case DEFECTIVE -> "CORRUPTED";
+                    case ELITE     -> "ELITE";
+                    case BOSS      -> "BOSS";
+                    default        -> "";
+                };
+                Color tagCol = switch (tier) {
+                    case DEFECTIVE -> new Color(215, 125, 255);
+                    case ELITE     -> new Color(255, 205, 80);
+                    case BOSS      -> new Color(255, 75, 95);
+                    default        -> Color.WHITE;
+                };
+                g2d.setFont(fontEnemyTierTag);
+                FontMetrics fmTag = g2d.getFontMetrics();
+                int tagX = drawX + (barW - fmTag.stringWidth(tag)) / 2;
+                int tagY = drawY - 3;
+                drawStylizedText(g2d, tag, tagX, tagY, tagCol, 2);
             }
         }
     }

@@ -31,7 +31,7 @@ public class MusicManager {
             searchResults.addAll(allSongs);
             return;
         }
-        
+
         for (File file : allSongs) {
             if (file.getName().toLowerCase().contains(keyword.toLowerCase())) {
                 searchResults.add(file);

@@ -7,15 +7,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class ExecutionerKeystone extends KeyStone {
-
     public ExecutionerKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Crimson Executioner",
-            "Hitting an enemy below 40% HP (or landing a Critical Hit below 60% HP) triggers Executioner for 5s: +30% Base Damage, +35% Armor Pen, +45% Crit Severity, and attacks deal +15% bonus execute damage while restoring 5 HP. (Cooldown: 16s)",
-            parentIds, drawX, drawY,
-            300,  // 5s duration
-            960   // 16s cooldown
+        p, id,
+        "Crimson Executioner",
+        "Hitting an enemy below 40% HP (or landing a Critical Hit below 60% HP) triggers Executioner for 5s: +30% Base Damage, +35% Armor Pen, +45% Crit Severity, and attacks deal +15% bonus execute damage while restoring 5 HP. (Cooldown: 16s)",
+        parentIds, drawX, drawY,
+        300,
+        960
         );
         this.themeColor = new Color(245, 75, 185);
     }

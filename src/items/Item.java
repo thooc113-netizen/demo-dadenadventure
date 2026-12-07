@@ -8,10 +8,10 @@ public class Item {
     public int id;
     public String name;
     public String description;
-    public BufferedImage image; 
+    public BufferedImage image;
     public ItemType type;
     public Rarity rarestatus;
-    
+
     public enum ItemType {
         EQUIP,  CONSUMABLE, MATERIAL
     }
@@ -28,5 +28,5 @@ public class Item {
         this.image = item.image;
         this.type = item.type;
         this.rarestatus = item.rarestatus;
-    } 
+    }
 }

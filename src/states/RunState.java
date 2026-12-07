@@ -6,7 +6,6 @@ import java.awt.image.BufferedImage;
 
 public class RunState extends GroundedState {
     BufferedImage[] walkframes;
-    int currentframe = 0;
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
@@ -15,6 +14,8 @@ public class RunState extends GroundedState {
 
     public RunState(Entity e , BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 56;
+        this.collisionHeight = 100;
         framewidth *= 5;
         frameheight *= 5;
         walkframes = frames;
@@ -26,25 +27,25 @@ public class RunState extends GroundedState {
         e.speed += 0;
         currentframe = 0;
         framecount = 0;
-        e.gp.playSound(11);
+        e.gp.playSound(SoundURL.RUN_STEP);
     }
 
     @Override
     public void update() {
-        if((currentframe == 7 || currentframe == 16) && framecount == 0){
-            e.gp.playSound(11);
+        if ((currentframe == 14 || currentframe == 32) && framecount == 0){
+            e.gp.playSound(SoundURL.RUN_STEP);
         }
         if(currentfacing != e.facingleft){
             e.changeState(e.runturnstate);
             return;
         }
         if(e.wantToRun() == false){
-           e.changeState(e.runstopstate);
-           return;
+            e.changeState(e.runstopstate);
+            return;
         }
         super.update();
         framecount++;
-        if (framecount >= 2) {
+        if (framecount >= 1) {
             currentframe = (currentframe + 1) % walkframes.length;
             framecount = 0;
         }

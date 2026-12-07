@@ -12,10 +12,6 @@ import items.Rarity.rarity;
 import main.gamepanel;
 
 public class RepairSalvagePanel {
-
-    // =========================================================================
-    // 1. BẢNG CẤU HÌNH TÙY BIẾN (BALANCE & LAYOUT)
-    // =========================================================================
     public static double REPAIR_COIN_PER_DURABILITY = 0.6;
     public static int DURABILITY_PER_IRON_SCRAP     = 40;
 
@@ -32,16 +28,12 @@ public class RepairSalvagePanel {
     public static final int MAT_MAGIC_DUST          = 55;
     public static final int MAT_SOUL_CORE           = 57;
 
-    // Tọa độ Layout chuẩn xác (không chồng chữ, căn lề đối xứng)
     private static final int LEFT_BOX_X = 85,    LEFT_BOX_Y = 96,  LEFT_BOX_W = 620, LEFT_BOX_H = 544;
     private static final int EQUIP_START_X = 115, EQUIP_START_Y = 172, EQUIP_COLS = 4;
     private static final int BAG_START_X = 115,   BAG_START_Y = 334,   BAG_COLS = 6, MAX_BAG_SLOTS = 24;
     private static final int SLOT_SIZE = 60,      SLOT_GAP = 68;
     private static final int RIGHT_BOX_X = 730,  RIGHT_BOX_Y = 96, RIGHT_BOX_W = 465, RIGHT_BOX_H = 544;
 
-    // =========================================================================
-    // 2. BIẾN TRẠNG THÁI (STATE VARIABLES)
-    // =========================================================================
     private final Playertest player;
     private final gamepanel gp;
     private final UITheme theme;
@@ -179,9 +171,9 @@ public class RepairSalvagePanel {
                 int[] yield = getSalvageYield(selectedEquip);
                 salvageSingleEquipment(selectedEquip);
                 selectedEquip = null;
-                gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
+                gp.playSound(entities.SoundURL.BLACKSMITH_SALVAGE);
                 statusMessage = String.format("Smelted! +%d Coin, +%d Scrap, +%d Stone, +%d Dust, +%d Core",
-                        yield[4], yield[0], yield[1], yield[2], yield[3]);
+                yield[4], yield[0], yield[1], yield[2], yield[3]);
                 statusColor = new Color(120, 235, 255);
             }
             return;
@@ -315,9 +307,9 @@ public class RepairSalvagePanel {
         }
 
         if (count > 0) {
-            gp.playSound(entities.SoundURL.BLACKSMITH_REPAIR);
+            gp.playSound(entities.SoundURL.BLACKSMITH_SALVAGE);
             statusMessage = String.format("Bulk Smelted %d items! (+%d Scrap, +%d Stone, +%d Dust)",
-                    count, totalScrap, totalStone, totalDust);
+            count, totalScrap, totalStone, totalDust);
             statusColor = new Color(110, 255, 140);
         } else {
             statusMessage = "No bag items matched your current Bulk Smelt filter.";
@@ -326,12 +318,11 @@ public class RepairSalvagePanel {
     }
 
     public void draw(Graphics2D g2d, int mx, int my) {
-        // Khung bên trái: Danh sách trang bị đang mặc & trong túi
         drawSectionBox(g2d, theme, LEFT_BOX_X, LEFT_BOX_Y, LEFT_BOX_W, LEFT_BOX_H, "EQUIPPED GEAR & INVENTORY BAG");
 
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
         theme.drawStylizedText(g2d, "Currently Equipped (Click to Inspect / Repair):",
-                EQUIP_START_X, 162, new Color(255, 220, 115), 1);
+        EQUIP_START_X, 162, new Color(255, 220, 115), 1);
 
         List<Equipment> equipped = getEquippedList();
         for (int i = 0; i < 8; i++) {
@@ -344,7 +335,7 @@ public class RepairSalvagePanel {
 
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
         theme.drawStylizedText(g2d, "Bag Equipment (Orange Dot = Matched Bulk Smelt Filter):",
-                BAG_START_X, 324, new Color(195, 220, 255), 1);
+        BAG_START_X, 324, new Color(195, 220, 255), 1);
 
         List<Equipment> bagEqs = getBagEquipments();
         for (int i = 0; i < MAX_BAG_SLOTS; i++) {
@@ -356,12 +347,10 @@ public class RepairSalvagePanel {
             drawEquipSlot(g2d, theme, r, eq, eq != null && eq == selectedEquip, r.contains(mx, my), bulkMatch);
         }
 
-        // Khung bên phải: Bàn rèn sửa chữa & phân rã tùy biến
         drawSectionBox(g2d, theme, RIGHT_BOX_X, RIGHT_BOX_Y, RIGHT_BOX_W, RIGHT_BOX_H, "CUSTOM ANVIL: REPAIR & SMELT");
         int rx = RIGHT_BOX_X + 25;
 
         if (selectedEquip != null) {
-            // Bệ đặt trang bị (Code_Generated_Image (16).png) ở góc trên bên trái khung phải
             if (theme.forgePedestal != null) {
                 g2d.drawImage(theme.forgePedestal, rx, 148, 76, 76, null);
             }
@@ -370,19 +359,18 @@ public class RepairSalvagePanel {
             }
 
             int infoX = rx + 86;
-            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 15f));
+            g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
             theme.drawStylizedText(g2d, selectedEquip.name + " +" + selectedEquip.upgradelevel, infoX, 166,
-                    getRarityColor(selectedEquip.rarestatus.rare), 2);
+            getRarityColor(selectedEquip.rarestatus.rare), 2);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
             theme.drawStylizedText(g2d, "Item Level: " + selectedEquip.level + "   |   Gear Score: " + selectedEquip.gearScore,
-                    infoX, 188, new Color(210, 215, 225), 1);
+            infoX, 188, new Color(210, 215, 225), 1);
 
-            // Thanh độ bền trực quan (có viền đen chữ nổi bật dễ đọc)
             int ptsToRestore = getPointsToRepair(selectedEquip, REPAIR_RATIOS[repairRatioIndex]);
             double curRatio = (double) selectedEquip.Durability / Math.max(1, selectedEquip.MaxDurability);
             double afterRatio = (double) Math.min(selectedEquip.MaxDurability, selectedEquip.Durability + ptsToRestore)
-                    / Math.max(1, selectedEquip.MaxDurability);
+            / Math.max(1, selectedEquip.MaxDurability);
 
             int barW = 329;
             int barH = 22;
@@ -399,7 +387,7 @@ public class RepairSalvagePanel {
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
             String durText = String.format("Durability: %d / %d (+%d)",
-                    selectedEquip.Durability, selectedEquip.MaxDurability, ptsToRestore);
+            selectedEquip.Durability, selectedEquip.MaxDurability, ptsToRestore);
             int dtw = g2d.getFontMetrics().stringWidth(durText);
             theme.drawStylizedText(g2d, durText, infoX + (barW - dtw) / 2, 214, Color.WHITE, 2);
 
@@ -407,11 +395,11 @@ public class RepairSalvagePanel {
             int sCost = getRepairScrapCost(ptsToRestore);
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             theme.drawStylizedText(g2d, String.format("Repair Cost (%s): %d Coin  +  %d Iron Scrap",
-                    REPAIR_LABELS[repairRatioIndex], cCost, sCost), rx, 246, new Color(255, 220, 110), 1);
+            REPAIR_LABELS[repairRatioIndex], cCost, sCost), rx, 246, new Color(255, 220, 110), 1);
 
             int[] y = getSalvageYield(selectedEquip);
             theme.drawStylizedText(g2d, String.format("Smelt Yield: +%d Scrap | +%d Stone | +%d Dust | +%d Core",
-                    y[0], y[1], y[2], y[3]), rx, 268, new Color(130, 225, 255), 1);
+            y[0], y[1], y[2], y[3]), rx, 268, new Color(130, 225, 255), 1);
         } else {
             if (theme.forgePedestal != null) {
                 g2d.drawImage(theme.forgePedestal, rx + 40, 156, 92, 92, null);
@@ -421,10 +409,9 @@ public class RepairSalvagePanel {
             }
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             theme.drawStylizedText(g2d, "Select an equipment on the left to inspect or smelt.",
-                    rx + 25, 268, new Color(180, 185, 200), 1);
+            rx + 25, 268, new Color(180, 185, 200), 1);
         }
 
-        // Hàng tùy chỉnh 1: Chọn % Độ bền muốn sửa [25%] [50%] [75%] [MAX]
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
         theme.drawStylizedText(g2d, "Repair Amount:", rx, 305, new Color(160, 235, 180), 1);
         for (int i = 0; i < 4; i++) {
@@ -434,7 +421,6 @@ public class RepairSalvagePanel {
             drawActionButton(g2d, theme, btnRepairSteps[i], REPAIR_LABELS[i], mx, my, stepImg, txtCol, 12f);
         }
 
-        // Hàng tùy chỉnh 2: Chọn bậc Rarity tối đa cho Bulk Smelt
         rarity maxR = rarity.values()[maxBulkRarityIndex];
         int matchCount = 0;
         for (Equipment eq : bagEqs) {
@@ -451,29 +437,23 @@ public class RepairSalvagePanel {
 
         drawActionButton(g2d, theme, btnBulkTierPlus, "+", mx, my, theme.btnAmber, Color.WHITE, 14f);
 
-        // Hàng tùy chỉnh 3: Khóa bảo vệ đồ đã cường hóa (+1 trở lên)
         String protTxt = "Protect Enhanced Gear (+1 or higher): " + (protectEnhancedInBulk ? "ON (Safe)" : "OFF");
         BufferedImage protImg = protectEnhancedInBulk ? theme.btnGreen : theme.btnDarkWide;
         drawActionButton(g2d, theme, btnToggleProtectPlus, protTxt, mx, my, protImg,
-                protectEnhancedInBulk ? new Color(230, 255, 235) : new Color(210, 215, 225), 13f);
+        protectEnhancedInBulk ? new Color(230, 255, 235) : new Color(210, 215, 225), 13f);
 
-        // 4 Nút hành động chính bằng draw9Slice
         drawActionButton(g2d, theme, btnRepairSingle, "REPAIR (" + REPAIR_LABELS[repairRatioIndex] + ")",
-                mx, my, theme.btnGreen, Color.WHITE, 13f);
+        mx, my, theme.btnGreen, Color.WHITE, 13f);
         drawActionButton(g2d, theme, btnRepairAll, "REPAIR ALL EQUIP",
-                mx, my, theme.btnAmber, Color.WHITE, 13f);
+        mx, my, theme.btnAmber, Color.WHITE, 13f);
         drawActionButton(g2d, theme, btnSalvage, "SMELT SELECTED",
-                mx, my, theme.btnRed, Color.WHITE, 13f);
+        mx, my, theme.btnRed, Color.WHITE, 13f);
         drawActionButton(g2d, theme, btnBulkSalvage, "BULK SMELT (" + matchCount + ")",
-                mx, my, theme.btnRedWide != null ? theme.btnRedWide : theme.btnRed, new Color(255, 235, 150), 13f);
+        mx, my, theme.btnRedWide != null ? theme.btnRedWide : theme.btnRed, new Color(255, 235, 150), 13f);
 
-        // Thanh thông báo trạng thái đóng khung 9-slice + Biểu tượng Đe Rèn
         drawStatusBannerAndAnvil(g2d, theme, rx, 520, 415, statusMessage, statusColor);
     }
 
-    // =========================================================================
-    // CÁC HÀM VẼ DÙNG CHUNG CHO CẢ 3 PANEL THỢ RÈN (DÙNG ẢNH 9-SLICE & SLOT MỚI)
-    // =========================================================================
     static void drawSectionBox(Graphics2D g2d, UITheme theme, int x, int y, int w, int h, String title) {
         if (theme != null && theme.sectionBoxBg != null) {
             theme.draw9Slice(g2d, theme.sectionBoxBg, x, y, w, h, 38);
@@ -484,7 +464,6 @@ public class RepairSalvagePanel {
             g2d.drawRoundRect(x, y, w, h, 10, 10);
         }
 
-        // Thanh tiêu đề nổi bên trên khung
         int headerX = x + 22;
         int headerY = y + 14;
         int headerW = w - 44;
@@ -497,13 +476,13 @@ public class RepairSalvagePanel {
             FontMetrics fm = g2d.getFontMetrics();
             int tw = fm.stringWidth(title);
             theme.drawStylizedText(g2d, title, headerX + (headerW - tw) / 2,
-                    headerY + (headerH - fm.getHeight()) / 2 + fm.getAscent(),
-                    new Color(255, 225, 115), 2);
+            headerY + (headerH - fm.getHeight()) / 2 + fm.getAscent(),
+            new Color(255, 225, 115), 2);
         }
     }
 
     static void drawEquipSlot(Graphics2D g2d, UITheme theme, Rectangle r, Equipment eq,
-                              boolean selected, boolean hovered, boolean bulkMatched) {
+    boolean selected, boolean hovered, boolean bulkMatched) {
         BufferedImage slotFrame = null;
         if (theme != null) {
             if (selected && theme.bsSlotSelected != null) {
@@ -525,7 +504,6 @@ public class RepairSalvagePanel {
         }
 
         if (eq != null) {
-            // Viền mảnh bên trong theo màu phẩm chất Rarity
             Color rc = getRarityColor(eq.rarestatus.rare);
             g2d.setColor(new Color(rc.getRed(), rc.getGreen(), rc.getBlue(), 155));
             g2d.drawRect(r.x + 5, r.y + 5, r.width - 11, r.height - 11);
@@ -537,7 +515,7 @@ public class RepairSalvagePanel {
                 g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 11f));
                 theme.drawStylizedText(g2d, "+" + eq.upgradelevel, r.x + 7, r.y + 16, new Color(255, 235, 95), 2);
             }
-            // Vạch độ bền nhỏ dưới đáy slot
+
             double ratio = (double) eq.Durability / Math.max(1, eq.MaxDurability);
             g2d.setColor(new Color(15, 15, 20, 200));
             g2d.fillRect(r.x + 8, r.y + r.height - 8, r.width - 16, 4);
@@ -547,7 +525,7 @@ public class RepairSalvagePanel {
     }
 
     static void drawActionButton(Graphics2D g2d, UITheme theme, Rectangle r, String text,
-                                 int mx, int my, BufferedImage btnImg, Color textColor, float fontSize) {
+    int mx, int my, BufferedImage btnImg, Color textColor, float fontSize) {
         boolean hover = r.contains(mx, my);
         if (theme != null) {
             theme.draw9SliceButton(g2d, r, text, btnImg, hover, textColor, fontSize, 2);
@@ -555,7 +533,7 @@ public class RepairSalvagePanel {
     }
 
     static void drawStatusBannerAndAnvil(Graphics2D g2d, UITheme theme, int x, int y, int w,
-                                         String message, Color msgColor) {
+    String message, Color msgColor) {
         if (theme != null && theme.btnDarkWide != null) {
             theme.draw9Slice(g2d, theme.btnDarkWide, x, y, w, 34, 8);
         } else {

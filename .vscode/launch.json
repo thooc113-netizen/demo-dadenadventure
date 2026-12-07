@@ -6,23 +6,38 @@
     "configurations": [
         {
             "type": "java",
-            "name": "initiator",
+            "name": "EnemyAuditHarness",
             "request": "launch",
-            "mainClass": "main.initiator",
+            "mainClass": "main.EnemyAuditHarness",
             "projectName": "game_8c5f58db"
+        },
+        {
+            "type": "java",
+            "name": "XaBongGame",
+            "request": "launch",
+            "mainClass": "XaBongGame",
+            "projectName": ""
         },
         {
             "type": "java",
             "name": "initiator",
             "request": "launch",
-            "mainClass": "initiator",
-            "projectName": "game_8c5f58db"
+            "mainClass": "main.initiator",
+            "projectName": "game_8c5f58db",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/res"
+            ]
         },
         {
             "type": "java",
             "name": "Current File",
             "request": "launch",
-            "mainClass": "${file}"
+            "mainClass": "${file}",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/res"
+            ]
         }
     ]
 }

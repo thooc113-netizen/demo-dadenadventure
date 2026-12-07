@@ -15,13 +15,15 @@ import tiles.TileManager;
 public class DamageCal {
     public static boolean lastHitCrit = false;
     public static boolean lastHitBlocked = false;
+    public static String lastReaction = null;
 
     public static int dmgCalFunc(Entity attacker, Entity enemy) {
         lastHitCrit = false;
         lastHitBlocked = false;
+        lastReaction = null;
 
         if (attacker == null || enemy == null)
-            return 0;
+        return 0;
 
         double randomSpread = 0.95 + (Math.random() * 0.10);
 
@@ -46,6 +48,20 @@ public class DamageCal {
             lastHitBlocked = true;
             double blockReduction = Math.min(0.65, Math.max(0.0, enemy.stats.blockSeverity));
             mitigatedDamage *= (1.0 - blockReduction);
+        }
+
+        if (enemy.statusmng != null) {
+            if (enemy.statusmng.frozen != null && enemy.statusmng.frozen.active
+            && attacker.currentstate != null && attacker.currentstate.dmgmulti >= 1.3) {
+                mitigatedDamage *= 1.60;
+                unmitigatedDamage *= 1.60;
+                lastReaction = StatusEffect.StatusReaction.REACTION_SHATTER;
+            } else if ((enemy.statusmng.sleep != null && enemy.statusmng.sleep.active)
+            || (enemy.statusmng.charm != null && enemy.statusmng.charm.active)) {
+                mitigatedDamage *= 2.00;
+                unmitigatedDamage *= 2.00;
+                lastReaction = StatusEffect.StatusReaction.REACTION_NIGHTMARE;
+            }
         }
 
         if (enemy.stats.energyshield > 0) {

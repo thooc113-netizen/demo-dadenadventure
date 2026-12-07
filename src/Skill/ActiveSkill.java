@@ -8,6 +8,7 @@ import states.State;
 public abstract class ActiveSkill {
     public int id;
     public String name;
+    public SkillCategory category = SkillCategory.ARCANE_SKILL;
     public String description = "";
     public int rank = 1;
     public int maxRank = 10;
@@ -16,6 +17,7 @@ public abstract class ActiveSkill {
     public int cooldownTimer = 0;
     public int staminaCost = 15;
     public int soulCost = 15;
+    public boolean learned = false;
     public boolean isUnlocked = false;
 
     public int unlockCost = 1;
@@ -52,10 +54,11 @@ public abstract class ActiveSkill {
 
     public boolean conditionChecker(Playertest p) {
         if (p == null || !isUnlocked || cooldownTimer > 0) return false;
+        if (this.id != 5 && (p.smng == null || !p.smng.isSoulReleaseUnlocked())) return false;
         State target = getTargetState(p);
         if (target != null && p.currentstate == target) return false;
         return p.stats.stamina >= syncedStaminaCost
-                && p.stats.soulEnergy >= syncedSoulCost;
+        && p.stats.soulEnergy >= syncedSoulCost;
     }
 
     public int getRequiredSkillPoints() {

@@ -1,12 +1,12 @@
 package entities;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.EnumMap;
 import javax.imageio.ImageIO;
 import main.gamepanel;
 
 public class Gem extends Currency {
-
     public enum GemTier {
         SMALL_GEM(1, "/ItemAndResources/gem_small.png"),
         LARGE_GEM(10, "/ItemAndResources/gem_large.png"),
@@ -80,10 +80,17 @@ public class Gem extends Currency {
     public void collectFuct(Playertest p) {
         if (p == null) return;
         if (this.collisionbox.intersects(p.collisionbox)
-                && (this.x < (p.collisionbox.x * 2 + p.collisionbox.width) / 2 + 10
-                        || this.x > (p.collisionbox.x * 2 + p.collisionbox.width) / 2 - 10)) {
+        && (this.x < (p.collisionbox.x * 2 + p.collisionbox.width) / 2 + 10
+        || this.x > (p.collisionbox.x * 2 + p.collisionbox.width) / 2 - 10)) {
             p.inventory.gem += this.gemTier.value;
             gp.playSound(SoundURL.GEM_PICKUP);
+
+            boolean isBigTier = (this.gemTier == GemTier.GEM_POUCH || this.gemTier == GemTier.GEM_CHEST);
+            Color primary = isBigTier ? new Color(110, 255, 225) : new Color(70, 235, 210);
+            Color highlight = isBigTier ? new Color(255, 235, 130) : new Color(210, 255, 250);
+            int sparks = isBigTier ? 16 : 10;
+            spawnCollectEffect(primary, highlight, sparks);
+
             remove();
         }
     }

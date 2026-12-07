@@ -8,8 +8,7 @@ import java.awt.image.BufferedImage;
 
 public class AirAtkNo2State extends AirBorneState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
-    int framecount = 0;
+    double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
@@ -17,9 +16,17 @@ public class AirAtkNo2State extends AirBorneState {
 
     public AirAtkNo2State(Entity e, BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 50;
+        this.collisionHeight = 96;
         currentframes = frames;
-        this.shakeintensity = 4;
-        this.dmgmulti = 1.1f;
+        this.dmgmulti = 1.2f;
+        this.knockbackintensity = 10;
+        this.knockbackintensitybutvertical = 8;
+        this.shakeintensity = 8;
+        this.shaketime = 9;
+        this.abletoshakehorizontally = true;
+        this.abletoshakevertically = true;
+        this.selfKnockback = 5;
     }
 
     @Override
@@ -29,16 +36,16 @@ public class AirAtkNo2State extends AirBorneState {
         currentframe = 0;
         framecount = 0;
         currentfacing = e.facingleft;
-        if(e.facingleft) this.xOffset = -100;
-        else this.xOffset = -25;
+        if(e.facingleft) this.xOffset = 0;
+        else this.xOffset = 0;
         e.gp.playSound(SoundURL.SWORD_SLASH_5);
     }
 
     @Override
     public void update() {
-        framecount++;
+        framecount += (e.stats != null ? Math.max(0.25, e.stats.haste) : 1.0);
         e.facingleft = currentfacing;
-        if (currentframe >= 2 && currentframe <= 12) {
+        if (currentframe >= 4 && currentframe <= 24) {
             int frameheight = e.collisionbox.height*2 ;
             int framewidth = e.collisionbox.width ;
             int hitrange = e.stats.hitrange*3;
@@ -47,19 +54,18 @@ public class AirAtkNo2State extends AirBorneState {
             } else {
                 hitbox = new Rectangle(e.x + framewidth, e.y - frameheight, hitrange, frameheight);
             }
-        
         } else {
-            hitbox = null; 
+            hitbox = null;
         }
-        if(currentframe >= 12 && e.wantToAtk() == true) nextatk = true;
-        if (framecount >= 3) {
-            if (currentframe == currentframes.length-1) {
+        if (currentframe >= 24 && e.wantToAtk() == true) nextatk = true;
+        while (framecount >= 1.5) {
+            if (currentframe >= currentframes.length - 1) {
                 e.changeState(e.fallstate);
                 xOffset = 0;
                 return;
             }
             currentframe++;
-            framecount = 0;
+            framecount -= 1.5;
         }
     }
 

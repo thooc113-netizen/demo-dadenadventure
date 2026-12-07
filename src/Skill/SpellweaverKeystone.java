@@ -5,15 +5,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class SpellweaverKeystone extends KeyStone {
-
     public SpellweaverKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Arcane Spellweaver",
-            "Casting an Active Skill or hitting enemies above 70% Soul Energy triggers Spellweaver for 4.5s: Instantly refunds 20 Stamina & 12 Soul Energy, grants +35% Skill Recovery, +25% Haste, +20% Base Damage, and hits restore 2.5 Soul Energy. (Cooldown: 14s)",
-            parentIds, drawX, drawY,
-            270,  // 4.5s duration
-            840   // 14s cooldown
+        p, id,
+        "Arcane Spellweaver",
+        "Casting an Active Skill or hitting enemies above 70% Soul Energy triggers Spellweaver for 4.5s: Instantly refunds 20 Stamina & 12 Soul Energy, grants +35% Skill Recovery, +25% Haste, +20% Base Damage, and hits restore 2.5 Soul Energy. (Cooldown: 14s)",
+        parentIds, drawX, drawY,
+        270,
+        840
         );
         this.themeColor = new Color(245, 75, 185);
     }
@@ -22,9 +21,9 @@ public class SpellweaverKeystone extends KeyStone {
     protected boolean checkTriggerCondition() {
         if (p == null || p.currentstate == null) return false;
         return p.currentstate == p.necroblaster
-            || p.currentstate == p.lightblaster
-            || p.currentstate == p.darkblist
-            || p.currentstate == p.soulrelease;
+        || p.currentstate == p.lightblaster
+        || p.currentstate == p.darkblist
+        || p.currentstate == p.soulrelease;
     }
 
     @Override
@@ -38,7 +37,7 @@ public class SpellweaverKeystone extends KeyStone {
     @Override
     protected void applyActiveBoost() {
         p.stats.skillRecovery = Math.min(0.60, p.stats.skillRecovery + 0.35);
-        p.stats.haste = Math.min(2.50, p.stats.haste + 0.25);
+        p.stats.haste = Math.min(entities.EntityStats.MAX_HASTE, p.stats.haste + 0.25);
         p.stats.basedamage = (int) Math.round(p.stats.basedamage * 1.20);
     }
 

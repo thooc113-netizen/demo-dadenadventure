@@ -10,12 +10,12 @@ public class TempestRhythmKeystone extends KeyStone {
 
     public TempestRhythmKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Tempest Rhythm",
-            "Every 4 consecutive hits on enemies triggers Tempest Rhythm for 4s: Instantly restores 25 Stamina, grants +45% Attack Haste, +30% Mobility, +15% Crit Rate, and each hit restores 3 Stamina. (Cooldown: 12s)",
-            parentIds, drawX, drawY,
-            240,  // 4s duration
-            720   // 12s cooldown
+        p, id,
+        "Tempest Rhythm",
+        "Every 4 consecutive hits on enemies triggers Tempest Rhythm for 4s: Instantly restores 25 Stamina, grants +45% Attack Haste, +30% Mobility, +15% Crit Rate, and each hit restores 3 Stamina. (Cooldown: 12s)",
+        parentIds, drawX, drawY,
+        240,
+        720
         );
         this.themeColor = new Color(245, 75, 185);
     }
@@ -41,14 +41,14 @@ public class TempestRhythmKeystone extends KeyStone {
 
     @Override
     protected void applyActiveBoost() {
-        p.stats.haste = Math.min(2.50, p.stats.haste + 0.45);
+        p.stats.haste = Math.min(entities.EntityStats.MAX_HASTE, p.stats.haste + 0.45);
         p.stats.mobility = Math.min(2.00, p.stats.mobility + 0.30);
         p.stats.critRate = Math.min(1.00, p.stats.critRate + 0.15);
     }
 
     @Override
     public void onHitEnemy(Entity target, int damageDealt, boolean isCrit) {
-        comboDecayTicks = 180; // 3 seconds window to keep combo alive
+        comboDecayTicks = 180;
         if (canTrigger()) {
             comboHits++;
             if (comboHits >= 4) {

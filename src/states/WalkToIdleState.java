@@ -5,11 +5,9 @@ import java.awt.image.BufferedImage;
 
 public class WalkToIdleState extends GroundedState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
-
 
     public WalkToIdleState(Entity e , BufferedImage[] frames) {
         super(e);
@@ -18,19 +16,24 @@ public class WalkToIdleState extends GroundedState {
 
     @Override
     public void enter() {
-        currentframe = 0;
-        framecount = 1;
+        currentframe = currentframes.length - 1;
+        framecount = 0;
     }
 
     @Override
     public void update() {
         super.update();
         framecount++;
-        if (framecount >= 5) {
-        if(currentframe == 0) {
-            e.changeState(e.idlestate);
+        if (e.wantToMove() && e.abletotransition) {
+            e.changeState(e.walkstate);
             return;
         }
+        if (framecount >= 2) {
+            if (currentframe == 0) {
+                if (e instanceof Playertest p) p.vx = 0;
+                e.changeState(e.idlestate);
+                return;
+            }
             currentframe--;
             framecount = 0;
         }

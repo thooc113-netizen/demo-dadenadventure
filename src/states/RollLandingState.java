@@ -6,13 +6,14 @@ import java.awt.image.BufferedImage;
 
 public class RollLandingState extends GroundedState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
 
     public RollLandingState(Entity e, BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 58;
+        this.collisionHeight = 58;
         currentframes = frames;
     }
 
@@ -26,11 +27,12 @@ public class RollLandingState extends GroundedState {
     @Override
     public void update() {
         super.update();
-        e.ableToMove();
         framecount++;
-        if (framecount >= 2) {
-            if (currentframe == currentframes.length-1) {
-                e.changeState(e.runstate);
+        if (framecount >= 1) {
+            if (currentframe == currentframes.length - 1) {
+                if (e.wantToRun()) e.changeState(e.runstate);
+                else if (e.wantToMove()) e.changeState(e.walkstate);
+                else e.changeState(e.idlestate);
                 return;
             }
             currentframe++;

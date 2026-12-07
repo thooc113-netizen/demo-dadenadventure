@@ -10,44 +10,47 @@ public abstract class GroundedState extends State {
 
     @Override
     public void update() {
-        if(e.wantToRealeaseSoul() && ((Playertest)e).SoulReleased == false){
-            e.changeState(e.soulrelease);
-            return;
-        }
-        if (e.wantToAtk() == true) {
+        if (e.abletotransition && e.wantToAtk() == true) {
             e.changeState(e.atkno1state);
             return;
         }
-        if (e.wantToAirSlam() == true) {
+        if (e.abletotransition && e.wantToAirSlam() == true) {
             e.changeState(e.atkstate);
             return;
         }
-        if (e.wantToDash() == true) {
+        if (e.abletodash && e.wantToDash() == true) {
             e.changeState(e.slidestate);
             return;
         }
-        if (e.wantToBackDodge() == true) {
+        if (e.abletotransition && e.wantToBackDodge() == true) {
             e.changeState(e.backdodgestate);
             return;
         }
-        e.ableToMove();
+        if (e.ableToMove) {
+            e.ableToMove();
+        }
         e.abletodoublejump = true;
+        e.coyoteTimer = e.coyoteTimeMax;
         if (this.e.abletojump == true && e.wantToJump() == true) {
             e.changeState(e.jumpstate);
             return;
         }
-        if (e.wantToRun() == true && e.abletorun == true && e.currentstate != e.runstate) {
+        if (e.wantToRun() && e.abletorun && e.currentstate != e.runstate
+        && e.currentstate != e.runstartstate && e.currentstate != e.runturnstate) {
             e.changeState(e.runstartstate);
             return;
         }
-        if (e.currentstate == e.runstate)
+        if (!e.ableToMove) {
+            e.speed = 0;
+        } else if (e.currentstate == e.runstate || e.currentstate == e.runstartstate) {
             e.speed = e.runspeed;
-        else
+        } else if (e.currentstate == e.runstopstate || e.currentstate == e.walktoidlestate) {
+            e.speed = 0;
+        } else {
             e.speed = e.walkspeed;
+        }
         if (!e.isGrounded() && e.currentstate != e.hitstate) {
             e.changeState(e.fallstate);
         }
-        // else if(e.ableToDash == true && e.wantToDash ==
-        // true)e.changeState(dashstate)
     }
 }

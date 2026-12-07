@@ -7,15 +7,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class ThornsBastionKeystone extends KeyStone {
-
     public ThornsBastionKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Ironclad Retribution",
-            "When taking damage, activate Ironclad Retribution for 4s: +40% Defense, +30% Block Rate,  +25% Block Severity, restores 15% Energy Shield, and reflects 150% Defense + 25% incoming damage back to attackers. (Cooldown: 15s)",
-            parentIds, drawX, drawY,
-            240,  // 4s duration
-            900   // 15s cooldown
+        p, id,
+        "Ironclad Retribution",
+        "When taking damage, activate Ironclad Retribution for 4s: +40% Defense, +30% Block Rate,  +25% Block Severity, restores 15% Energy Shield, and reflects 150% Defense + 25% incoming damage back to attackers. (Cooldown: 15s)",
+        parentIds, drawX, drawY,
+        240,
+        900
         );
         this.themeColor = new Color(245, 75, 185);
     }

@@ -6,13 +6,14 @@ import java.awt.image.BufferedImage;
 
 public class RunStopState extends GroundedState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
     int framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
     public RunStopState(Entity e, BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 56;
+        this.collisionHeight = 100;
         currentframes = frames;
     }
 
@@ -31,9 +32,14 @@ public class RunStopState extends GroundedState {
             return;
         }
         framecount++;
-        if (framecount >= 2) {
-            if (currentframe == currentframes.length -1  ) {
-                e.changeState(e.walkstate);
+        if (framecount >= 1) {
+            if (currentframe == currentframes.length - 1) {
+                if (e.wantToMove()) {
+                    e.changeState(e.walkstate);
+                } else {
+                    if (e instanceof Playertest p) p.vx = 0;
+                    e.changeState(e.idlestate);
+                }
                 return;
             }
             currentframe++;

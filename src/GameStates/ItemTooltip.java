@@ -25,7 +25,7 @@ public class ItemTooltip {
         List<String> lines = new ArrayList<>();
         List<Color> colors = new ArrayList<>();
         Color rarityColor = theme.getRarityColor(
-                hoveredItem.rarestatus != null ? hoveredItem.rarestatus.rare : rarity.COMMON);
+        hoveredItem.rarestatus != null ? hoveredItem.rarestatus.rare : rarity.COMMON);
 
         if (hoveredItem instanceof Equipment eq) {
             String upgStr = (eq.upgradelevel > 0) ? " +" + eq.upgradelevel : "";
@@ -81,16 +81,34 @@ public class ItemTooltip {
             colors.add(Color.BLACK);
             lines.add("Durability: " + eq.Durability + "/" + eq.MaxDurability);
             colors.add(Color.WHITE);
-        } 
-        
+        }
+
         else {
             lines.add(hoveredItem.name);
             colors.add(rarityColor);
             lines.add("---SEPARATOR---");
             colors.add(Color.GRAY);
             if (hoveredItem.description != null && !hoveredItem.description.isEmpty()) {
-                lines.add(hoveredItem.description);
-                colors.add(Color.LIGHT_GRAY);
+                g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 15f));
+                FontMetrics descFm = g2d.getFontMetrics();
+                int maxDescW = 300;
+                for (String para : hoveredItem.description.split("\\n")) {
+                    StringBuilder cur = new StringBuilder();
+                    for (String word : para.split(" ")) {
+                        String test = cur.length() == 0 ? word : cur + " " + word;
+                        if (descFm.stringWidth(test) > maxDescW && cur.length() > 0) {
+                            lines.add(cur.toString());
+                            colors.add(Color.LIGHT_GRAY);
+                            cur = new StringBuilder(word);
+                        } else {
+                            cur = new StringBuilder(test);
+                        }
+                    }
+                    if (cur.length() > 0) {
+                        lines.add(cur.toString());
+                        colors.add(Color.LIGHT_GRAY);
+                    }
+                }
             }
             lines.add("---EMPTY---");
             colors.add(Color.BLACK);
@@ -171,7 +189,7 @@ public class ItemTooltip {
                 currentY += lineHeight + 4;
                 continue;
             } else if (text.startsWith("Gear Score")) {
-                g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 15f));
+                g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 16f));
             } else if (text.startsWith("[")) {
                 g2d.setFont(theme.fontText.deriveFont(Font.ITALIC, 13f));
             } else {

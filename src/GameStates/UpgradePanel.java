@@ -10,11 +10,9 @@ import items.Item;
 import main.gamepanel;
 
 public class UpgradePanel {
-
     public static int MAX_UPGRADE_LEVEL = 15;
     public static int DOWNGRADE_PENALTY_START_LEVEL = 7;
 
-    // Tỷ lệ thành công gốc (%) từ +0->+1 cho tới +14->+15 (15 mốc)
     public static final int[] BASE_SUCCESS_RATES = {
         100, 100, 100, 100, 100,
         85,  75,  65,
@@ -26,7 +24,7 @@ public class UpgradePanel {
     public static int MAX_BONUS_STONES = 5;
     public static int PITY_BONUS_PER_FAIL = 5;
     public static int BASE_COIN_MULTIPLIER = 25;
-    public static int SYNC_COIN_PER_LEVEL = 80;
+    public static int SYNC_COIN_PER_LEVEL = 60;
     public static int LEVELS_PER_SOUL_CORE = 5;
 
     public static final int MAT_IRON_SCRAP     = 53;
@@ -182,7 +180,7 @@ public class UpgradePanel {
 
     private int getEnhanceCoinCost(Equipment eq) {
         int nextPlus = eq.upgradelevel + 1;
-        return (nextPlus * nextPlus * 8 + nextPlus * BASE_COIN_MULTIPLIER) * (eq.rarestatus.rare.ordinal() + 1);
+        return (nextPlus * nextPlus * 7 + nextPlus * 22) * (eq.rarestatus.rare.ordinal() + 1);
     }
 
     private int getTotalStoneCost(Equipment eq) {
@@ -206,8 +204,8 @@ public class UpgradePanel {
         int scrapCost = getScrapCost(eq);
 
         if (player.inventory.coin < coinCost
-                || player.inventory.getMaterialCount(MAT_ENHANCE_STONE) < stoneCost
-                || player.inventory.getMaterialCount(MAT_IRON_SCRAP) < scrapCost) {
+        || player.inventory.getMaterialCount(MAT_ENHANCE_STONE) < stoneCost
+        || player.inventory.getMaterialCount(MAT_IRON_SCRAP) < scrapCost) {
             statusMessage = "Insufficient Coin, Enhancement Stone, or Iron Scrap!";
             statusColor = new Color(255, 95, 95);
             return;
@@ -245,7 +243,7 @@ public class UpgradePanel {
             } else {
                 statusMessage = "FAILED! Gear safe (Pity Bonus +" + pityBonusRate + "%).";
             }
-            gp.playSound(entities.SoundURL.UI_ERROR);
+            gp.playSound(entities.SoundURL.BLACKSMITH_FAIL);
             statusColor = new Color(255, 115, 95);
         }
     }
@@ -296,19 +294,19 @@ public class UpgradePanel {
 
         lines.add(String.format("Gear Score:   %d  ->  %d (+%d)", curGs, eq.gearScore, eq.gearScore - curGs));
         if (curAtk > 0 || eq.finalatkBonus > 0)
-            lines.add(String.format("Attack:       %d  ->  %d (+%d)", curAtk, eq.finalatkBonus, eq.finalatkBonus - curAtk));
+        lines.add(String.format("Attack:       %d  ->  %d (+%d)", curAtk, eq.finalatkBonus, eq.finalatkBonus - curAtk));
         if (curDef > 0 || eq.finaldefBonus > 0)
-            lines.add(String.format("Defense:      %d  ->  %d (+%d)", curDef, eq.finaldefBonus, eq.finaldefBonus - curDef));
+        lines.add(String.format("Defense:      %d  ->  %d (+%d)", curDef, eq.finaldefBonus, eq.finaldefBonus - curDef));
         if (curHp > 0 || eq.finalhpBonus > 0)
-            lines.add(String.format("Max Health:   %d  ->  %d (+%d)", curHp, eq.finalhpBonus, eq.finalhpBonus - curHp));
+        lines.add(String.format("Max Health:   %d  ->  %d (+%d)", curHp, eq.finalhpBonus, eq.finalhpBonus - curHp));
         if (curHaste > 0 || eq.finalHasteBonus > 0)
-            lines.add(String.format("Attack Haste: %.1f%% -> %.1f%%", curHaste * 100, eq.finalHasteBonus * 100));
+        lines.add(String.format("Attack Haste: %.1f%% -> %.1f%%", curHaste * 100, eq.finalHasteBonus * 100));
         if (curCrit > 0 || eq.finalCritRateBonus > 0)
-            lines.add(String.format("Crit Rate:    %.1f%% -> %.1f%%", curCrit * 100, eq.finalCritRateBonus * 100));
+        lines.add(String.format("Crit Rate:    %.1f%% -> %.1f%%", curCrit * 100, eq.finalCritRateBonus * 100));
         if (curBlock > 0 || eq.finalBlockRateBonus > 0)
-            lines.add(String.format("Block Rate:   %.1f%% -> %.1f%%", curBlock * 100, eq.finalBlockRateBonus * 100));
+        lines.add(String.format("Block Rate:   %.1f%% -> %.1f%%", curBlock * 100, eq.finalBlockRateBonus * 100));
         if (curMob > 0 || eq.finalMobilityBonus > 0)
-            lines.add(String.format("Move Speed:   %.1f%% -> %.1f%%", curMob * 100, eq.finalMobilityBonus * 100));
+        lines.add(String.format("Move Speed:   %.1f%% -> %.1f%%", curMob * 100, eq.finalMobilityBonus * 100));
 
         eq.upgradelevel = origPlus;
         eq.calculateStats();
@@ -316,9 +314,8 @@ public class UpgradePanel {
     }
 
     public void draw(Graphics2D g2d, int mx, int my) {
-        // Khung bên trái: Lưới trang bị
         RepairSalvagePanel.drawSectionBox(g2d, theme, LEFT_BOX_X, LEFT_BOX_Y, LEFT_BOX_W, LEFT_BOX_H,
-                "ALL EQUIPMENT (EQUIPPED & BAG)");
+        "ALL EQUIPMENT (EQUIPPED & BAG)");
 
         List<Equipment> allEqs = getAllPlayerEquips();
         for (int i = 0; i < 36; i++) {
@@ -329,9 +326,8 @@ public class UpgradePanel {
             RepairSalvagePanel.drawEquipSlot(g2d, theme, r, eq, eq != null && eq == selectedEquip, r.contains(mx, my), false);
         }
 
-        // Khung bên phải: Bàn rèn cường hóa & nâng cấp
         RepairSalvagePanel.drawSectionBox(g2d, theme, RIGHT_BOX_X, RIGHT_BOX_Y, RIGHT_BOX_W, RIGHT_BOX_H,
-                "CUSTOM FORGE: ENHANCE & LEVEL UP");
+        "CUSTOM FORGE: ENHANCE & LEVEL UP");
         int rx = RIGHT_BOX_X + 25;
 
         if (selectedEquip != null) {
@@ -346,9 +342,9 @@ public class UpgradePanel {
             }
 
             int infoX = rx + 86;
-            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 15f));
+            g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
             theme.drawStylizedText(g2d, selectedEquip.name + " [+" + curPlus + " -> +" + nextPlus + "]",
-                    infoX, 164, RepairSalvagePanel.getRarityColor(selectedEquip.rarestatus.rare), 2);
+            infoX, 164, RepairSalvagePanel.getRarityColor(selectedEquip.rarestatus.rare), 2);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
             List<String> statLines = buildDynamicStatPreview(selectedEquip, nextPlus);
@@ -364,27 +360,25 @@ public class UpgradePanel {
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             String rateStr = String.format("Success Rate: %d%% (Bonus Stone +%d%% | Pity +%d%%)",
-                    rate, bonusStones * EXTRA_RATE_PER_BONUS_STONE, pityBonusRate);
+            rate, bonusStones * EXTRA_RATE_PER_BONUS_STONE, pityBonusRate);
             theme.drawStylizedText(g2d, rateStr, rx, 292,
-                    rate >= 80 ? new Color(110, 255, 140) : (rate >= 50 ? new Color(255, 195, 80) : new Color(255, 95, 95)), 1);
+            rate >= 80 ? new Color(110, 255, 140) : (rate >= 50 ? new Color(255, 195, 80) : new Color(255, 95, 95)), 1);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
             theme.drawStylizedText(g2d, String.format("Enhance Cost: %d Coin | %d Stone | %d Scrap",
-                    coinCost, stoneCost, scrapCost), rx, 313, new Color(215, 220, 235), 1);
+            coinCost, stoneCost, scrapCost), rx, 313, new Color(215, 220, 235), 1);
 
-            // Hàng tùy chỉnh 1: Thêm/bớt Đá Cường Hóa phụ trợ
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             theme.drawStylizedText(g2d, "Extra Stone Boost (+" + (bonusStones * EXTRA_RATE_PER_BONUS_STONE) + "%):",
-                    rx, 343, new Color(145, 240, 175), 1);
+            rx, 343, new Color(145, 240, 175), 1);
             RepairSalvagePanel.drawActionButton(g2d, theme, btnStoneMinus, "-", mx, my, theme.btnRed, Color.WHITE, 14f);
             theme.drawStylizedText(g2d, "+" + bonusStones, rx + 338, 343, new Color(255, 235, 120), 2);
             RepairSalvagePanel.drawActionButton(g2d, theme, btnStonePlus, "+", mx, my, theme.btnGreen, Color.WHITE, 14f);
 
-            // Hàng tùy chỉnh 2: Chọn mức Level muốn nâng
             int lvGain = Math.max(0, targetSyncLevel - selectedEquip.level);
             int syncCores = lvGain > 0 ? Math.max(1, (int) Math.ceil((double) lvGain / LEVELS_PER_SOUL_CORE)) : 0;
             theme.drawStylizedText(g2d, String.format("Target Lv: %d -> %d (%d Core)",
-                    selectedEquip.level, targetSyncLevel, syncCores), rx, 379, new Color(130, 225, 255), 1);
+            selectedEquip.level, targetSyncLevel, syncCores), rx, 379, new Color(130, 225, 255), 1);
 
             RepairSalvagePanel.drawActionButton(g2d, theme, btnLvMinus5, "-5", mx, my, theme.btnDark, Color.WHITE, 12f);
             RepairSalvagePanel.drawActionButton(g2d, theme, btnLvMinus1, "-1", mx, my, theme.btnDark, Color.WHITE, 12f);
@@ -400,18 +394,18 @@ public class UpgradePanel {
             }
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             theme.drawStylizedText(g2d, "Click an equipment on the left to start customizing.",
-                    rx + 22, 295, new Color(185, 190, 205), 1);
+            rx + 22, 295, new Color(185, 190, 205), 1);
         }
 
         String scrollTxt = "Protection Scroll: " + (useProtectionScroll ? "ENABLED (Safe on Fail)" : "DISABLED (Click to Toggle)");
         BufferedImage scrollBtnImg = useProtectionScroll ? theme.btnGreen : theme.btnDarkWide;
         RepairSalvagePanel.drawActionButton(g2d, theme, btnToggleScroll, scrollTxt, mx, my,
-                scrollBtnImg, useProtectionScroll ? new Color(230, 255, 235) : new Color(210, 215, 225), 13f);
+        scrollBtnImg, useProtectionScroll ? new Color(230, 255, 235) : new Color(210, 215, 225), 13f);
 
         RepairSalvagePanel.drawActionButton(g2d, theme, btnEnhance, "ENHANCE (+1)", mx, my,
-                theme.btnAmber, new Color(255, 245, 180), 13f);
+        theme.btnAmber, new Color(255, 245, 180), 13f);
         RepairSalvagePanel.drawActionButton(g2d, theme, btnLevelSync, "UPGRADE LEVEL", mx, my,
-                theme.btnGreen, Color.WHITE, 13f);
+        theme.btnGreen, Color.WHITE, 13f);
 
         RepairSalvagePanel.drawStatusBannerAndAnvil(g2d, theme, rx, 504, 415, statusMessage, statusColor);
     }

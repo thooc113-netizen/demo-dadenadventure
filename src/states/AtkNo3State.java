@@ -8,64 +8,74 @@ import java.awt.image.BufferedImage;
 
 public class AtkNo3State extends GroundedState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
     double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
+    boolean sound4Played;
 
     public AtkNo3State(Entity e, BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 54;
+        this.collisionHeight = 104;
         currentframes = frames;
-        this.shakeintensity = 20;
+        this.slowness = 1.5;
         this.dmgmulti = 1.5f;
-        this.knockbackintensity = 10;
-        this.shaketime = 10;
+        this.knockbackintensity = 18;
+        this.knockbackintensitybutvertical = 8;
+        this.shakeintensity = 15;
+        this.shaketime = 13;
+        this.abletoshakehorizontally = true;
+        this.abletoshakevertically = true;
+        this.selfKnockback = 7;
     }
 
     @Override
     public void enter() {
         e.stats.stamina -= 20;
-        e.gp.shakehorizontally = false;
-        e.gp.shakevertically = false;
         currentframe = 0;
         framecount = 0;
+        sound4Played = false;
         currentfacing = e.facingleft;
-        if(e.facingleft) this.xOffset = -160;
-        else this.xOffset = -25;
+        if (e.facingleft) this.xOffset = 0;
+        else this.xOffset = 0;
         hitbox = null;
-        e.gp.shakehorizontally = true;
     }
 
     @Override
     public void update() {
-        if(currentframe == 0) e.gp.playSound(4);
-        e.gp.shakehorizontally = true;
-        if(e.wantToBackDodge() == true && currentframe >= 13){
+        if (currentframe >= 0 && !sound4Played) {
+            sound4Played = true;
+            e.gp.playSound(SoundURL.FINAL_SWORD_SLASH);
+        }
+        if (e.wantToBackDodge() == true && currentframe >= 26) {
             e.changeState(e.backdodgestate);
         }
-        framecount += e.stats.haste;
-        if (currentframe >= 8 && currentframe <= 16) {
-            int frameheight = e.collisionbox.height+20 ;
-            int framewidth = e.collisionbox.width*2 ;
-            int hitrange = e.stats.hitrange*6;
+        framecount += (e.stats != null ? Math.max(0.25, e.stats.haste) : 1.0);
+        if (currentframe >= 8 && currentframe <= 18) {
+            e.x = e.checkHorizontalPrediction(e.x + (currentfacing ? -3 : 3));
+        }
+        if (currentframe >= 16 && currentframe <= 32) {
+            int frameheight = e.collisionbox.height + 20;
+            int framewidth = e.collisionbox.width * 2;
+            int hitrange = e.stats.hitrange * 6;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
             } else {
                 hitbox = new Rectangle(e.x + e.collisionbox.width - 40, e.y - frameheight, hitrange, frameheight);
             }
-        
         } else {
-            hitbox = null; 
+            hitbox = null;
         }
         e.facingleft = currentfacing;
-        if (framecount >= slowness) {
-            if (currentframe == currentframes.length-1) {
+        double step = Math.max(0.1, slowness);
+        while (framecount >= step) {
+            if (currentframe >= currentframes.length - 1) {
                 e.changeState(e.idlestate);
                 return;
             }
             currentframe++;
-            framecount -= slowness;
+            framecount -= step;
         }
     }
 

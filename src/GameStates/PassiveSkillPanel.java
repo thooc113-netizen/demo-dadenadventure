@@ -23,7 +23,6 @@ public class PassiveSkillPanel {
     private static final Color COLOR_MAJOR    = new Color(255, 195, 55);
     private static final Color COLOR_KEYSTONE = new Color(245, 75, 185);
 
-    // GIỮ NGUYÊN TỌA ĐỘ CÁC NÚT VÀ THANH ĐÁY
     private final Rectangle bottomBarRect = new Rectangle(40, 646, 1200, 60);
     private final Rectangle unlockBtnRect = new Rectangle(975, 658, 135, 36);
     private final Rectangle resetBtnRect  = new Rectangle(1120, 658, 100, 36);
@@ -85,7 +84,6 @@ public class PassiveSkillPanel {
         PassiveSkillManager psm = getManager();
         if (psm == null || psm.nodes == null) return;
 
-        // 1. Unlock Button
         if (unlockBtnRect.contains(mx, my)) {
             if (!psm.unlockNode(selectedNodeId)) {
                 gp.playSound(entities.SoundURL.UI_ERROR);
@@ -93,13 +91,11 @@ public class PassiveSkillPanel {
             return;
         }
 
-        // 2. Reset Button
         if (resetBtnRect.contains(mx, my)) {
             resetAllPassives(psm);
             return;
         }
 
-        // 3. Click on Graph Node
         int clickedId = -1;
         double bestDist = Double.MAX_VALUE;
         for (int i = 0; i < psm.MAX_NODES; i++) {
@@ -138,7 +134,7 @@ public class PassiveSkillPanel {
         if (refunded > 0) {
             player.stats.passiveSkillPoints += refunded;
             player.stats.updatePlayerStats(player);
-            gp.playSound(entities.SoundURL.JEWELER_SOCKET);
+            gp.playSound(entities.SoundURL.PASSIVE_RESET);
         } else {
             gp.playSound(entities.SoundURL.UI_ERROR);
         }
@@ -150,7 +146,6 @@ public class PassiveSkillPanel {
 
         Stroke oldStroke = g2d.getStroke();
 
-        // Nền tối phong cách Darkrise bên dưới thanh Tab
         g2d.setColor(new Color(14, 15, 24, 245));
         g2d.fillRect(0, 86, gp.width, gp.height - 86);
 
@@ -350,8 +345,8 @@ public class PassiveSkillPanel {
         if (node instanceof KeyStone ks && ks.unlocked && (ks.active || ks.cooldowntime > 0)) {
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 10f));
             String badge = ks.active
-                    ? String.format("ON %.1fs", ks.activetime / 60.0)
-                    : String.format("CD %ds", ks.cooldowntime / 60);
+            ? String.format("ON %.1fs", ks.activetime / 60.0)
+            : String.format("CD %ds", ks.cooldowntime / 60);
             Color badgeCol = ks.active ? new Color(110, 255, 150) : new Color(255, 180, 90);
             int tw = g2d.getFontMetrics().stringWidth(badge);
             theme.drawStylizedText(g2d, badge, x - tw / 2, y + r + 11, badgeCol, 1);
@@ -369,20 +364,28 @@ public class PassiveSkillPanel {
     }
 
     private void drawMinimalBottomBar(Graphics2D g2d, PassiveSkillManager psm, int mx, int my) {
-        // Vẽ thanh HUD đáy bằng draw9Slice với btnDarkWide
-        if (theme.btnDarkWide != null) {
-            theme.draw9Slice(g2d, theme.btnDarkWide, bottomBarRect.x, bottomBarRect.y,
-                    bottomBarRect.width, bottomBarRect.height, 14);
-        } else {
-            g2d.setColor(new Color(18, 20, 32, 235));
-            g2d.fillRoundRect(bottomBarRect.x, bottomBarRect.y, bottomBarRect.width, bottomBarRect.height, 10, 10);
-            g2d.setColor(new Color(90, 98, 128, 190));
-            g2d.drawRoundRect(bottomBarRect.x, bottomBarRect.y, bottomBarRect.width, bottomBarRect.height, 10, 10);
-        }
-
         int activeId = (hoveredNodeId != -1) ? hoveredNodeId : selectedNodeId;
         PassiveNode node = (activeId >= 0 && activeId < psm.MAX_NODES && psm.nodes[activeId] != null)
-                ? psm.nodes[activeId] : psm.nodes[0];
+        ? psm.nodes[activeId] : psm.nodes[0];
+
+        g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
+        java.util.List<String> descLines = (node != null)
+        ? wrapTextLines(g2d, node.description, 720)
+        : java.util.Collections.emptyList();
+        int extraH = Math.max(0, descLines.size() - 1) * 16;
+        int barY = bottomBarRect.y - extraH;
+        int barH = bottomBarRect.height + extraH;
+
+        if (theme.btnDarkWide != null) {
+            theme.draw9Slice(g2d, theme.btnDarkWide, bottomBarRect.x, barY,
+            bottomBarRect.width, barH, 14);
+        } else {
+            g2d.setColor(new Color(18, 20, 32, 235));
+            g2d.fillRoundRect(bottomBarRect.x, barY, bottomBarRect.width, barH, 10, 10);
+            g2d.setColor(new Color(90, 98, 128, 190));
+            g2d.drawRoundRect(bottomBarRect.x, barY, bottomBarRect.width, barH, 10, 10);
+        }
+
         if (node == null) return;
 
         Color tierCol = getTierColor(node);
@@ -394,12 +397,14 @@ public class PassiveSkillPanel {
         int cost = getNodeCost(node);
 
         int leftX = bottomBarRect.x + 28;
+        int titleY = barY + 24;
+        int descStartY = barY + 46;
         int topRowY = bottomBarRect.y + 24;
         int botRowY = bottomBarRect.y + 46;
 
-        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 14f));
+        g2d.setFont(theme.fontCursed.deriveFont(Font.BOLD, 16f));
         String title = node.name.toUpperCase();
-        theme.drawStylizedText(g2d, title, leftX, topRowY, tierCol, 1);
+        theme.drawStylizedText(g2d, title, leftX, titleY, tierCol, 1);
 
         int tagX = leftX + g2d.getFontMetrics().stringWidth(title) + 12;
         g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
@@ -408,11 +413,12 @@ public class PassiveSkillPanel {
             String status = ks.active ? " • ACTIVE" : (ks.cooldowntime > 0 ? " • CD " + (ks.cooldowntime / 60) + "s" : " • READY");
             meta += status;
         }
-        theme.drawStylizedText(g2d, meta, tagX, topRowY, new Color(185, 195, 220), 1);
+        theme.drawStylizedText(g2d, meta, tagX, titleY, new Color(185, 195, 220), 1);
 
         g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
-        String desc = fitText(g2d, node.description, 720);
-        theme.drawStylizedText(g2d, desc, leftX, botRowY, Color.WHITE, 1);
+        for (int i = 0; i < descLines.size(); i++) {
+            theme.drawStylizedText(g2d, descLines.get(i), leftX, descStartY + i * 16, Color.WHITE, 1);
+        }
 
         int unlockedCount = 0;
         for (int i = 0; i < psm.MAX_NODES; i++) {
@@ -420,12 +426,11 @@ public class PassiveSkillPanel {
         }
 
         int statX = 815;
-        g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
+        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 15f));
         theme.drawStylizedText(g2d, "SP: " + player.stats.passiveSkillPoints, statX, topRowY, new Color(120, 245, 155), 1);
         g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
         theme.drawStylizedText(g2d, "Nodes: " + unlockedCount + "/" + psm.MAX_NODES, statX, botRowY, new Color(200, 205, 225), 1);
 
-        // Nút UNLOCK bằng draw9Slice
         PassiveNode selNode = psm.nodes[selectedNodeId];
         boolean canUnlockSel = psm.canUnlock(selectedNodeId);
         boolean hoverUnlock = unlockBtnRect.contains(mx, my);
@@ -448,7 +453,6 @@ public class PassiveSkillPanel {
         }
         theme.draw9SliceButton(g2d, unlockBtnRect, uLabel, uBtnImg, hoverUnlock, uText, 12f, 1);
 
-        // Nút RESET bằng draw9Slice
         boolean hoverReset = resetBtnRect.contains(mx, my);
         theme.draw9SliceButton(g2d, resetBtnRect, "RESET", theme.btnRed, hoverReset, Color.WHITE, 12f, 1);
     }
@@ -466,9 +470,9 @@ public class PassiveSkillPanel {
 
     private Polygon createDiamond(int cx, int cy, int r) {
         return new Polygon(
-                new int[]{ cx, cx + r, cx, cx - r },
-                new int[]{ cy - r, cy, cy + r, cy },
-                4
+        new int[]{ cx, cx + r, cx, cx - r },
+        new int[]{ cy - r, cy, cy + r, cy },
+        4
         );
     }
 
@@ -482,5 +486,25 @@ public class PassiveSkillPanel {
             len--;
         }
         return text.substring(0, Math.max(0, len)) + ellipsis;
+    }
+
+    private java.util.List<String> wrapTextLines(Graphics2D g2d, String text, int maxW) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (text == null || text.isEmpty()) return out;
+        FontMetrics fm = g2d.getFontMetrics();
+        for (String para : text.split("\\n")) {
+            StringBuilder cur = new StringBuilder();
+            for (String word : para.split(" ")) {
+                String test = cur.length() == 0 ? word : cur + " " + word;
+                if (fm.stringWidth(test) > maxW && cur.length() > 0) {
+                    out.add(cur.toString());
+                    cur = new StringBuilder(word);
+                } else {
+                    cur = new StringBuilder(test);
+                }
+            }
+            if (cur.length() > 0) out.add(cur.toString());
+        }
+        return out;
     }
 }

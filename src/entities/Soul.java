@@ -15,60 +15,71 @@ import GameStates.PlayState;
 import main.gamepanel;
 
 public class Soul extends Particle {
-
     public Playertest owner;
     public boolean prereleasestatus;
+    private boolean wasSoulReleased = false;
     private static final Color[] SOUL_LUT = {
-            new Color (0 , 0 , 0),
-            new Color(10 ,10 , 10),
-            new Color(200, 20, 40), // 0: Hấp hối (Đỏ thẫm)
-            new Color(235, 40, 70), // 1: Nguy kịch (Đỏ hồng)
-            new Color(245, 90, 50), // 2: Báo động (Đỏ cam)
-            new Color(255, 140, 40), // 3: Cạn kiệt (Cam)
-            new Color(255, 170, 50), // 4: Bình thường (Vàng cam)
-            new Color(255, 200, 80), // 5: Ổn định (Vàng)
-            new Color(220, 235, 150), // 6: Dồi dào (Vàng lục)
-            new Color(160, 235, 200), // 7: Khỏe mạnh (Xanh ngọc)
-            new Color(100, 235, 255), // 8: Đầy năng lượng (Xanh thiên thanh)
-            new Color(180, 245, 255) // 9: Cực đại (Sáng rực rỡ)
+        new Color (0 , 0 , 0),
+        new Color(10 ,10 , 10),
+        new Color(200, 20, 40),
+        new Color(235, 40, 70),
+        new Color(245, 90, 50),
+        new Color(255, 140, 40),
+        new Color(255, 170, 50),
+        new Color(255, 200, 80),
+        new Color(220, 235, 150),
+        new Color(160, 235, 200),
+        new Color(100, 235, 255),
+        new Color(180, 245, 255)
     };
-    public Color innerCoreColor = new Color(255, 255, 255); // Tâm trắng tinh khiết
+    public Color innerCoreColor = new Color(255, 255, 255);
 
-    public double springStrength = 0.2; // Độ cứng lò xo kéo Soul về vị trí mục tiêu
-    public double damping = 0.3; // Lực cản giảm chấn (tránh rung lắc quá đà)
-    public double shoulderOffsetX = 42.0; // Khoảng cách lơ lửng phía sau vai nhân vật
-    public double shoulderOffsetY = -55.0; // Độ cao so với tâm nhân vật (centerY)
-    public double lissajousAmpX = 30.0; // Biên độ lượn ngang (hình vô cực)
-    public double lissajousAmpY = 14.0; // Biên độ lượn dọc (hình vô cực)
-    public double orbitSpeed = 0.045; // Tốc độ bay lượn trên quỹ đạo
+    public double springStrength = 0.2;
+    public double damping = 0.3;
+    public double shoulderOffsetX = 42.0;
+    public double shoulderOffsetY = -55.0;
+    public double lissajousAmpX = 30.0;
+    public double lissajousAmpY = 14.0;
+    public double orbitSpeed = 0.045;
     private double orbitTick = 0.0;
 
-    public int maxCoreSize = 24; // Kích thước lõi khi đầy 100% Soul Energy
-    public int minCoreSize = 8; // Kích thước lõi khi cạn Soul Energy
-    public float outerAuraScale = 2.6f; // Tỷ lệ bán kính lớp hào quang mờ ngoài cùng
-    public float midRingScale = 1.0f; // Tỷ lệ bán kính lớp năng lượng trung gian
-    public float innerCoreScale = 0.90f; // Tỷ lệ bán kính nhân trắng đặc ở tâm
+    public int maxCoreSize = 24;
+    public int minCoreSize = 8;
+    public float outerAuraScale = 2.6f;
+    public float midRingScale = 1.0f;
+    public float innerCoreScale = 0.90f;
 
-    public int trailLength = 15; // Độ dài vệt đuôi sao băng khi di chuyển nhanh
+    public int trailLength = 15;
     public final double[] trailX;
     public final double[] trailY;
 
-    public int maxLightRadius = 320; // Bán kính đục lỗ sáng tối đa trên Lightmap
-    public int minLightRadius = 75; // Bán kính đục lỗ sáng tối thiểu khi cạn kiệt
-    public double pulseRadius = 0.0; // Độ phình sáng tức thời khi vừa hút mảnh hồn
-    public double maxPulseRadius = 95.0; // Giới hạn phình sáng tối đa
-    public double pulseDecay = 0.88; // Tốc độ xẹp về bình thường sau khi phình
+    public int maxLightRadius = 320;
+    public int minLightRadius = 75;
+    public double pulseRadius = 0.0;
+    public double maxPulseRadius = 95.0;
+    public double pulseDecay = 0.88;
     private double heartBeatPhase = 0.0;
 
     private int castTimer = 0;
     private Color castOverrideColor = null;
     private BufferedImage trailBuffer;
     SoulAtk soulatk;
-    
+
     public enum State{
         NORMAL, LIGHTBARRET
     }
-    State state;
+    public State state;
+
+    public State getSoulState() {
+        return this.state;
+    }
+
+    public void activateLightBarret() {
+        this.state = State.LIGHTBARRET;
+        if (this.soulatk != null) {
+            this.soulatk.tickphase = 120;
+        }
+    }
     public Soul(Playertest owner, gamepanel gp) {
         super(owner.centerX, owner.centerY - 50, 0, 0, Integer.MAX_VALUE, new Color(100, 235, 255), gp);
         this.owner = owner;
@@ -91,7 +102,7 @@ public class Soul extends Particle {
 
     public double getEnergyRatio() {
         if (owner == null || owner.stats.maxsoulEnergy <= 0)
-            return 0.0;
+        return 0.0;
         return Math.max(0.0, Math.min(1.0, owner.stats.soulEnergy / owner.stats.maxsoulEnergy));
     }
 
@@ -105,60 +116,73 @@ public class Soul extends Particle {
 
     @Override
     public void update() {
-        if (owner == null)
-            return;
+        if (owner == null || owner.smng == null || !owner.smng.isSoulReleaseUnlocked())
+        return;
         updateCheckUsingSkill();
         if(this.state == State.LIGHTBARRET){
             soulatk.LightBarretUpdate();
             return;
         }
-        if(owner.SoulReleased && owner.gp.keyHandler.wannaturnsoulon && owner.stats.soulEnergy > 0){
-            owner.SoulReleased = false;
-            owner.gp.keyHandler.wannaturnsoulon = false;
-            soulCollapse();
+        boolean collapseTriggered = false;
+        if (owner.SoulReleased && owner.stats.soulEnergy > 0 && owner.smng.equippedSlots != null) {
+            for (int i = 0; i < owner.smng.equippedSlots.length; i++) {
+                Skill.ActiveSkill sk = owner.smng.equippedSlots[i];
+                if (sk != null && sk.id == 5 && owner.smng.isSlotKeyPressed(i)) {
+                    owner.smng.clearSlotKey(i);
+                    sk.cooldownTimer = Math.max
+                    (sk.cooldownTimer, 20);
+                    owner.SoulReleased = false;
+                    soulCollapse();
+                    collapseTriggered = true;
+                    break;
+                }
+            }
         }
-        prereleasestatus = owner.gp.keyHandler.wannaturnsoulon;
-        
-        
-        if (owner.stats.soulEnergy >= 0 && owner.stats.soulDecayRate > 0 && owner.SoulReleased) {
-            if(owner.Soulaccumulate != 0) soulRelease();
+        prereleasestatus = collapseTriggered;
+
+        if (owner.SoulReleased) {
+            if (!wasSoulReleased && owner.Soulaccumulate <= 0) {
+                owner.Soulaccumulate = owner.stats.maxsoulEnergy;
+            }
+            if (owner.Soulaccumulate > 0) {
+                soulRelease();
+            }
             owner.Soulaccumulate = 0;
-            owner.stats.soulEnergy = Math.max(0.0, owner.stats.soulEnergy - owner.stats.soulDecayRate);
+            if (owner.stats.soulDecayRate > 0) {
+                owner.stats.soulEnergy = Math.max(0.0, owner.stats.soulEnergy - owner.stats.soulDecayRate);
+            }
         }
-        else if(!owner.SoulReleased){
+        else {
             owner.Soulaccumulate += owner.stats.soulEnergy;
             owner.stats.soulEnergy = 0;
         }
+        wasSoulReleased = owner.SoulReleased;
 
         double ratio = getEnergyRatio();
 
-        
         double beatSpeed = (ratio > 0.70) ? 0.08 : (ratio > 0.25 ? 0.16 : 0.42);
         heartBeatPhase += beatSpeed;
         if (heartBeatPhase > Math.PI * 2)
-            heartBeatPhase -= Math.PI * 2;
+        heartBeatPhase -= Math.PI * 2;
 
         updateDynamicColor(ratio);
 
-       
         double pulseBoost = (pulseRadius / maxPulseRadius) * 10.0;
         this.particlesize = (int) Math.round(minCoreSize + (maxCoreSize - minCoreSize) * ratio + pulseBoost);
         this.lightradius = Math.max(1, getCurrentRawLightRadius() / Map.Map.LIGHT_SCALE);
 
-        
         double targetX, targetY;
         double currentSpring = springStrength;
 
         if (castTimer > 0) {
-            
             castTimer--;
             targetX = owner.centerX + (owner.facingleft ? -75 : 75);
             targetY = owner.centerY - 25;
-            currentSpring = 0.28; 
+            currentSpring = 0.28;
         } else {
             castOverrideColor = null;
             orbitTick += orbitSpeed;
-            
+
             double behindOffset = owner.facingleft ? shoulderOffsetX : -shoulderOffsetX;
             double orbitX = Math.cos(orbitTick) * lissajousAmpX;
             double orbitY = Math.sin(orbitTick * 2.0) * lissajousAmpY;
@@ -166,32 +190,28 @@ public class Soul extends Particle {
             targetX = owner.centerX + behindOffset + orbitX;
             targetY = owner.centerY + shoulderOffsetY + orbitY;
 
-            
             if (ratio < 0.25) {
                 targetX += (Math.random() - 0.5) * 6.0;
                 targetY += (Math.random() - 0.5) * 6.0;
             }
         }
 
-        
         this.vx = (this.vx + (targetX - this.x) * currentSpring) * damping;
         this.vy = (this.vy + (targetY - this.y) * currentSpring) * damping;
         this.x += this.vx;
         this.y += this.vy;
 
-       
         if (pulseRadius > 0.5) {
             pulseRadius *= pulseDecay;
         } else {
             pulseRadius = 0.0;
         }
 
-        
         if (ratio > 0.70 && Math.random() < 0.18 && gp.smg.currentstate instanceof PlayState ps) {
             double px = this.x + (Math.random() - 0.5) * this.particlesize;
             double py = this.y + (Math.random() - 0.5) * this.particlesize;
             Particle ember = new Particle(px, py, (Math.random() - 0.5) * 0.8 - vx/4, -Math.random() * 3 - 0.5 +- vy/4,
-                    55 + (int) (Math.random() * 15), this.color, gp);
+            55 + (int) (Math.random() * 15), this.color, gp);
             ember.gravity = false;
             ember.lit = true;
             ember.exception = true;
@@ -206,10 +226,10 @@ public class Soul extends Particle {
         trailX[0] = this.x;
         trailY[0] = this.y;
     }
-     
+
     public void soulCollapse(){
         int fragmentCount = Math.max(100 + (int)(Math.random()*12),  60);
-        gp.playSound(27);
+        gp.playSound(SoundURL.SOUL_COLLAPSE);
 
         for (int i = 0; i < fragmentCount; i++) {
             double angle = (Math.PI * 2 * i / fragmentCount) + (Math.random() - 0.5) * 0.4;
@@ -230,8 +250,8 @@ public class Soul extends Particle {
     }
     public void updateCheckUsingSkill(){
         if(owner.gp.keyHandler.soulbarret){
-           state = State.LIGHTBARRET;
-           owner.gp.keyHandler.soulbarret = false;
+            state = State.LIGHTBARRET;
+            owner.gp.keyHandler.soulbarret = false;
         }
     }
 
@@ -253,11 +273,10 @@ public class Soul extends Particle {
         this.color = SOUL_LUT[idx];
     }
 
-
     public void onAbsorbFragment(double energyAmount) {
         if (owner != null) {
             owner.stats.soulEnergy = Math.min(owner.stats.maxsoulEnergy, owner.stats.soulEnergy + energyAmount);
-            gp.playSound(26);
+            gp.playSound(SoundURL.ENERGY_COLLECT);
         }
         this.pulseRadius = Math.min(maxPulseRadius, this.pulseRadius + 18.0);
 
@@ -266,8 +285,8 @@ public class Soul extends Particle {
                 double angle = Math.random() * Math.PI * 2;
                 double speed = 2.0 + Math.random() * 3.0;
                 Particle burst = new Particle(this.x, this.y,
-                        Math.cos(angle) * speed, Math.sin(angle) * speed,
-                        12 + (int) (Math.random() * 8), innerCoreColor, gp);
+                Math.cos(angle) * speed, Math.sin(angle) * speed,
+                12 + (int) (Math.random() * 8), innerCoreColor, gp);
                 burst.gravity = false;
                 burst.type = particletype.BLOCK;
                 burst.particlesize = 4;
@@ -277,7 +296,6 @@ public class Soul extends Particle {
         }
     }
 
-    
     public boolean consumeAndLunge(double energyCost, int durationTicks, Color skillColor) {
         if (owner == null || owner.stats.soulEnergy < energyCost) {
             this.pulseRadius = 15.0;
@@ -300,7 +318,7 @@ public class Soul extends Particle {
             double vx = Math.cos(angle) * burstSpeed;
             double vy = Math.sin(angle) * burstSpeed;
 
-            Particle frag = new Particle(spawnX, spawnY, vx, vy, 1800, Color.WHITE, gp);
+            Particle frag = new Particle(spawnX, spawnY, vx, vy, 180000, Color.WHITE, gp);
             frag.gravity = false;
             frag.collision = true;
             frag.lit = true;
@@ -309,9 +327,10 @@ public class Soul extends Particle {
             frag.type = particletype.SPARK;
 
             frag.targetSoul = this;
+            frag.trailLength = 10;
             frag.burstPhaseTicks = 128 + (int) (Math.random() * 8);
             frag.homingStrength = 0.85 + Math.random() * 0.35;
-            frag.vortexTangentFactor = (i % 2 == 0 ? 1 : -1) * (0.05 + Math.random() * 0.15);
+            frag.vortexTangentFactor = ((i) % 2 == 0 ? 1 : -1) * 0.55;
             frag.soulValue = energyPerFragment;
             ps.particlelist.add(frag);
         }
@@ -349,6 +368,8 @@ public class Soul extends Particle {
 
     @Override
     public void draw(Graphics g) {
+        if (owner == null || owner.smng == null || !owner.smng.isSoulReleaseUnlocked())
+        return;
         Graphics2D g2d = (Graphics2D) g;
         Composite oldComp = g2d.getComposite();
         Stroke oldStroke = g2d.getStroke();
@@ -368,8 +389,8 @@ public class Soul extends Particle {
 
         for (int i = trailLength - 2; i >= 0; i--) {
             float ratio = 1.0f - ((float) i / trailLength);
-            
-            int alpha = (int) (ratio * 255 * 0.45f); 
+
+            int alpha = (int) (ratio * 255 * 0.45f);
             float strokeW = Math.max(1.0f, this.particlesize * 0.45f * ratio);
 
             int x1 = (int) Math.round(trailX[i]) - gp.cameraX;
@@ -386,7 +407,6 @@ public class Soul extends Particle {
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
         g2d.drawImage(trailBuffer, 0, 0, null);
 
-        // Tính toán kích thước co giãn theo nhịp thở cho 3 tầng Core
         double breathScale = 1.0 + 0.12 * Math.sin(heartBeatPhase);
         int coreSize = (int) Math.round(this.particlesize * breathScale);
 
@@ -394,13 +414,12 @@ public class Soul extends Particle {
         int midRadius = Math.max(3, (int) (coreSize * midRingScale / 2));
         int innerRadius = Math.max(2, (int) (coreSize * innerCoreScale / 2));
 
-        // 2. TẦNG 1: LỚP HÀO QUANG MỀM NGOÀI CÙNG (RADIAL SOFT GLOW)
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 1.0f));
         float[] dist = { 0.0f, 0.55f, 1.0f };
         Color[] auraColors = {
-                new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 150),
-                new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 55),
-                new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 0)
+            new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 150),
+            new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 55),
+            new Color(this.color.getRed(), this.color.getGreen(), this.color.getBlue(), 0)
         };
         RadialGradientPaint auraPaint = new RadialGradientPaint(screenX, screenY, outerRadius, dist, auraColors);
         java.awt.Paint oldPaint = g2d.getPaint();
@@ -408,17 +427,14 @@ public class Soul extends Particle {
         g2d.fillOval(screenX - outerRadius, screenY - outerRadius, outerRadius * 2, outerRadius * 2);
         g2d.setPaint(oldPaint);
 
-        // 3. TẦNG 2: VÒNG NĂNG LƯỢNG TRUNG GIAN (MID CORONA)
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.80f));
         g2d.setColor(this.color.brighter());
         g2d.fillOval(screenX - midRadius, screenY - midRadius, midRadius * 2, midRadius * 2);
 
-        // 4. TẦNG 3: NHÂN TRẮNG TINH KHIẾT Ở TÂM (PURE WHITE CORE)
         g2d.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.98f));
         g2d.setColor(innerCoreColor);
         g2d.fillOval(screenX - innerRadius, screenY - innerRadius, innerRadius * 2, innerRadius * 2);
 
-        // Khôi phục trạng thái Graphics2D
         g2d.setComposite(oldComp);
         g2d.setStroke(oldStroke);
         if (oldAA != null) {

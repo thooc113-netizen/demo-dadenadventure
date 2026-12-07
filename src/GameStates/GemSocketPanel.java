@@ -13,7 +13,6 @@ import items.Item;
 import main.gamepanel;
 
 public class GemSocketPanel {
-
     private static final int LEFT_BOX_X = 85,   LEFT_BOX_Y = 90,  LEFT_BOX_W = 600, LEFT_BOX_H = 536;
     private static final int RIGHT_BOX_X = 705, RIGHT_BOX_Y = 90, RIGHT_BOX_W = 490, RIGHT_BOX_H = 536;
 
@@ -182,8 +181,8 @@ public class GemSocketPanel {
             } else {
                 gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = String.format("Need %d Coin + %d Magic Dust to Socket!",
-                        selectedEquip.getSocketCoinCost(selectedGem),
-                        selectedEquip.getSocketDustCost(selectedGem));
+                selectedEquip.getSocketCoinCost(selectedGem),
+                selectedEquip.getSocketDustCost(selectedGem));
                 statusColor = new Color(255, 95, 95);
             }
             return;
@@ -235,9 +234,9 @@ public class GemSocketPanel {
             } else {
                 gp.playSound(entities.SoundURL.UI_ERROR);
                 statusMessage = String.format("Need %d Coin, %d Dust, %d Core to Infuse!",
-                        selectedEquip.getInfuseCoinCost(selectedGem),
-                        selectedEquip.getInfuseDustCost(selectedGem),
-                        selectedEquip.getInfuseCoreCost(selectedGem));
+                selectedEquip.getInfuseCoinCost(selectedGem),
+                selectedEquip.getInfuseDustCost(selectedGem),
+                selectedEquip.getInfuseCoreCost(selectedGem));
                 statusColor = new Color(255, 95, 95);
             }
         }
@@ -248,7 +247,7 @@ public class GemSocketPanel {
 
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
         theme.drawStylizedText(g2d, "Your Equipment (Dots = Unlocked / Socketed Slots):",
-                EQUIP_START_X, 154, new Color(255, 220, 115), 1);
+        EQUIP_START_X, 154, new Color(255, 220, 115), 1);
 
         List<Equipment> equips = getAllEquips();
         for (int i = 0; i < 16; i++) {
@@ -277,7 +276,7 @@ public class GemSocketPanel {
 
         g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
         theme.drawStylizedText(g2d, "Gem Bag (Click a Gem to Socket or Infuse):",
-                GEM_START_X, 334, new Color(205, 165, 255), 1);
+        GEM_START_X, 334, new Color(205, 165, 255), 1);
 
         List<Gem> gems = getBagGems();
         for (int i = 0; i < 32; i++) {
@@ -287,8 +286,8 @@ public class GemSocketPanel {
             Gem gItem = (i < gems.size()) ? gems.get(i) : null;
 
             BufferedImage slotBg = (gItem != null && gItem == selectedGem && theme.bsSlotSelected != null)
-                    ? theme.bsSlotSelected
-                    : (r.contains(mx, my) && gItem != null && theme.bsSlotGold != null ? theme.bsSlotGold : theme.bsSlotNormal);
+            ? theme.bsSlotSelected
+            : (r.contains(mx, my) && gItem != null && theme.bsSlotGold != null ? theme.bsSlotGold : theme.bsSlotNormal);
             if (slotBg != null) {
                 g2d.drawImage(slotBg, r.x, r.y, r.width, r.height, null);
             }
@@ -308,12 +307,12 @@ public class GemSocketPanel {
             int infoX = rx + 88;
             g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 21f));
             theme.drawStylizedText(g2d, selectedEquip.name, infoX, 168,
-                    theme.getRarityColor(selectedEquip.rarestatus.rare), 4);
+            theme.getRarityColor(selectedEquip.rarestatus.rare), 4);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 13f));
             theme.drawStylizedText(g2d, String.format("Lv.%d  |  GS: %d  |  %s  |  Infused: %d",
-                    selectedEquip.level, selectedEquip.gearScore, selectedEquip.rarestatus.rare.name(), selectedEquip.infuseCount),
-                    infoX, 192, new Color(210, 215, 225), 1);
+            selectedEquip.level, selectedEquip.gearScore, selectedEquip.rarestatus.rare.name(), selectedEquip.infuseCount),
+            infoX, 192, new Color(210, 215, 225), 1);
 
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
             theme.drawStylizedText(g2d, "Select a Gem Socket (#1 - #5):", rx, 232, new Color(185, 220, 255), 1);
@@ -334,16 +333,16 @@ public class GemSocketPanel {
                     FontMetrics fm = g2d.getFontMetrics();
                     String lk = "LOCK";
                     theme.drawStylizedText(g2d, lk, sr.x + (sr.width - fm.stringWidth(lk)) / 2,
-                            sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2 + 2,
-                            new Color(165, 170, 185), 1);
+                    sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2 + 2,
+                    new Color(165, 170, 185), 1);
                 } else if (slot.gem != null && slot.gem.image != null) {
                     g2d.drawImage(slot.gem.image, sr.x + 14, sr.y + 14, sr.width - 28, sr.height - 28, null);
                 } else {
                     g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 20f));
                     FontMetrics fm = g2d.getFontMetrics();
                     theme.drawStylizedText(g2d, "+", sr.x + (sr.width - fm.stringWidth("+")) / 2,
-                            sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2,
-                            new Color(120, 225, 255, 190), 1);
+                    sr.y + (sr.height + fm.getAscent() - fm.getDescent()) / 2,
+                    new Color(120, 225, 255, 190), 1);
                 }
 
                 if (isSel || isHov) {
@@ -364,43 +363,43 @@ public class GemSocketPanel {
                 int matId = selectedEquip.getUnlockSlotMaterialId(selectedSlotIndex);
                 int matNeed = selectedEquip.getUnlockSlotMaterialCount(selectedSlotIndex);
                 String costLine = (matId == -1)
-                        ? String.format("Unlock Slot #%d: %d Coin", selectedSlotIndex + 1, coinCost)
-                        : String.format("Unlock Slot #%d: %d Coin + %dx %s",
-                                selectedSlotIndex + 1, coinCost, matNeed, getMaterialShortName(matId));
+                ? String.format("Unlock Slot #%d: %d Coin", selectedSlotIndex + 1, coinCost)
+                : String.format("Unlock Slot #%d: %d Coin + %dx %s",
+                selectedSlotIndex + 1, coinCost, matNeed, getMaterialShortName(matId));
                 boolean canPay = selectedEquip.canUnlockGemSlot(selectedSlotIndex, player.inventory);
                 theme.drawStylizedText(g2d, costLine, rx, 346,
-                        canPay ? new Color(125, 245, 165) : new Color(255, 120, 110), 1);
+                canPay ? new Color(125, 245, 165) : new Color(255, 120, 110), 1);
             } else if (activeSlot.gem != null) {
                 String sockLine = String.format("%s (%s)  |  Unsocket: %dC + %dD",
-                        activeSlot.gem.name, activeSlot.gem.getFormattedBonus(),
-                        selectedEquip.getUnsocketCoinCost(activeSlot.gem),
-                        selectedEquip.getUnsocketDustCost(activeSlot.gem));
+                activeSlot.gem.name, activeSlot.gem.getFormattedBonus(),
+                selectedEquip.getUnsocketCoinCost(activeSlot.gem),
+                selectedEquip.getUnsocketDustCost(activeSlot.gem));
                 theme.drawStylizedText(g2d, fitText(g2d, sockLine, 436), rx, 346,
-                        theme.getRarityColor(activeSlot.gem.rarestatus.rare), 1);
+                theme.getRarityColor(activeSlot.gem.rarestatus.rare), 1);
             } else {
                 theme.drawStylizedText(g2d, "Slot #" + (selectedSlotIndex + 1) + " is ready for a Gem.",
-                        rx, 346, new Color(145, 235, 255), 1);
+                rx, 346, new Color(145, 235, 255), 1);
             }
 
             if (selectedGem != null) {
                 g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
                 String gemLine = selectedEquip.isGemRarityAllowedForInfuse(selectedGem)
-                        ? String.format("Socket: %dC+%dD  |  Infuse #%d: %dC+%dD+%dCore",
-                                selectedEquip.getSocketCoinCost(selectedGem),
-                                selectedEquip.getSocketDustCost(selectedGem),
-                                selectedEquip.infuseCount + 1,
-                                selectedEquip.getInfuseCoinCost(selectedGem),
-                                selectedEquip.getInfuseDustCost(selectedGem),
-                                selectedEquip.getInfuseCoreCost(selectedGem))
-                        : String.format("Socket: %dC+%dD  |  Infuse Blocked (Gem > %s)",
-                                selectedEquip.getSocketCoinCost(selectedGem),
-                                selectedEquip.getSocketDustCost(selectedGem),
-                                selectedEquip.rarestatus.rare.name());
+                ? String.format("Socket: %dC+%dD  |  Infuse #%d: %dC+%dD+%dCore",
+                selectedEquip.getSocketCoinCost(selectedGem),
+                selectedEquip.getSocketDustCost(selectedGem),
+                selectedEquip.infuseCount + 1,
+                selectedEquip.getInfuseCoinCost(selectedGem),
+                selectedEquip.getInfuseDustCost(selectedGem),
+                selectedEquip.getInfuseCoreCost(selectedGem))
+                : String.format("Socket: %dC+%dD  |  Infuse Blocked (Gem > %s)",
+                selectedEquip.getSocketCoinCost(selectedGem),
+                selectedEquip.getSocketDustCost(selectedGem),
+                selectedEquip.rarestatus.rare.name());
                 theme.drawStylizedText(g2d, fitText(g2d, gemLine, 436), rx, 372, new Color(225, 180, 255), 1);
             } else {
                 g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
                 theme.drawStylizedText(g2d, "Tip: Pick a Gem on the left to Socket or Infuse (<= Gear Rarity).",
-                        rx, 372, new Color(175, 180, 195), 1);
+                rx, 372, new Color(175, 180, 195), 1);
             }
         }
 
@@ -408,7 +407,7 @@ public class GemSocketPanel {
         drawTitleButton(g2d, btnSocketGem,   "SOCKET GEM",  mx, my, theme.btnGreen, Color.WHITE);
         drawTitleButton(g2d, btnUnsocketGem, "UNSOCKET",    mx, my, theme.btnRed, Color.WHITE);
         drawTitleButton(g2d, btnInfuseBase,  "INFUSE BASE", mx, my,
-                theme.btnRedWide != null ? theme.btnRedWide : theme.btnDarkWide, new Color(235, 190, 255));
+        theme.btnRedWide != null ? theme.btnRedWide : theme.btnDarkWide, new Color(235, 190, 255));
 
         if (theme.btnDarkWide != null) {
             theme.draw9Slice(g2d, theme.btnDarkWide, rx, 502, 436, 34, 8);
@@ -434,7 +433,7 @@ public class GemSocketPanel {
         if (theme.btnDarkWide != null) {
             theme.draw9Slice(g2d, theme.btnDarkWide, hx, hy, hw, hh, 8);
         }
-        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 17f));
+        g2d.setFont(theme.fontCursed.deriveFont(Font.BOLD, 17f));
         FontMetrics fm = g2d.getFontMetrics();
         int tw = fm.stringWidth(title);
         int ty = hy + (hh + fm.getAscent() - fm.getDescent()) / 2 - 1;
@@ -442,10 +441,10 @@ public class GemSocketPanel {
     }
 
     private void drawTitleButton(Graphics2D g2d, Rectangle r, String text, int mx, int my,
-                                 BufferedImage btnImg, Color textColor) {
+    BufferedImage btnImg, Color textColor) {
         boolean hover = r.contains(mx, my);
         theme.draw9SliceButton(g2d, r, "", btnImg, hover, textColor, 14f, 2);
-        g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 16f));
+        g2d.setFont(theme.fontGothic.deriveFont(Font.BOLD, 16f));
         FontMetrics fm = g2d.getFontMetrics();
         int tw = fm.stringWidth(text);
         int tx = r.x + (r.width - tw) / 2;

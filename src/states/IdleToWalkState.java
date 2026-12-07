@@ -6,14 +6,14 @@ import java.awt.image.BufferedImage;
 
 public class IdleToWalkState extends GroundedState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
-    int framecount = 0;
+    double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
 
     public IdleToWalkState(Entity e, BufferedImage[] frames) {
         super(e);
         currentframes = frames;
+        this.slowness = 10.0 / 3.0;
     }
 
     @Override
@@ -24,15 +24,15 @@ public class IdleToWalkState extends GroundedState {
 
     @Override
     public void update() {
-        super.update();;
+        super.update();
         framecount++;
-        if (framecount >= 5) {
-            if (currentframe == 1) {
+        if (framecount >= slowness) {
+            if (currentframe == currentframes.length - 1) {
                 e.changeState(e.walkstate);
                 return;
             }
             currentframe++;
-            framecount = 0;
+            framecount -= slowness;
         }
     }
 

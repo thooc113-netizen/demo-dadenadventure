@@ -12,7 +12,6 @@ import items.Item;
 import main.gamepanel;
 
 public class ReforgePanel {
-
     public static int BASE_DUST_COST              = 1;
     public static int DUST_PER_RARITY_TIER        = 1;
     public static int FOCUSED_POOL_EXTRA_DUST     = 2;
@@ -174,7 +173,7 @@ public class ReforgePanel {
     }
 
     private int getCoinCost(Equipment eq) {
-        return BASE_COIN_MULTIPLIER * (eq.rarestatus.rare.ordinal() + 1);
+        return 35 * (eq.rarestatus.rare.ordinal() + 1);
     }
 
     private void executeReforge(Equipment eq, boolean valuesOnlyMode) {
@@ -194,10 +193,10 @@ public class ReforgePanel {
         int coinCost = getCoinCost(eq);
 
         if (player.inventory.coin < coinCost
-                || player.inventory.getMaterialCount(MAT_MAGIC_DUST) < dustCost
-                || player.inventory.getMaterialCount(MAT_LOCK_CRYSTAL) < lockCrystalCost) {
+        || player.inventory.getMaterialCount(MAT_MAGIC_DUST) < dustCost
+        || player.inventory.getMaterialCount(MAT_LOCK_CRYSTAL) < lockCrystalCost) {
             statusMessage = String.format("Need %d Coin, %d Magic Dust & %d Lock Crystal!",
-                    coinCost, dustCost, lockCrystalCost);
+            coinCost, dustCost, lockCrystalCost);
             statusColor = new Color(255, 95, 95);
             return;
         }
@@ -227,7 +226,7 @@ public class ReforgePanel {
 
         eq.calculateStats();
         player.stats.updatePlayerStats(player);
-        gp.playSound(entities.SoundURL.BLACKSMITH_FORGE);
+        gp.playSound(entities.SoundURL.BLACKSMITH_REFORGE);
 
         int diffGs = eq.gearScore - oldGs;
         String sign = diffGs >= 0 ? "+" : "";
@@ -304,9 +303,8 @@ public class ReforgePanel {
     }
 
     public void draw(Graphics2D g2d, int mx, int my) {
-        // Khung bên trái: Danh sách trang bị
         RepairSalvagePanel.drawSectionBox(g2d, theme, LEFT_BOX_X, LEFT_BOX_Y, LEFT_BOX_W, LEFT_BOX_H,
-                "SELECT EQUIPMENT TO REFORGE");
+        "SELECT EQUIPMENT TO REFORGE");
 
         List<Equipment> allEqs = getAllPlayerEquips();
         for (int i = 0; i < 36; i++) {
@@ -317,9 +315,8 @@ public class ReforgePanel {
             RepairSalvagePanel.drawEquipSlot(g2d, theme, r, eq, eq != null && eq == selectedEquip, r.contains(mx, my), false);
         }
 
-        // Khung bên phải: Bàn Tẩy luyện tùy biến
         RepairSalvagePanel.drawSectionBox(g2d, theme, RIGHT_BOX_X, RIGHT_BOX_Y, RIGHT_BOX_W, RIGHT_BOX_H,
-                "CUSTOM ENCHANT: SUBSTAT REFORGE");
+        "CUSTOM ENCHANT: SUBSTAT REFORGE");
         int rx = RIGHT_BOX_X + 25;
 
         if (selectedEquip != null) {
@@ -330,17 +327,16 @@ public class ReforgePanel {
                 g2d.drawImage(selectedEquip.image, rx + 8, 154, 28, 28, null);
             }
 
-            g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 14f));
+            g2d.setFont(theme.fontTitle.deriveFont(Font.BOLD, 16f));
             theme.drawStylizedText(g2d, selectedEquip.name + " (GS: " + selectedEquip.gearScore + ")",
-                    rx + 50, 162, RepairSalvagePanel.getRarityColor(selectedEquip.rarestatus.rare), 2);
+            rx + 50, 162, RepairSalvagePanel.getRarityColor(selectedEquip.rarestatus.rare), 2);
 
             g2d.setFont(theme.fontText.deriveFont(Font.PLAIN, 12f));
             theme.drawStylizedText(g2d, "Click line to LOCK/UNLOCK (S/A/B/C = Perfection):",
-                    rx + 50, 182, new Color(205, 210, 225), 1);
+            rx + 50, 182, new Color(205, 210, 225), 1);
             RepairSalvagePanel.drawActionButton(g2d, theme, btnUnlockAll, "UNLOCK ALL",
-                    mx, my, theme.btnRed, Color.WHITE, 11f);
+            mx, my, theme.btnRed, Color.WHITE, 11f);
 
-            // Vẽ danh sách 1 -> 5 dòng Substats bằng khung 9-slice
             for (int i = 0; i < selectedEquip.substats.size() && i < 5; i++) {
                 boolean locked = lockedSubstats[i];
                 StatModifier mod = selectedEquip.substats.get(i);
@@ -357,16 +353,15 @@ public class ReforgePanel {
                     g2d.fillRoundRect(rowRect.x, rowRect.y, rowRect.width, rowRect.height, 6, 6);
                 }
 
-                // Thanh tiến trình độ hoàn hảo của dòng roll
                 g2d.setColor(new Color(qualCol.getRed(), qualCol.getGreen(), qualCol.getBlue(), 65));
                 g2d.fillRoundRect(rowRect.x + 8, rowRect.y + rowRect.height - 6,
-                        (int) ((rowRect.width - 16) * (qualityPct / 100.0)), 3, 2, 2);
+                (int) ((rowRect.width - 16) * (qualityPct / 100.0)), 3, 2, 2);
 
                 g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
                 String prefix = locked ? "[LOCK] " : "[OPEN] ";
                 Color textCol = locked ? new Color(255, 245, 165) : qualCol;
                 theme.drawStylizedText(g2d, prefix + formatSubstatLine(mod),
-                        rowRect.x + 14, rowRect.y + 21, textCol, 2);
+                rowRect.x + 14, rowRect.y + 21, textCol, 2);
 
                 String gradeStr = String.format("[%s %d%%]", grade, qualityPct);
                 int gw = g2d.getFontMetrics().stringWidth(gradeStr);
@@ -387,7 +382,7 @@ public class ReforgePanel {
             int lockCost = getLockedCount(selectedEquip) * CRYSTALS_PER_LOCKED_LINE;
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 12f));
             theme.drawStylizedText(g2d, String.format("Cost: %d Coin  |  %d Magic Dust  |  %d Lock Crystal",
-                    coinCost, dustCost, lockCost), rx, 437, new Color(230, 210, 255), 1);
+            coinCost, dustCost, lockCost), rx, 437, new Color(230, 210, 255), 1);
         } else {
             if (theme.forgePedestal != null) {
                 g2d.drawImage(theme.forgePedestal, rx + 40, 168, 96, 96, null);
@@ -397,15 +392,15 @@ public class ReforgePanel {
             }
             g2d.setFont(theme.fontText.deriveFont(Font.BOLD, 13f));
             theme.drawStylizedText(g2d, "Click an equipment on the left to inspect substats.",
-                    rx + 25, 295, new Color(185, 190, 205), 1);
+            rx + 25, 295, new Color(185, 190, 205), 1);
         }
 
         RepairSalvagePanel.drawActionButton(g2d, theme, btnReforgeTypes,
-                "REFORGE (" + POOL_LABELS[selectedPoolIndex] + ")", mx, my,
-                theme.btnRedWide != null ? theme.btnRedWide : theme.btnRed, new Color(255, 235, 160), 13f);
+        "REFORGE (" + POOL_LABELS[selectedPoolIndex] + ")", mx, my,
+        theme.btnRedWide != null ? theme.btnRedWide : theme.btnRed, new Color(255, 235, 160), 13f);
         RepairSalvagePanel.drawActionButton(g2d, theme, btnDivineValues,
-                "DIVINE VALUES", mx, my, theme.btnGreen, Color.WHITE, 13f);
+        "DIVINE VALUES", mx, my, theme.btnGreen, Color.WHITE, 13f);
 
         RepairSalvagePanel.drawStatusBannerAndAnvil(g2d, theme, rx, 504, 415, statusMessage, statusColor);
     }
-}   
+}

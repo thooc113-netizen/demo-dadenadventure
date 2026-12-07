@@ -1,6 +1,5 @@
 package entities;
 
-
 import java.awt.Color;
 
 import GameStates.PlayState;
@@ -9,12 +8,12 @@ import main.gamepanel;
 public class BloodParticle extends Particle {
     public int regenammount;
     private static final Color[] BLOOD_LUT = {
-        new Color(25, 0, 5),     // Máu khô đen thẫm (cuối đời)
-        new Color(80, 5, 15),    // Đỏ rượu tối
-        new Color(150, 10, 25),  // Đỏ máu đặc
-        new Color(220, 25, 40),  // Đỏ tươi
-        new Color(255, 110, 120) // Lõi huyết quang rực sáng (mới sinh)
-};
+        new Color(25, 0, 5),
+        new Color(80, 5, 15),
+        new Color(150, 10, 25),
+        new Color(220, 25, 40),
+        new Color(255, 110, 120)
+    };
 
     public BloodParticle(double x, double y, double vx, double vy, int life, Color color, gamepanel gp , int regenammount) {
         super(x, y, vx, vy, life, color, gp);
@@ -24,7 +23,12 @@ public class BloodParticle extends Particle {
 
     @Override
     public void update() {
-      updateSoulFragmentHoming(this.enemy);
+        if (this.enemy == null) {
+            this.life = 0;
+            return;
+        }
+        updateThermalColor();
+        updateSoulFragmentHoming(this.enemy);
     }
 
     public void updateSoulFragmentHoming(Entity e) {
@@ -37,14 +41,14 @@ public class BloodParticle extends Particle {
             vy *= 0.92;
         } else {
             if (age == burstPhaseTicks + 1)
-                gp.playSound(28);
+            gp.playSound(SoundURL.BLOOD_DRAIN);
             double randomTargetX = e.collisionbox.x + (Math.random() * e.collisionbox.width);
 
             double randomTargetY = e.collisionbox.y + (Math.random() * e.collisionbox.height);
 
             double dx = randomTargetX - this.x;
             double dy = randomTargetY - this.y;
-            double dist = Math.hypot(dx, dy);
+            double dist = Math.max(1e-6, Math.hypot(dx, dy));
 
             double nx = dx / dist;
             double ny = dy / dist;
@@ -81,8 +85,8 @@ public class BloodParticle extends Particle {
                 double angle = Math.random() * Math.PI * 2;
                 double speed = 2.0 + Math.random() * 4.0;
                 Particle burst = new Particle(this.x, this.y,
-                        Math.cos(angle) * speed, Math.sin(angle) * speed,
-                        12 + (int) (Math.random() * 10), this.color, gp);
+                Math.cos(angle) * speed, Math.sin(angle) * speed,
+                12 + (int) (Math.random() * 10), this.color, gp);
                 burst.gravity = false;
                 burst.type = particletype.SPARK;
                 burst.particlesize = 3;
@@ -93,10 +97,8 @@ public class BloodParticle extends Particle {
     public void updateThermalColor() {
         double ratio = Math.max(0.0, Math.min(1.0, (double) life / maxLife));
 
-            int idx = (int) (ratio * (BLOOD_LUT.length - 1));
-            this.color = BLOOD_LUT[idx];
-            this.lit = (idx > 2);
-        
+        int idx = (int) (ratio * (BLOOD_LUT.length - 1));
+        this.color = BLOOD_LUT[idx];
+        this.lit = (idx > 2);
     }
-
 }

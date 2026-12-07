@@ -15,6 +15,6 @@ public class Rarity {
         return 1;
     }
     public Rarity(rarity r){
-    this.rare = r;
+        this.rare = r;
     }
 }

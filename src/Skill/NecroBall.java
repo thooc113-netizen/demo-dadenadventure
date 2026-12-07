@@ -7,11 +7,11 @@ import entities.Playertest;
 import states.State;
 
 public class NecroBall extends ActiveSkill {
-
     public NecroBall(Playertest p) {
         super(p);
         this.id = 2;
         this.name = "Necro Ball";
+        this.category = SkillCategory.ARCANE_SKILL;
         this.description = "Fire a condensed necrotic orb dealing heavy burst damage.";
         this.themeColor = new Color(95, 235, 195);
 
@@ -22,7 +22,7 @@ public class NecroBall extends ActiveSkill {
         this.maxBonusPierce = 2;
 
         this.staminaCost = 22;
-        this.soulCost = 20;
+        this.soulCost = 15;
         this.baseCooldown = 240;
         this.unlockCost = 1;
         this.baseUpgradeCost = 2;

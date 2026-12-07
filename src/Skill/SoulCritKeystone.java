@@ -5,15 +5,14 @@ import entities.Entity;
 import entities.Playertest;
 
 public class SoulCritKeystone extends KeyStone {
-
     public SoulCritKeystone(Playertest p, int id, int[] parentIds, int drawX, int drawY) {
         super(
-            p, id,
-            "Soul Overdrive",
-            "On Critical Hit, trigger Soul Surge for 4s: +25% Crit Rate, +50% Crit Severity, +20% Armor Pen, and hits restore 3 Soul Energy. (Cooldown: 15s)",
-            parentIds, drawX, drawY,
-            240, // 4s duration
-            900  // 15s cooldown
+        p, id,
+        "Soul Overdrive",
+        "On Critical Hit, trigger Soul Surge for 4s: +25% Crit Rate, +50% Crit Severity, +20% Armor Pen, and hits restore 3 Soul Energy. (Cooldown: 15s)",
+        parentIds, drawX, drawY,
+        240,
+        900
         );
         this.themeColor = Color.CYAN;
     }

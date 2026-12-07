@@ -8,8 +8,7 @@ import java.awt.image.BufferedImage;
 
 public class AirAtkNo1State extends AirBorneState {
     BufferedImage[] currentframes;
-    int currentframe = 0;
-    int framecount = 0;
+    double framecount = 0;
     int currenttransitionframe = 0;
     int transitionframecount;
     boolean currentfacing;
@@ -17,9 +16,17 @@ public class AirAtkNo1State extends AirBorneState {
 
     public AirAtkNo1State(Entity e, BufferedImage[] frames) {
         super(e);
+        this.collisionWidth = 50;
+        this.collisionHeight = 96;
         currentframes = frames;
-        this.shakeintensity = 4;
-        this.knockbackintensity = 10;
+        this.dmgmulti = 1.0f;
+        this.knockbackintensity = 8;
+        this.knockbackintensitybutvertical = 4;
+        this.shakeintensity = 6;
+        this.shaketime = 7;
+        this.abletoshakehorizontally = true;
+        this.abletoshakevertically = false;
+        this.selfKnockback = 4;
     }
 
     @Override
@@ -32,40 +39,49 @@ public class AirAtkNo1State extends AirBorneState {
         framecount = 0;
         currentfacing = e.facingleft;
         if (e.facingleft)
-            this.xOffset = -100;
-        e.gp.playSound(0);
+        this.xOffset = 0;
+        e.gp.playSound(SoundURL.SWORD_SLASH_1);
     }
 
     @Override
     public void update() {
-        framecount += e.stats.haste;
+        framecount += (e.stats != null ? Math.max(0.25, e.stats.haste) : 1.0);
         e.facingleft = currentfacing;
-        if (currentframe >= 2 && currentframe <= 3) {
-            int frameheight = e.collisionbox.height ;
-            int framewidth = e.collisionbox.width ;
-            int hitrange = e.stats.hitrange*3;
+
+        boolean hitActive = (currentframe >= 4 && currentframe <= 6);
+        while (framecount >= 1.0) {
+            if (currentframe >= currentframes.length - 1) {
+                if (nextatk == true)
+                e.changeState(e.dodgeatkno2state);
+                else
+                e.changeState(e.fallstate);
+                xOffset = 0;
+                return;
+            }
+            currentframe++;
+            framecount -= 1.0;
+            if (currentframe >= 4 && currentframe <= 6) {
+                hitActive = true;
+            }
+            if (currentframe >= 10 && e.wantToAtk() == true) {
+                nextatk = true;
+            }
+        }
+
+        if (hitActive) {
+            int frameheight = e.collisionbox.height;
+            int framewidth = e.collisionbox.width;
+            int hitrange = e.stats.hitrange * 3;
             if (e.facingleft) {
                 hitbox = new Rectangle(e.x - hitrange, e.y - frameheight, hitrange, frameheight);
             } else {
                 hitbox = new Rectangle(e.x + framewidth, e.y - frameheight, hitrange, frameheight);
             }
-        
         } else {
-            hitbox = null; 
+            hitbox = null;
         }
-        if (currentframe >= 5 && e.wantToAtk() == true)
+        if (currentframe >= 10 && e.wantToAtk() == true) {
             nextatk = true;
-        if (framecount >= 2) {
-            if (currentframe == currentframes.length - 1) {
-                if (nextatk == true)
-                    e.changeState(e.dodgeatkno2state);
-                else
-                    e.changeState(e.fallstate);
-                xOffset = 0;
-                return;
-            }
-            currentframe++;
-            framecount = 0;
         }
     }
 

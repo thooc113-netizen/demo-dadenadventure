@@ -4,7 +4,6 @@ import entities.StatModifier.StatType;
 import items.Rarity.rarity;
 
 public class Gem extends Material {
-
     public StatType statType;
     public double bonusValue;
 
