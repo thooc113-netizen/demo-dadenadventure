@@ -10,7 +10,7 @@
             "request": "launch",
             "mainClass": "main.initiator",
             "projectName": "demo-dadenadventure_9ff2bd6d",
-            "vmArgs": "-Dsun.java2d.opengl=true -splash:${workspaceFolder}/splash.png",
+            "vmArgs": "-splash:${workspaceFolder}/splash.png",
             "classPaths": [
                 "$Auto",
                 "${workspaceFolder}/res"
