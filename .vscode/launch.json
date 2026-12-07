@@ -6,6 +6,18 @@
     "configurations": [
         {
             "type": "java",
+            "name": "initiator",
+            "request": "launch",
+            "mainClass": "main.initiator",
+            "projectName": "demo-dadenadventure_9ff2bd6d",
+            "vmArgs": "-Dsun.java2d.opengl=true -splash:${workspaceFolder}/splash.png",
+            "classPaths": [
+                "$Auto",
+                "${workspaceFolder}/res"
+            ]
+        },
+        {
+            "type": "java",
             "name": "EnemyAuditHarness",
             "request": "launch",
             "mainClass": "main.EnemyAuditHarness",
@@ -17,17 +29,6 @@
             "request": "launch",
             "mainClass": "XaBongGame",
             "projectName": ""
-        },
-        {
-            "type": "java",
-            "name": "initiator",
-            "request": "launch",
-            "mainClass": "main.initiator",
-            "projectName": "game_8c5f58db",
-            "classPaths": [
-                "$Auto",
-                "${workspaceFolder}/res"
-            ]
         },
         {
             "type": "java",

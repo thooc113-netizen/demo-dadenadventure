@@ -132,6 +132,7 @@ public class GetImageClass {
     private static BufferedImage[] obeliskIdle;
     BufferedImage[] doorBlacksmith;
     BufferedImage[] jewelerDoor;
+    BufferedImage[] potionDoor;
     BufferedImage[] foxTraveler;
     private static BufferedImage[] obeliskCollapse;
     private static BufferedImage[] portalAppear;
@@ -3065,6 +3066,11 @@ public class GetImageClass {
     public BufferedImage[] loadJewelerDoor() {
         if (jewelerDoor == null) jewelerDoor = loadHorizontalStrip("/NPC/jeweler_door_10f.png", 10);
         return jewelerDoor;
+    }
+
+    public BufferedImage[] loadPotionDoor() {
+        if (potionDoor == null) potionDoor = loadHorizontalStrip("/NPC/potion_door_10f.png", 10);
+        return potionDoor;
     }
 
 
